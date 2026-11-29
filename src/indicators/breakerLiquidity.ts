@@ -34,11 +34,12 @@ export interface BlSettings {
   // appearing on the chart." Display only: what is found is the same.
   showBreakText: boolean;      // "break" at the swing a breaker broke
   showGrabText: boolean;       // "LG" / "PDH grab" / "PDL grab" at a grab's wick
+  otherTimeframes: boolean;    // also draw the live breakers of the other timeframes (30 Nov 2026)
 }
 export const BL_DEFAULTS: BlSettings = {
   swingLen: 5, showBull: true, showBear: true, showInvalidated: false, maxBreakers: 6,
   showRetest: true, showGrabs: true, grabPrevDay: true, maxGrabs: 30,
-  showBreakText: true, showGrabText: true,
+  showBreakText: true, showGrabText: true, otherTimeframes: true,
 };
 export function normaliseBlSettings(s: any): BlSettings {
   const o = { ...BL_DEFAULTS, ...(s && typeof s === 'object' ? s : {}) };
@@ -46,7 +47,7 @@ export function normaliseBlSettings(s: any): BlSettings {
   o.swingLen = int(o.swingLen, 2, 20, BL_DEFAULTS.swingLen);
   o.maxBreakers = int(o.maxBreakers, 1, 30, BL_DEFAULTS.maxBreakers);
   o.maxGrabs = int(o.maxGrabs, 1, 200, BL_DEFAULTS.maxGrabs);
-  for (const k of ['showBull', 'showBear', 'showInvalidated', 'showRetest', 'showGrabs', 'grabPrevDay', 'showBreakText', 'showGrabText'] as const) o[k] = !!o[k];
+  for (const k of ['showBull', 'showBear', 'showInvalidated', 'showRetest', 'showGrabs', 'grabPrevDay', 'showBreakText', 'showGrabText', 'otherTimeframes'] as const) o[k] = !!o[k];
   return o;
 }
 
@@ -186,4 +187,52 @@ export function computeBreakersAndGrabs(c: BlCandle[], S: BlSettings): BlResult 
     breakers.push(...mine.slice(-S.maxBreakers));
   }
   return { breakers, grabs: grabs.slice(-S.maxGrabs) };
+}
+
+
+// BREAKERS OF THE OTHER TIMEFRAMES, ON WHATEVER CHART IS UP (30 Nov 2026).
+// Martin: "Whenever I'm in 1 min or 5 min time frame and there's a breaker block
+// appearing in 15 mins and above chart it only gives me a notification. What I
+// want is that no matter which time frame I'm in. I need the breaker blocks
+// appearing in all the time frames to appear in that chart. The text should
+// mention the breaker block with the time frame. Example: Bear Breaker 15 Min,
+// Bull Breaker 1 Day etc."
+//
+// The chart fetches these timeframes' candles for the instrument on screen and
+// runs the same computeBreakersAndGrabs on each; what comes back is drawn as a
+// zone with its timeframe in the name. From another timeframe only what is
+// still STANDING is drawn (a zone a candle of ITS OWN timeframe has closed
+// through is gone), from CLOSED candles only, and the most recent few each
+// side: its retest marks, "break" lines and liquidity grabs belong to its own
+// chart. The chart's own timeframe keeps everything it had.
+//
+// 1 and 3 minutes are left out as "other" timeframes: their zones are a few
+// points tall and dozens a day, which on a 15-minute or daily chart is noise.
+// They are drawn, as always, when the chart itself is on 1 or 3 minutes.
+export const BL_OTHER_TFS = [5, 15, 30, 60, 240, 1440] as const;
+export const BL_OTHER_MAX_EACH_SIDE = 3;
+
+/** "15 Min", "1 Hour", "1 Day" — as he wrote them. */
+export function tfWords(tfMin: number | string): string {
+  const m = parseInt(String(tfMin), 10);
+  if (!Number.isFinite(m) || m <= 0) return '';
+  if (m < 60) return `${m} Min`;
+  if (m < 1440) return m % 60 === 0 ? `${m / 60} Hour` : `${m} Min`;
+  if (m === 1440) return '1 Day';
+  if (m === 10080) return '1 Week';
+  if (m === 43200) return '1 Month';
+  return m % 1440 === 0 ? `${m / 1440} Day` : `${m} Min`;
+}
+export function breakerName(dir: 'bull' | 'bear', tfMin: number | string): string {
+  const w = tfWords(tfMin);
+  return `${dir === 'bull' ? 'Bull' : 'Bear'} Breaker${w ? ' ' + w : ''}`;
+}
+
+/** The standing breakers of another timeframe: closed candles only, at most BL_OTHER_MAX_EACH_SIDE each side. */
+export function standingBreakers(candles: BlCandle[], tfMin: number, S: BlSettings, nowSec: number): Breaker[] {
+  const sec = tfMin * 60;
+  const closed = candles.filter((c) => Number.isFinite(c.time) && Number.isFinite(c.close) && c.high >= c.low && c.time + sec <= nowSec);
+  if (closed.length < S.swingLen * 2 + 3) return [];
+  const res = computeBreakersAndGrabs(closed, { ...S, showInvalidated: false, showGrabs: false, maxBreakers: Math.min(S.maxBreakers, BL_OTHER_MAX_EACH_SIDE) });
+  return res.breakers.filter((z) => z.endTime === null);
 }

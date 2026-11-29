@@ -23,7 +23,7 @@ import { evaluateBreakout } from "../lib/breakoutQuality";
 import { calculateBollingerBands } from "../indicators/bollingerBands";
 // Martin's TradingView "Institutional Levels" (TCI Key Institutional Levels v2.0), ported 25 Oct 2026.
 import { computeInstitutionalLevels, ilColors, normaliseIlSettings, IL_DEFAULTS, IL_FONT_PX, type IlResult, type IlSettings } from "../indicators/institutionalLevels";
-import { computeBreakersAndGrabs, normaliseBlSettings, BL_DEFAULTS, type BlResult, type BlSettings } from "../indicators/breakerLiquidity";
+import { computeBreakersAndGrabs, normaliseBlSettings, BL_DEFAULTS, BL_OTHER_TFS, standingBreakers, breakerName, type BlResult, type BlSettings, type Breaker } from "../indicators/breakerLiquidity";
 import { computeExitZones, tradeDirOnChart, type ExitZone } from "../lib/exitZones";
 import { format } from "date-fns";
 import { SymbolSearch } from "../components/SymbolSearch";
@@ -3053,6 +3053,7 @@ function BreakerSettingsModal({ value, onChange, onClose, onApply }: {
           {chk('showInvalidated', 'Keep invalidated breakers (faded)', 'A close through the zone ends it')}
           {chk('showBreakText', 'Show "break" text', 'The word at the swing a breaker broke (the line stays)')}
           {num('maxBreakers', 'Breakers shown (each side)', 1, 30)}
+          {chk('otherTimeframes', 'Breakers of the other timeframes', 'On any chart: the standing breakers of 5, 15, 30 Min, 1 and 4 Hour and 1 Day, named with their timeframe')}
           {sec('Liquidity grabs')}
           {chk('showGrabs', 'Show liquidity grabs', 'Wick through a swing high/low, close back inside ("LG")')}
           {chk('grabPrevDay', 'Include previous day high / low', 'Marked "PDH grab" / "PDL grab"')}
@@ -5053,6 +5054,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   });
   useEffect(() => { try { localStorage.setItem('breakerSettings', JSON.stringify(blSettings)); } catch (e) {} }, [blSettings]);
   const blSettingsRef = useRef(blSettings);
+  // The standing breakers of the other timeframes (see BL_OTHER_TFS in breakerLiquidity.ts), filled below.
+  const blOtherRef = useRef<{ tf: number; breakers: Breaker[] }[]>([]);
   blSettingsRef.current = blSettings;
   const [isEditingBl, setIsEditingBl] = useState(false);
   const blSnapshotRef = useRef<BlSettings>(blSettings);
@@ -10681,6 +10684,42 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     } catch (e) { return none; }
   }, [xz5, xz15, xzOn, xzOnContract, slActivePos]);
 
+  // BREAKERS OF THE OTHER TIMEFRAMES (30 Nov 2026; what Martin asked for is quoted
+  // in src/indicators/breakerLiquidity.ts). With Breaker Blocks on, the candles of
+  // 5, 15, 30 minutes, 1 and 4 hours and 1 day are fetched for the instrument on
+  // this chart — all but the one the chart is already showing — and each one's
+  // standing breakers are worked out from its CLOSED candles, by the server's
+  // clock. The 5 and 15-minute keys are the Swap-Sweep / Exit Zone ones, so with
+  // those on nothing more is asked for. The longer the timeframe, the less often
+  // it is fetched: a daily breaker cannot appear between two days' closes.
+  const blOtherOn = showBreakers && blSettings.otherTimeframes !== false && !!instrumentToken;
+  const blTfNow = parseInt(String(timeframe), 10) || 0;
+  const blOtherFetch = (tf: number) => async () => {
+    const r = await fetch(`/api/ta?timeframe=${tf}&token=${instrumentToken}&symbol=${encodeURIComponent(selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel)}`);
+    if (!r.ok) throw new Error('breaker candles');
+    return r.json();
+  };
+  const blOtherEvery: Record<number, number> = { 5: 15000, 15: 15000, 30: 30000, 60: 60000, 240: 120000, 1440: 300000 };
+  // BL_OTHER_TFS is a fixed list, so this is the same six hooks in the same order on every render.
+  const blOtherData = BL_OTHER_TFS.map((tf) => useQuery({ queryKey: ['ss-conf-ta', tf, instrumentToken], queryFn: blOtherFetch(tf), enabled: blOtherOn && tf !== blTfNow,
+    refetchInterval: blOtherEvery[tf], staleTime: Math.round(blOtherEvery[tf] * 0.66), refetchOnWindowFocus: true }).data);
+  blOtherRef.current = useMemo(() => {
+    if (!blOtherOn) return [];
+    const now = Math.floor(Date.now() / 1000) + serverTimeOffsetRef.current;
+    const out: { tf: number; breakers: Breaker[] }[] = [];
+    BL_OTHER_TFS.forEach((tf, i) => {
+      const cs = (blOtherData[i] as any)?.candles;
+      if (tf === blTfNow || !Array.isArray(cs)) return;
+      try {
+        const c = cs.map((x: any) => ({ time: ssTime(x.time), open: +x.open, high: +x.high, low: +x.low, close: +x.close }));
+        const b = standingBreakers(c, tf, blSettings, now);
+        if (b.length) out.push({ tf, breakers: b });
+      } catch (e) { /* this timeframe is left out; the others still draw */ }
+    });
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...blOtherData, blOtherOn, blTfNow, blSettings]);
+
   // Alert ONCE per signal (index + direction + the 15-min candle), remembered across
   // reloads. A signal is known when its 15-min C3 closes; one older than 10 minutes
   // is history and is recorded silently, so switching the indicator on, or opening the
@@ -15566,7 +15605,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                       ctx.strokeStyle = hexToRgba(col, dead ? 0.3 : 0.75); ctx.lineWidth = 1; ctx.setLineDash([]); ctx.strokeRect(l, yA, r - l, h);   // a dead zone is fainter, not dashed
                       ctx.setLineDash([]);
                       ctx.font = `10px ${FONT}`; ctx.fillStyle = hexToRgba(col, dead ? 0.5 : 0.95); ctx.textBaseline = 'bottom'; ctx.textAlign = 'right';
-                      tag(`${z.dir === 'bull' ? 'Bull' : 'Bear'} Breaker`, r - 3, yA - 1);
+                      tag(breakerName(z.dir, timeframe), r - 3, yA - 1);       // "Bear Breaker 5 Min": the timeframe is in the name (30 Nov 2026)
                       // the break: a short line at the swing that was broken
                       const xb = xOf(z.breakTime), ys = yOf(z.swingLevel);
                       if (xb !== null && ys !== null && x0 !== null) {
@@ -15588,6 +15627,26 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                             ctx.closePath(); ctx.fill();
                           }
                         }
+                      }
+                    }
+                    // THE OTHER TIMEFRAMES' STANDING BREAKERS (30 Nov 2026): the same zone,
+                    // from where its order block formed (or the left edge, when that is
+                    // before the candles on this chart) to the right edge, named with its
+                    // timeframe: "Bear Breaker 15 Min", "Bull Breaker 1 Day". A dashed
+                    // outline tells them from this chart's own at a glance. No retest
+                    // marks or "break" lines: those belong to that timeframe's own chart.
+                    for (const o of blOtherRef.current) {
+                      for (const z of o.breakers) {
+                        if ((z.dir === 'bull' && !S.showBull) || (z.dir === 'bear' && !S.showBear)) continue;
+                        const x0 = xOf(z.obTime), yT = yOf(z.top), yB = yOf(z.bottom);
+                        if (yT === null || yB === null) continue;
+                        const l = Math.max(0, x0 === null ? 0 : x0), r = textAlignX; if (r <= l) continue;
+                        const col = z.dir === 'bull' ? BULL : BEAR;
+                        const yA = Math.min(yT, yB), h = Math.max(2, Math.abs(yB - yT));
+                        ctx.fillStyle = hexToRgba(col, 0.1); ctx.fillRect(l, yA, r - l, h);
+                        ctx.strokeStyle = hexToRgba(col, 0.75); ctx.lineWidth = 1; ctx.setLineDash([5, 3]); ctx.strokeRect(l, yA, r - l, h); ctx.setLineDash([]);
+                        ctx.font = `10px ${FONT}`; ctx.fillStyle = hexToRgba(col, 0.95); ctx.textBaseline = 'bottom'; ctx.textAlign = 'right';
+                        tag(breakerName(z.dir, o.tf), r - 3, yA - 1);
                       }
                     }
                     // liquidity grabs: the level that was swept (from where it formed) + a marker on the wick
