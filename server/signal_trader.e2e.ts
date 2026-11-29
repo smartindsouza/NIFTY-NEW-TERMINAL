@@ -479,7 +479,7 @@ __test.setSettings({ lots: 1 });
   const at = msg(CALL); await __test.handleMessage(at, 'push'); await __test.handleMessage(msg(LEVELS, at.id), 'push'); await settle(900);
   const tr = () => trades().at(-1); const id = tr().id;
   assert.equal(tr().status, 'OPEN'); assert.equal(JSON.parse(tr().ladder).trailOff, true);
-  assert.ok(events().some(e => /BOUGHT[\s\S]*Trailing SL is OFF — the SL stays at ₹130/.test(e))); ok('bought with trailing off; the buy alert says so');
+  assert.ok(events().some(e => /BOUGHT[\s\S]*Trailing SL is OFF and it is NRML — the app will not sell it[\s\S]*Only its SL ₹130 or you/.test(e))); ok('bought with trailing off; the buy alert says so');
   tick(165); await settle(300);
   assert.equal(rules.get(SYM).sl, 130); assert.ok(events().some(e => e.includes('TP1 hit — trailing SL is off, SL stays'))); ok('TP1 → the SL stays at 130 (and the alert says why)');
   assert.equal(signalManagedLevels(SYM)?.trailOff, true); assert.equal(signalManagedLevels(SYM)?.nextTp, 179); ok('the chart still gets the next TP line (TP2 179) and is told the SL is fixed');
@@ -521,6 +521,52 @@ __test.setSettings({ lots: 1 });
   await __test.closeTrade(tr().id, 'x'); await __test.reconcileLive();
   r = await api('/api/signals/settings', { pin: '123456', product: 'XYZ' }); assert.equal(r.settings.product, 'MIS'); ok('anything but NRML or MIS is ignored');
   r = await api('/api/signals/settings', { pin: '123456', product: 'NRML' }); assert.equal(r.settings.product, 'NRML');
+
+  // HIS TO SELL (30 Nov 2026): "never exit a NRML trade when it's off. MIS trades will of course exit as per the brokers rule".
+  const buy = async () => { __test.clearPriceCache(); price.set(SYM, 147); const m = msg(CALL); await __test.handleMessage(m, 'push'); await __test.handleMessage(msg(LEVELS, m.id), 'push'); await settle(900); return tr().id; };
+  const sells = () => orders.filter((o: any) => o.transaction_type === 'SELL').length;
+  // NRML, trailing off, 2 lots
+  r = await api('/api/signals/settings', { pin: '123456', product: 'NRML', trailSl: false, lots: 2 });
+  __test.setClockOffset(Date.UTC(2026, 9, 29, 6, 0) - Date.now());         // Thu 29 Oct 11:30 IST
+  let hid = await buy(); const s0 = sells();
+  assert.equal(tr().qty, 130); assert.deepEqual([JSON.parse(tr().ladder).product, JSON.parse(tr().ladder).trailOff], ['NRML', true]); assert.equal(rules.get(SYM).tpOn, false);
+  assert.ok(events().some(e => /BOUGHT[\s\S]*Trailing SL is OFF and it is NRML — the app will not sell it/.test(e))); ok('NRML, trailing off, 2 lots: bought, and the alert says the app will not sell it');
+  tick(165); await settle(400); assert.equal(tr().part_status, null); assert.equal(positions.get(SYM), 130); assert.equal(sells(), s0); ok('TP1 with 2 lots: no half is sold');
+  tick(200); await settle(300); tick(294); await settle(300); tick(320); await settle(300); assert.equal(tr().status, 'OPEN'); assert.equal(sells(), s0); assert.equal(rules.get(SYM).sl, 130); ok('TP3, 2× entry and beyond: nothing sold, SL still the message\'s 130');
+  __test.setClockOffset(Date.UTC(2026, 9, 29, 9, 46) - Date.now());         // 15:16 IST
+  await __test.housekeeping(); await settle(300); await __test.housekeeping(); await settle(300);
+  assert.equal(tr().status, 'OPEN'); assert.equal(positions.get(SYM), 130); assert.equal(sells(), s0);
+  assert.equal(events().filter(e => e.includes('was NOT squared off at 15:15')).length, 1); ok('3:15 PM: NOT squared off; he is told once');
+  __test.setClockOffset(Date.UTC(2026, 9, 30, 4, 45) - Date.now());         // Fri 30 Oct 10:15 IST — the next day
+  await __test.housekeeping(); await settle(300); tick(250); await settle(300);
+  assert.equal(tr().status, 'OPEN'); assert.equal(tr().id, hid); assert.equal(sells(), s0); assert.equal(signalManagedLevels(SYM)?.trailOff, true); ok('the next morning it is still open and still on the chart');
+  r = await api('/api/signals/levels', { tradingsymbol: SYM, sl: 200 }); assert.equal(r.ok, true); assert.equal(rules.get(SYM).sl, 200); ok('he drags the SL line to 200');
+  tick(199); await settle(); await __test.housekeeping(); await __test.reconcileLive(); await settle();
+  assert.equal(tr().status, 'CLOSED'); assert.match(tr().exit_reason, /SL 200 hit/); ok('the SL he set is what sells it');
+  // NRML, trailing off, then his own Exit
+  hid = await buy(); tick(165); await settle(300);
+  r = await api('/api/signals/exit', { id: hid }); await settle(600); await __test.reconcileLive(); await settle();
+  assert.equal(tr().status, 'CLOSED'); ok('his own Exit sells it at any time');
+  // MIS, trailing off: the afternoon square-off still applies
+  r = await api('/api/signals/settings', { pin: '123456', product: 'MIS', trailSl: false, lots: 1 });
+  __test.setClockOffset(Date.UTC(2026, 9, 30, 6, 0) - Date.now());
+  hid = await buy(); assert.equal(JSON.parse(tr().ladder).product, 'MIS'); tick(294); await settle(300); assert.equal(tr().status, 'OPEN');
+  __test.setClockOffset(Date.UTC(2026, 9, 30, 9, 46) - Date.now()); await __test.housekeeping(); await settle(400); await __test.reconcileLive(); await settle();
+  assert.equal(tr().status, 'CLOSED'); assert.match(tr().exit_reason, /square-off/); ok('MIS with trailing off: nothing sold at 2×, but squared off at 3:15 PM');
+  // NRML, trailing ON: as before
+  r = await api('/api/signals/settings', { pin: '123456', product: 'NRML', trailSl: true, lots: 1 });
+  __test.setClockOffset(Date.UTC(2026, 9, 30, 6, 30) - Date.now());
+  hid = await buy(); assert.equal(rules.get(SYM).tpOn, true);
+  __test.setClockOffset(Date.UTC(2026, 9, 30, 9, 46) - Date.now()); await __test.housekeeping(); await settle(400); await __test.reconcileLive(); await settle();
+  assert.equal(tr().status, 'CLOSED'); assert.match(tr().exit_reason, /square-off/); ok('NRML with trailing ON: the rules and the 3:15 PM square-off as before');
+  // switching trailing off on an open NRML trade puts it in his hands from then on
+  __test.setClockOffset(Date.UTC(2026, 10, 2, 6, 0) - Date.now());           // Mon 2 Nov 11:30 IST
+  hid = await buy(); r = await api('/api/signals/trail', { id: hid, on: false });
+  assert.match(events().find(e => e.includes('Trailing SL is OFF for')) || '', /NRML\)\. The app will not sell it/);
+  __test.setClockOffset(Date.UTC(2026, 10, 2, 9, 46) - Date.now()); await __test.housekeeping(); await settle(400);
+  assert.equal(tr().status, 'OPEN'); ok('trailing switched off on an open NRML trade: from then on it is not squared off either');
+  r = await api('/api/signals/trail', { id: hid, on: true }); await __test.housekeeping(); await settle(400); await __test.reconcileLive(); await settle();
+  assert.equal(tr().status, 'CLOSED'); ok('switched back on after 3:15 PM: the square-off applies again and closes it');
   srv.close();
 }
 

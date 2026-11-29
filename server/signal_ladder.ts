@@ -40,7 +40,11 @@ export interface LadderState {
   trailOff?: boolean;           // absent = classic (states saved before 4 Nov)
   target?: number;               // double: 2 × entry
   targetHit?: boolean;
-  targetNoted?: boolean;         // 2 × entry was reached with trailing off: said once, nothing sold
+  // The product it was bought as (30 Nov 2026). With trailOff it decides whether
+  // the app ever sells it by itself: see heldForHim.
+  product?: 'NRML' | 'MIS';
+  targetNoted?: boolean;
+  heldNoted?: string;            // the day he was last told it was not squared off         // 2 × entry was reached with trailing off: said once, nothing sold
   entry: number;                 // actual average fill price
   sl: number;                    // current stop
   tps: [number, number, number];
@@ -148,6 +152,20 @@ export function setTrailing(st: LadderState, on: boolean): LadderAction[] {
   applyKeepSteps(st, out);
   return out;
 }
+
+/** HIS TO SELL (30 Nov 2026). Martin: "When trailing SL is off that means I am
+ *  ready to take the risk so never exit a NRML trade when it's off. MIS trades
+ *  will of course exit as per the brokers rule".
+ *  An NRML trade with trailing off is left alone by everything that sells on
+ *  the app's own judgement: half at TP1, everything at 2 × entry, and the
+ *  square-off at the time in the Rules — it is carried overnight if he does not
+ *  sell it. What still sells it: the SL line, which is his (it stays where the
+ *  message put it until HE drags it), and his own Exit.
+ *  An MIS trade with trailing off keeps its square-off (the broker closes MIS
+ *  the same afternoon whatever the app does) and its half at TP1; only the
+ *  2 × sale is off for it, by the trailing switch. A trade saved before this
+ *  has no product recorded and was bought MIS. */
+export function heldForHim(st: LadderState): boolean { return !!st.trailOff && st.product === 'NRML'; }
 
 /** Martin pressed "Keep trailing". */
 export function keepTrailing(st: LadderState): LadderAction[] {

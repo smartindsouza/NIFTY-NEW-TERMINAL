@@ -9,6 +9,7 @@ assert.equal(breakerName('bear', 15), 'Bear Breaker 15 Min'); assert.equal(break
 assert.equal(breakerName('bull', 'x'), 'Bull Breaker'); ok('names: "Bear Breaker 15 Min", "Bull Breaker 1 Day"');
 assert.deepEqual([...BL_OTHER_TFS], [5, 15, 30, 60, 240, 1440]); ok('the other timeframes: 5, 15, 30 Min, 1 and 4 Hour, 1 Day');
 assert.equal(normaliseBlSettings({ maxBreakers: 4 }).otherTimeframes, true); assert.equal(normaliseBlSettings({ otherTimeframes: false }).otherTimeframes, false); ok('on for settings saved before it existed; off stays off');
+assert.equal(normaliseBlSettings(null).oneMinOnOthers, false); assert.equal(normaliseBlSettings({ maxBreakers: 4 }).oneMinOnOthers, false); assert.equal(normaliseBlSettings({ oneMinOnOthers: true }).oneMinOnOthers, true); assert.equal(breakerName('bear', 1), 'Bear Breaker 1 Min'); ok('1 Min on other charts: off by default, on only when he turns it on');
 
 // A 15-minute series with a breaker in it: walk a random-ish path until the indicator finds standing ones.
 const tf = 15, sec = tf * 60, t0 = 1_800_000_000 - (1_800_000_000 % sec);

@@ -231,7 +231,7 @@ export default function TelegramSignals() {
             {x.status === 'OPEN' && (
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <span className="text-[11px] text-muted-foreground flex-1 min-w-0">
-                  {L.trailOff ? `Trailing SL is off: the SL stays at ${inr(L.sl)} until you move the SL line on the chart. Nothing is sold at 2× entry.` : 'Trailing SL is on: the app moves the SL up as targets are reached.'}
+                  {L.trailOff ? `Trailing SL is off: the SL stays at ${inr(L.sl)} until you move the SL line on the chart. ${L.product === 'NRML' ? 'NRML: the app will not sell it (no TP1 half, no 2× entry, no square-off).' : 'Nothing is sold at 2× entry.'}` : 'Trailing SL is on: the app moves the SL up as targets are reached.'}
                 </span>
                 <TrailSwitch on={!L.trailOff} disabled={busy} label="Trailing SL" data={`trade-${x.id}`}
                   onChange={() => post('/api/signals/trail', { id: x.id, on: !!L.trailOff }, false).then(d => { if (d?.ok && d.message) toast.success(d.message); })} />
@@ -314,6 +314,21 @@ export default function TelegramSignals() {
               ))}
             </div>
             <TrailSwitch on={form.trailSl !== false} label="Trailing SL" data="rules" onChange={() => setForm({ ...form, trailSl: form.trailSl === false })} />
+          </div>
+          {/* THE SL AND TP RULES, IN WORDS. Taken out with the other two texts at
+              1:14 AM on 30 Nov and put back at 1:42: "Sorry I want you to keep the
+              text that explains the SL and TP in telegram auto trade." It follows
+              the two switches above, so it says what the next trade will really do:
+              with trailing off the SL does not move and nothing is sold at 2× entry,
+              and an NRML trade is then not sold by the app at all (his words: "never
+              exit a NRML trade when it's off. MIS trades will of course exit as per
+              the brokers rule"). */}
+          <div data-rules="explained" className="text-[11px] text-muted-foreground mt-2">
+            {form.trailSl !== false
+              ? `SL is always the one in the message. TP1 → SL to entry, and with 2 or more lots half of them are sold (with 1 lot nothing is sold at TP1) · TP2 → SL stays at entry · TP3 → SL to TP1 · 2× the entry price → everything left is sold · ${form.squareOff || '15:15'} → whatever is still open is sold. Tap Exit any time to book.`
+              : form.product === 'MIS'
+                ? `Trailing SL is off: the SL is the one in the message and stays there until you move its line on the chart. TP1, TP2 and TP3 are only marked. With 2 or more lots half are still sold at TP1. Nothing is sold at 2× the entry price. MIS: ${form.squareOff || '15:15'} → whatever is still open is sold. Tap Exit any time to book.`
+                : `Trailing SL is off and the trade is NRML: the app will not sell it. The SL is the one in the message and stays there until you move its line on the chart; TP1, TP2 and TP3 are only marked. No half at TP1, nothing at 2× the entry price, no ${form.squareOff || '15:15'} square-off: it stays open, overnight too, until its SL is hit or you tap Exit.`}
           </div>
           <button disabled={busy} onClick={async () => { const d = await post('/api/signals/settings', {
               lots: form.lots, maxLotsCap: form.maxLotsCap, maxTrades: form.maxTrades, allowAbove: form.allowAbove, waitMin: form.waitMin, lastEntry: form.lastEntry, squareOff: form.squareOff, trailSl: form.trailSl !== false, product: form.product === 'MIS' ? 'MIS' : 'NRML' });

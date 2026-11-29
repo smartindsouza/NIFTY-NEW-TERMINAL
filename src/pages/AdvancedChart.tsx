@@ -3055,6 +3055,7 @@ function BreakerSettingsModal({ value, onChange, onClose, onApply }: {
           {chk('showBreakText', 'Show "break" text', 'The word at the swing a breaker broke (the line stays)')}
           {num('maxBreakers', 'Breakers shown (each side)', 1, 30)}
           {chk('otherTimeframes', 'Breakers of the other timeframes', 'On any chart: the standing breakers of 5, 15, 30 Min, 1 and 4 Hour and 1 Day, named with their timeframe')}
+          {chk('oneMinOnOthers', '1 Min breakers too', 'Also the 1 Min ones on the other charts. Off by default: they appear often')}
           {sec('Liquidity grabs')}
           {chk('showGrabs', 'Show liquidity grabs', 'Wick through a swing high/low, close back inside ("LG")')}
           {chk('grabPrevDay', 'Include previous day high / low', 'Marked "PDH grab" / "PDL grab"')}
@@ -10704,12 +10705,16 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // BL_OTHER_TFS is a fixed list, so this is the same six hooks in the same order on every render.
   const blOtherData = BL_OTHER_TFS.map((tf) => useQuery({ queryKey: ['ss-conf-ta', tf, instrumentToken], queryFn: blOtherFetch(tf), enabled: blOtherOn && tf !== blTfNow,
     refetchInterval: blOtherEvery[tf], staleTime: Math.round(blOtherEvery[tf] * 0.66), refetchOnWindowFocus: true }).data);
+  // The 1-minute ones are his to switch on (oneMinOnOthers, off by default): their own fetch, made only then.
+  const blOneMinOn = blOtherOn && blSettings.oneMinOnOthers === true && blTfNow !== 1;
+  const { data: blOneMinData } = useQuery({ queryKey: ['ss-conf-ta', 1, instrumentToken], queryFn: blOtherFetch(1), enabled: blOneMinOn, refetchInterval: 15000, staleTime: 10000, refetchOnWindowFocus: true });
   blOtherRef.current = useMemo(() => {
     if (!blOtherOn) return [];
     const now = Math.floor(Date.now() / 1000) + serverTimeOffsetRef.current;
     const out: { tf: number; breakers: Breaker[] }[] = [];
-    BL_OTHER_TFS.forEach((tf, i) => {
-      const cs = (blOtherData[i] as any)?.candles;
+    const sets: [number, any][] = [...(blOneMinOn ? [[1, blOneMinData] as [number, any]] : []), ...BL_OTHER_TFS.map((tf, i) => [tf, blOtherData[i]] as [number, any])];
+    sets.forEach(([tf, data]) => {
+      const cs = data?.candles;
       if (tf === blTfNow || !Array.isArray(cs)) return;
       try {
         const c = cs.map((x: any) => ({ time: ssTime(x.time), open: +x.open, high: +x.high, low: +x.low, close: +x.close }));
@@ -10719,7 +10724,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...blOtherData, blOtherOn, blTfNow, blSettings]);
+  }, [...blOtherData, blOneMinData, blOneMinOn, blOtherOn, blTfNow, blSettings]);
 
   // Alert ONCE per signal (index + direction + the 15-min candle), remembered across
   // reloads. A signal is known when its 15-min C3 closes; one older than 10 minutes

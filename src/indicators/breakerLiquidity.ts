@@ -35,11 +35,12 @@ export interface BlSettings {
   showBreakText: boolean;      // "break" at the swing a breaker broke
   showGrabText: boolean;       // "LG" / "PDH grab" / "PDL grab" at a grab's wick
   otherTimeframes: boolean;    // also draw the live breakers of the other timeframes (30 Nov 2026)
+  oneMinOnOthers: boolean;     // ... and the 1-minute ones too, on charts of other timeframes (off unless he turns it on)
 }
 export const BL_DEFAULTS: BlSettings = {
   swingLen: 5, showBull: true, showBear: true, showInvalidated: false, maxBreakers: 6,
   showRetest: true, showGrabs: true, grabPrevDay: true, maxGrabs: 30,
-  showBreakText: true, showGrabText: true, otherTimeframes: true,
+  showBreakText: true, showGrabText: true, otherTimeframes: true, oneMinOnOthers: false,
 };
 export function normaliseBlSettings(s: any): BlSettings {
   const o = { ...BL_DEFAULTS, ...(s && typeof s === 'object' ? s : {}) };
@@ -47,7 +48,7 @@ export function normaliseBlSettings(s: any): BlSettings {
   o.swingLen = int(o.swingLen, 2, 20, BL_DEFAULTS.swingLen);
   o.maxBreakers = int(o.maxBreakers, 1, 30, BL_DEFAULTS.maxBreakers);
   o.maxGrabs = int(o.maxGrabs, 1, 200, BL_DEFAULTS.maxGrabs);
-  for (const k of ['showBull', 'showBear', 'showInvalidated', 'showRetest', 'showGrabs', 'grabPrevDay', 'showBreakText', 'showGrabText', 'otherTimeframes'] as const) o[k] = !!o[k];
+  for (const k of ['showBull', 'showBear', 'showInvalidated', 'showRetest', 'showGrabs', 'grabPrevDay', 'showBreakText', 'showGrabText', 'otherTimeframes', 'oneMinOnOthers'] as const) o[k] = !!o[k];
   return o;
 }
 
@@ -209,6 +210,13 @@ export function computeBreakersAndGrabs(c: BlCandle[], S: BlSettings): BlResult 
 // 1 and 3 minutes are left out as "other" timeframes: their zones are a few
 // points tall and dozens a day, which on a 15-minute or daily chart is noise.
 // They are drawn, as always, when the chart itself is on 1 or 3 minutes.
+//
+// 1 MINUTE, IF HE ASKS FOR IT (the same night). Martin: "Add a small button to
+// enable 1 min breaker blocks in its settings. Keep it off by default since 1
+// min blocks appear quite frequently and many times on a chart." So the 1-minute
+// ones are a setting of their own (oneMinOnOthers), off until he turns it on;
+// with it on they are drawn on the other charts like the rest, three each side,
+// named "Bear Breaker 1 Min".
 export const BL_OTHER_TFS = [5, 15, 30, 60, 240, 1440] as const;
 export const BL_OTHER_MAX_EACH_SIDE = 3;
 

@@ -29,7 +29,7 @@ import crypto from 'node:crypto';
 import express from 'express';
 import { TelegramClient, Api, sessions, password as tgPassword } from 'telegram';
 import { parseSignalMessage, validateSetup, type ParsedCall, type ParsedLevels } from './signal_parser';
-import { createLadder, onLadderPrice, keepTrailing, setTrailing, type LadderState, type LadderAction } from './signal_ladder';
+import { createLadder, onLadderPrice, keepTrailing, setTrailing, heldForHim, type LadderState, type LadderAction } from './signal_ladder';
 
 export interface SignalDeps {
   db: any;
@@ -581,6 +581,7 @@ async function enter(c: any, ltp: number, cap: number) {
   // The rules' default applies to channel trades; My Order keeps trailing unless
   // its own switch is turned off on the trade.
   if (!manual && settings.trailSl === false) ladder.trailOff = true;
+  ladder.product = tradeProduct();           // what it was bought as: see heldForHim
   const ins = D.db.prepare(`INSERT INTO signal_trades (call_id, day, mode, tradingsymbol, exchange, token, qty, entry, entry_at, order_id, ladder, status, last_ltp, updated_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?, 'OPEN', ?, ?)`)
     .run(c.id, istParts().date, mode, c.tradingsymbol, c.exchange, c.token, filledQty, fillPx, Date.now(), orderId, JSON.stringify(ladder), fillPx, Date.now());
@@ -602,7 +603,8 @@ async function enter(c: any, ltp: number, cap: number) {
     // "sell half" is said only when there is a half to sell: two or more lots
     // actually FILLED, which is what bookHalfAtTp1 goes by at TP1.
     (ladder.rules === 'double' && !ladder.trailOff ? `\nRules: TP1 → ${filledQty >= 2 * c.lot_size ? 'sell half, ' : ''}SL to entry · TP3 → SL to TP1 · all out at 2× entry ${rs(ladder.target!)}` : '') +
-    (ladder.trailOff ? `\nTrailing SL is OFF — the SL stays at ${rs(c.sl)} until you move it, and nothing is sold at 2× entry.` : '') +
+    (ladder.trailOff ? (heldForHim(ladder) ? `\nTrailing SL is OFF and it is NRML — the app will not sell it (no TP1 half, no 2× entry, no ${settings.squareOff} square-off). Only its SL ${rs(c.sl)} or you.`
+      : `\nTrailing SL is OFF — the SL stays at ${rs(c.sl)} until you move it, and nothing is sold at 2× entry. MIS: the ${settings.squareOff} square-off still applies.`) : '') +
     `\n${tradeProduct()}` +
     (sizeNote ? `\n${sizeNote}` : '') + (filledQty < qty ? `\nOnly ${filledQty} of ${qty} filled — the rest was cancelled.` : ''),
     [{ text: '🚪 Exit now', data: `exit:${tradeId}` }, trailButton(tradeId, ladder)]);
@@ -628,7 +630,7 @@ async function applyLadder(id: number, acts: LadderAction[]) {
   // Every stop move reaches the exit engine BEFORE any message goes out: a gap
   // through two targets must not leave the second raise waiting on Telegram.
   if (t.mode === 'LIVE' && t.status === 'OPEN') D.setRuleSl(t.tradingsymbol, st.sl);
-  if (st.stage >= 1 && !t.part_status) await bookHalfAtTp1(id, t, st);
+  if (st.stage >= 1 && !t.part_status && !heldForHim(st)) await bookHalfAtTp1(id, t, st);      // NRML with trailing off: nothing is sold for him
   for (const a of acts) {
     if (a.type === 'SET_SL') {
       await notify(`🔼 ${t.tradingsymbol}: ${a.reason} → SL ${rs(a.sl)}`, [{ text: '🚪 Exit now', data: `exit:${id}` }]);
@@ -838,7 +840,16 @@ async function housekeepingInner() {
   }
   // square-off
   if (t.mins >= hm(settings.squareOff) && t.mins < 15 * 60 + 40) {
-    for (const id of Array.from(openTrades.keys())) await closeTrade(id, `intraday square-off ${settings.squareOff}`, undefined, true);
+    // An NRML trade with its trailing SL off is not squared off: it is his to sell (heldForHim). Said once a day.
+    for (const id of Array.from(openTrades.keys())) {
+      const st = openTrades.get(id)!;
+      if (heldForHim(st)) {
+        if (st.heldNoted !== t.date) { st.heldNoted = t.date; saveLadder(id, st); const tr = tradeRow(id); logEvent(`${tr?.tradingsymbol}: NRML with trailing SL off — not squared off at ${settings.squareOff}`);
+          void notify(`🕒 ${tr?.tradingsymbol} is NRML with trailing SL off, so it was NOT squared off at ${settings.squareOff}. It stays open (overnight too) until its SL ${rs(st.sl)} is hit or you sell it.`, [{ text: '🚪 Exit now', data: `exit:${id}` }, trailButton(id, st)]); }
+        continue;
+      }
+      await closeTrade(id, `intraday square-off ${settings.squareOff}`, undefined, true);
+    }
     for (const r of D.db.prepare("SELECT id FROM signal_trades WHERE status='MANUAL'").all() as any[]) await closeTrade(r.id, `intraday square-off ${settings.squareOff}`, undefined, true);
   }
   if (t.mins > hm(settings.lastEntry)) for (const c of D.db.prepare("SELECT id FROM signal_calls WHERE status IN ('WAITING_LEVELS','WATCHING')").all() as any[])
@@ -995,7 +1006,9 @@ async function setTrail(id: number, on: boolean): Promise<{ ok: boolean; error?:
   await applyLadder(id, acts);
   await notify(on
     ? `📈 Trailing SL is ON for ${t.tradingsymbol}.${acts.length ? '' : ` SL ${rs(st.sl)}.`}`
-    : `✋ Trailing SL is OFF for ${t.tradingsymbol}. The SL stays at ${rs(st.sl)} — move the SL line on the chart yourself.${st.rules === 'double' ? ' Nothing is sold at 2× entry: it is yours to sell.' : ''} The SL and the ${settings.squareOff} square-off still apply.`,
+    : heldForHim(st)
+      ? `✋ Trailing SL is OFF for ${t.tradingsymbol} (NRML). The app will not sell it: no half at TP1, nothing at 2× entry, no ${settings.squareOff} square-off. It stays open until its SL ${rs(st.sl)} is hit (move the SL line yourself) or you sell it.`
+      : `✋ Trailing SL is OFF for ${t.tradingsymbol} (MIS). The SL stays at ${rs(st.sl)} — move the SL line on the chart yourself. Nothing is sold at 2× entry. The ${settings.squareOff} square-off still applies to MIS.`,
     [{ text: '🚪 Exit now', data: `exit:${id}` }, trailButton(id, st)]);
   return { ok: true, message: on ? `Trailing SL on — SL ${rs(st.sl)}` : `Trailing SL off — SL stays at ${rs(st.sl)}`, trailOff: !!st.trailOff };
 }
