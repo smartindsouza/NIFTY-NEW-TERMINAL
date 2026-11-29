@@ -3994,6 +3994,16 @@ setInterval(() => {
       pushTickerSubscriptions();
       console.log(`[signals] ARMED ${tradingsymbol} qty=${qty} entry=${entry} sl=${sl} ${tpOn ? `target ${tp} (TP leg on)` : '(TP leg off)'}`);
     },
+    // The 2 × entry target leg of a Telegram trade, on or off (30 Nov 2026): off
+    // while that trade's trailing SL is off, so nothing is sold at 2 × entry
+    // until he sells it. The SL leg is not touched.
+    setRuleTpOn: (tradingsymbol, on) => {
+      const r = db.prepare("UPDATE premium_exit_rules SET tp_on = ?, updated_at = ? WHERE tradingsymbol = ? AND status = 'ACTIVE'").run(on ? 1 : 0, Date.now(), tradingsymbol);
+      if (!r.changes) return;
+      const row: any = db.prepare('SELECT * FROM premium_exit_rules WHERE tradingsymbol = ?').get(tradingsymbol);
+      syncPremiumRuleInMemory(row);
+      console.log(`[signals] ${tradingsymbol}: 2x target leg ${on ? 'ON' : 'OFF'}`);
+    },
     setRuleSl: (tradingsymbol, sl) => {
       const r = db.prepare("UPDATE premium_exit_rules SET sl = ?, detail = ?, updated_at = ? WHERE tradingsymbol = ? AND status = 'ACTIVE'")
         .run(sl, `Telegram ladder: SL ${sl}`, Date.now(), tradingsymbol);

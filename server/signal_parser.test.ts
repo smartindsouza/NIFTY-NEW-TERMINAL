@@ -126,13 +126,20 @@ ok('classic is unchanged for My Order and old saved trades', () => {
 });
 
 // ---- trailing SL off (27 Nov 2026): the stop never moves, everything else does ----
-ok('trail off (double): targets are tracked, SL stays, 2× still exits', () => {
+ok('trail off (double): targets are tracked, SL stays, and nothing is sold at 2× (30 Nov 2026)', () => {
   const st = createLadder(150, 130, [165, 180, 200], 'double'); st.trailOff = true;
   const a1 = onLadderPrice(st, 166);
   assert.equal(st.sl, 130); assert.equal(st.stage, 1);
   assert.deepEqual(a1, [{ type: 'NOTE', reason: 'TP1 hit — trailing SL is off, SL stays' }]);
   onLadderPrice(st, 201); assert.equal(st.sl, 130); assert.equal(st.stage, 3);
-  assert.deepEqual(onLadderPrice(st, 300), [{ type: 'TARGET', target: 300 }]);
+  assert.deepEqual(onLadderPrice(st, 300), [{ type: 'NOTE', reason: '2× entry reached — trailing SL is off, nothing is sold' }]);
+  assert.deepEqual(onLadderPrice(st, 320), []); assert.equal(st.targetHit, false);                       // said once, still his
+  setTrailing(st, true);
+  assert.deepEqual(onLadderPrice(st, 305), [{ type: 'TARGET', target: 300 }]);                         // back on, already past 2×: sold on the next price
+});
+ok('trailing on: 2× entry sells as before', () => {
+  const st = createLadder(150, 130, [165, 180, 200], 'double');
+  assert.deepEqual(onLadderPrice(st, 300).at(-1), { type: 'TARGET', target: 300 });
 });
 ok('trail off: a stop he dragged is kept as it is', () => {
   const st = createLadder(150, 130, [165, 180, 200], 'double'); st.trailOff = true;

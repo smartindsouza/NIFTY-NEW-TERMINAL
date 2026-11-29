@@ -40,6 +40,7 @@ export interface LadderState {
   trailOff?: boolean;           // absent = classic (states saved before 4 Nov)
   target?: number;               // double: 2 × entry
   targetHit?: boolean;
+  targetNoted?: boolean;         // 2 × entry was reached with trailing off: said once, nothing sold
   entry: number;                 // actual average fill price
   sl: number;                    // current stop
   tps: [number, number, number];
@@ -99,7 +100,16 @@ export function onLadderPrice(st: LadderState, ltp: number): LadderAction[] {
     if (st.stage < 1 && ltp >= t1) { st.stage = 1; raise(st, st.entry, 'TP1 hit — SL to entry', out); }
     if (st.stage < 2 && ltp >= t2) { st.stage = 2; out.push({ type: 'NOTE', reason: 'TP2 hit — SL stays at entry' }); }
     if (st.stage < 3 && ltp >= t3) { st.stage = 3; raise(st, t1, 'TP3 hit — SL to TP1', out); }
-    if (!st.targetHit && st.target && ltp >= st.target) { st.targetHit = true; out.push({ type: 'TARGET', target: st.target }); }
+    // NO 2 × SALE WHILE TRAILING IS OFF (30 Nov 2026). Martin: "Also it says 2 into
+    // entry price everything left is sold in telegram auto trades. This should be
+    // valid only when trailing SL is on. If it's off do not sell it for NRML
+    // trades until I sell manually". With the switch off the trade is his to
+    // manage: 2 × entry is noted once and nothing is sold. Switched back on with
+    // the price already there, the next tick sells, as the rule says.
+    if (!st.targetHit && st.target && ltp >= st.target) {
+      if (!st.trailOff) { st.targetHit = true; out.push({ type: 'TARGET', target: st.target }); }
+      else if (!st.targetNoted) { st.targetNoted = true; out.push({ type: 'NOTE', reason: '2× entry reached — trailing SL is off, nothing is sold' }); }
+    }
     return out;
   }
   if (st.stage < 1 && ltp >= t1) { st.stage = 1; raise(st, st.entry, 'TP1 hit — SL to entry', out); }

@@ -70,6 +70,7 @@ registerSignalTrader(app, {
   refreshSubscriptions: () => { },
   armRule: (r) => { rules.set(r.tradingsymbol, { ...r, status: 'ACTIVE' }); log.push(`ARM sl=${r.sl}`); },
   setRuleSl: (s, sl) => { const r = rules.get(s); if (r?.status === 'ACTIVE') { r.sl = sl; log.push(`SL ${sl}`); } },
+  setRuleTpOn: (s, on) => { const r = rules.get(s); if (r?.status === 'ACTIVE') { r.tpOn = on; log.push(`TP leg ${on ? 'on' : 'off'}`); } },
   ruleStatus: (s) => rules.get(s)?.status ?? null,
   exitPosition, journalOpen: () => log.push('JOURNAL'),
   exitPartial: async (sym, q, reason) => {
@@ -120,7 +121,7 @@ await __test.handleMessage(msg(LEVELS, a.id), 'push');
 await settle(700);
 assert.equal(orders.length, 1);
 assert.deepEqual({ p: orders[0].price, q: orders[0].quantity, t: orders[0].order_type, prod: orders[0].product, ex: orders[0].exchange },
-  { p: 151, q: 65, t: 'LIMIT', prod: 'MIS', ex: 'NFO' });
+  { p: 151, q: 65, t: 'LIMIT', prod: 'NRML', ex: 'NFO' });      // NRML by default (30 Nov 2026)
 assert.equal(trades()[0].entry, 147); assert.equal(rules.get(SYM).sl, 130);
 assert.ok(log.includes('ARM sl=130') && log.includes('JOURNAL'));
 console.log(`   order sent ${orders[0].at - t0} ms after the TP/SL message; trade recorded and SL armed ${trades()[0].entry_at - t0} ms after`);
@@ -492,8 +493,16 @@ __test.setSettings({ lots: 1 });
   assert.equal(JSON.parse(tr().ladder).trailOff, true); assert.equal(rules.get(SYM).sl, 164); ok('the Telegram button turns it off again; the SL stays at 164');
   r = await api('/api/signals/trail', { id, on: false }); assert.match(r.message, /already off/); ok('pressing off twice changes nothing');
   r = await api('/api/signals/status'); assert.equal(r.trades.find((x: any) => x.id === id).ladder.trailOff, true); ok('the page sees the switch state');
+  // 2 × ENTRY WITH TRAILING OFF (30 Nov 2026): nothing is sold; it is his to sell.
+  assert.equal(rules.get(SYM).tpOn, false); ok('with trailing off the exit engine\'s 2× target leg is off too');
   tick(294); await settle(); await __test.housekeeping(); await __test.reconcileLive(); await settle();
-  assert.equal(tr().status, 'CLOSED'); assert.equal(tr().exit_price, 294); ok('2× entry still sells everything with trailing off');
+  assert.equal(tr().status, 'OPEN'); assert.equal(positions.get(SYM), 65); assert.equal(rules.get(SYM).status, 'ACTIVE');
+  assert.ok(events().some(e => e.includes('2× entry reached — trailing SL is off, nothing is sold'))); ok('2× entry reached with trailing off: nothing sold, said once');
+  tick(310); await settle(); tick(296); await settle(); assert.equal(tr().status, 'OPEN'); assert.equal(events().filter(e => e.includes('2× entry reached — trailing')).length, 1); ok('and still his above it; the note is not repeated');
+  r = await api('/api/signals/trail', { id, on: true });
+  assert.equal(rules.get(SYM).tpOn, true); ok('switched back on: the 2× target leg is on again');
+  tick(296); await settle(); await __test.housekeeping(); await __test.reconcileLive(); await settle();
+  assert.equal(tr().status, 'CLOSED'); assert.equal(tr().exit_price, 296); assert.match(tr().exit_reason, /2× entry target 294 hit/); ok('and with the price already past 2× the next tick sells everything, as the rule says');
   r = await api('/api/signals/trail', { id, on: true }); assert.equal(r.ok, false); ok('a closed trade has no switch');
   r = await api('/api/signals/settings', { pin: '123456', trailSl: true }); assert.equal(r.settings.trailSl, true);
   __test.clearPriceCache(); price.set(SYM, 147);
@@ -501,6 +510,17 @@ __test.setSettings({ lots: 1 });
   assert.equal(JSON.parse(tr().ladder).trailOff, undefined); tick(165); await settle(300); assert.equal(rules.get(SYM).sl, 147);
   ok('back on in the Rules: the next trade trails as before (TP1 → SL to entry 147)');
   await __test.closeTrade(tr().id, 'x'); await __test.reconcileLive();
+  // NRML / MIS in the Rules (30 Nov 2026): NRML unless he chooses MIS; needs the PIN like the other rules
+  const lastBuy = () => orders.filter((o: any) => o.transaction_type === 'BUY').at(-1);
+  assert.equal(__test.settings.product, 'NRML'); assert.equal(lastBuy().product, 'NRML');
+  r = await api('/api/signals/settings', { product: 'MIS' }); assert.equal(r.ok, false);
+  r = await api('/api/signals/settings', { pin: '123456', product: 'MIS' }); assert.equal(r.settings.product, 'MIS');
+  __test.clearPriceCache(); price.set(SYM, 147);
+  const am = msg(CALL); await __test.handleMessage(am, 'push'); await __test.handleMessage(msg(LEVELS, am.id), 'push'); await settle(900);
+  assert.equal(tr().status, 'OPEN'); assert.equal(lastBuy().product, 'MIS'); ok('MIS chosen in the Rules: the next buy is MIS');
+  await __test.closeTrade(tr().id, 'x'); await __test.reconcileLive();
+  r = await api('/api/signals/settings', { pin: '123456', product: 'XYZ' }); assert.equal(r.settings.product, 'MIS'); ok('anything but NRML or MIS is ignored');
+  r = await api('/api/signals/settings', { pin: '123456', product: 'NRML' }); assert.equal(r.settings.product, 'NRML');
   srv.close();
 }
 

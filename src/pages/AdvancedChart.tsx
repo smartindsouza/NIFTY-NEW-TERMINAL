@@ -23,6 +23,7 @@ import { evaluateBreakout } from "../lib/breakoutQuality";
 import { calculateBollingerBands } from "../indicators/bollingerBands";
 // Martin's TradingView "Institutional Levels" (TCI Key Institutional Levels v2.0), ported 25 Oct 2026.
 import { computeInstitutionalLevels, ilColors, normaliseIlSettings, IL_DEFAULTS, IL_FONT_PX, type IlResult, type IlSettings } from "../indicators/institutionalLevels";
+import { useScalpProduct, setScalpProduct, getScalpProduct } from "../lib/scalpProduct";
 import { computeBreakersAndGrabs, normaliseBlSettings, BL_DEFAULTS, BL_OTHER_TFS, standingBreakers, breakerName, type BlResult, type BlSettings, type Breaker } from "../indicators/breakerLiquidity";
 import { computeExitZones, tradeDirOnChart, type ExitZone } from "../lib/exitZones";
 import { format } from "date-fns";
@@ -16708,7 +16709,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
         ? Promise.resolve([had.buy, had.sell])
         : fetch('/api/order-margin', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tradingsymbol: scalpSym, exchange: scalpInfo?.exchange || 'NFO', both: true, quantity: scalpLot, product: 'NRML', price: px }),
+            body: JSON.stringify({ tradingsymbol: scalpSym, exchange: scalpInfo?.exchange || 'NFO', both: true, quantity: scalpLot, product: getScalpProduct(), price: px }),
           }).then(r => (r.ok ? r.json() : null)).then((m) => {
             const num = (v: any) => (v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null);
             const buy = num(m?.buy), sell = num(m?.sell);
@@ -16773,6 +16774,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // nor for 1.2 seconds after it has come back (a double tap), and both buttons
   // show that they are busy.
   const [scalpBusy, setScalpBusy] = useState<null | 'BUY' | 'SELL' | 'EXIT'>(null);
+  const scalpProduct = useScalpProduct();
   const scalpBusyRef = useRef<null | string>(null);
   const scalpLastAtRef = useRef(0);
   const scalpPlace = async (side: 'BUY' | 'SELL') => {
@@ -16784,7 +16786,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     scalpBusyRef.current = side; setScalpBusy(side);
     try {
       await handleOrderSubmit(
-        { action: side, tradingsymbol: c.tradingsymbol, quantity: scalpLots * scalpLot, product: 'NRML', orderType: 'MARKET' },
+        { action: side, tradingsymbol: c.tradingsymbol, quantity: scalpLots * scalpLot, product: getScalpProduct(), orderType: 'MARKET' },      // NRML or MIS: his switch (lib/scalpProduct)
         { ticket: { exchange: c.exchange || 'NFO', ltp: px, optionType: c.instrument_type === 'PE' ? 'PE' : 'CE', strike: Number(c.strike) || 0, tradingsymbol: c.tradingsymbol }, quiet: true },
       );
     } finally { scalpLastAtRef.current = Date.now(); scalpBusyRef.current = null; setScalpBusy(null); }
@@ -17073,7 +17075,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           tradingsymbol: c.tradingsymbol, instrument_token: c.instrument_token, exchange: c.exchange || 'NFO',
-          side, product: 'NRML', quantity: scalpLots * scalpLot, lot_size: scalpLot,
+          side, product: getScalpProduct(), quantity: scalpLots * scalpLot, lot_size: scalpLot,
           trigger_price: level, current_price: now,
           ...(onSpot ? { watch_token: watchToken, watch_name: scalpShared?.current.spotName || '' } : {}),
           // On the candle's close or on the touch: the switch of the chart the
@@ -20293,7 +20295,18 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                   two buttons place an order that waits at the At Price line. Each
                   half is pressed over the switch's whole height, not only its
                   24pt pill (the ::after). */}
-              <div className="flex justify-center mb-0.5">
+              {/* NRML | MIS (30 Nov 2026; lib/scalpProduct has what he asked for), beside
+                  it and made the same way: the same pill, the same halves, the accent
+                  on the one chosen. It is the product of the NEXT order from these
+                  buttons (and of the "Req" figure); a position already open keeps the
+                  product it was bought as, and its exit sells that. */}
+              <div className="flex justify-center items-center gap-2 mb-0.5">
+                <div data-scalp="product" className="inline-flex items-center h-[34px] rounded-full border border-foreground/15 bg-card p-1 text-[12px] leading-none font-bold">
+                  {(['NRML', 'MIS'] as const).map((p) => (
+                    <button key={p} type="button" data-product={p} aria-pressed={scalpProduct === p} onClick={() => { if (scalpProduct !== p) setScalpProduct(p); }}
+                      className={`relative h-6 px-[9px] rounded-full after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] ${scalpProduct === p ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>{p}</button>
+                  ))}
+                </div>
                 <div data-scalp="mode" className="inline-flex items-center h-[34px] rounded-full border border-foreground/15 bg-card p-1 text-[12px] leading-none font-bold">
                   <button type="button" data-mode="market" aria-pressed={!atOn} onClick={() => { if (atOn) atOff(); }}
                     className={`relative h-6 px-[9px] rounded-full after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] ${!atOn ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>Market</button>

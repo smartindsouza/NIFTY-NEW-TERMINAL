@@ -40,6 +40,7 @@ export interface SignalDeps {
   refreshSubscriptions: () => void;
   armRule: (r: { tradingsymbol: string; exchange: string; qty: number; entry: number; sl: number; tp: number; token: number | null; tpOn?: boolean }) => void;
   setRuleSl: (tradingsymbol: string, sl: number) => void;
+  setRuleTpOn?: (tradingsymbol: string, on: boolean) => void;
   ruleStatus: (tradingsymbol: string) => string | null;
   exitPosition: (tradingsymbol: string, reason: string) => Promise<{ ok: boolean; error?: string; alreadyClosed?: boolean }>;
   // TP1 half-booking (2 Nov 2026): sell part of the position, capped at what is open.
@@ -64,11 +65,17 @@ interface Settings {
   // Trailing SL for NEW channel trades (27 Nov 2026). Each open trade also has
   // its own switch (ladder.trailOff), which is what the ladder actually reads.
   trailSl: boolean;
+  // NRML OR MIS (30 Nov 2026). Martin, asking for the switch in ScalperX: "I need
+  // this for telegram trades as well. Also keep telegram trades as NRML by
+  // default." Until now every Telegram buy was MIS. The exit sells whatever
+  // product the position was bought as, so nothing else needs to know.
+  product: 'NRML' | 'MIS';
 }
 const DEFAULTS: Settings = {
   mode: 'OFF', lots: 1, maxLotsCap: 20, maxTrades: 3, allowAbove: 2, waitMin: 10,
   lastEntry: '15:00', squareOff: '15:15', channelId: null, channelTitle: null,
   trailSl: true,      // as before: a saved setting without it keeps trailing
+  product: 'NRML',    // his words: "keep telegram trades as NRML by default"; it applies to the saved rules too
 };
 
 // ---------- clock (IST) ----------
@@ -485,6 +492,7 @@ async function checkManual(c: any) {
 // cannot be read, 1 lot is bought and the alert says so — a failed sizing step
 // must not cost the trade, and must not guess big.
 const sizing = new Map<number, { at: number; p: Promise<{ lots: number; note: string | null }> }>();
+const tradeProduct = (): 'NRML' | 'MIS' => (settings.product === 'MIS' ? 'MIS' : 'NRML');
 async function sizeMaxLots(c: any, cap: number): Promise<{ lots: number; note: string | null }> {
   const ceiling = Math.max(1, Math.min(25, Math.round(settings.maxLotsCap || 20)));
   try {
@@ -492,7 +500,7 @@ async function sizeMaxLots(c: any, cap: number): Promise<{ lots: number; note: s
     if (!kc || !kc.access_token) return { lots: 1, note: 'MAX sizing: Zerodha not logged in — bought 1 lot' };
     const [mg, funds] = await Promise.all([
       kc.orderMargins([{ exchange: c.exchange, tradingsymbol: c.tradingsymbol, transaction_type: 'BUY', variety: 'regular',
-        product: 'MIS', order_type: 'LIMIT', quantity: c.lot_size, price: r2(tick05(cap)), trigger_price: 0 }]),
+        product: tradeProduct(), order_type: 'LIMIT', quantity: c.lot_size, price: r2(tick05(cap)), trigger_price: 0 }]),
       kc.getMargins(),
     ]);
     const perLot = Number(mg?.[0]?.total) + (Number(mg?.[0]?.charges?.total) || 0);
@@ -540,7 +548,7 @@ async function enter(c: any, ltp: number, cap: number) {
     try {
       const resp = await kc.placeOrder('regular', {
         exchange: c.exchange, tradingsymbol: c.tradingsymbol, transaction_type: 'BUY', quantity: qty,
-        product: 'MIS', order_type: 'LIMIT', price: r2(tick05(cap)), validity: 'DAY', tag: 'tgsignal',
+        product: tradeProduct(), order_type: 'LIMIT', price: r2(tick05(cap)), validity: 'DAY', tag: 'tgsignal',
       });
       orderId = typeof resp === 'string' ? resp : resp?.order_id;
     } catch (e: any) {
@@ -583,9 +591,9 @@ async function enter(c: any, ltp: number, cap: number) {
     // TP leg off. Double: the TP leg is the 2 × entry target, so the engine sells
     // everything on the very tick it is reached (tick path + 3 s poll).
     try { D.armRule({ tradingsymbol: c.tradingsymbol, exchange: c.exchange, qty: filledQty, entry: fillPx, sl: c.sl,
-      tp: ladder.rules === 'double' ? ladder.target! : c.tp3, tpOn: ladder.rules === 'double', token: c.token }); }
+      tp: ladder.rules === 'double' ? ladder.target! : c.tp3, tpOn: ladder.rules === 'double' && !ladder.trailOff, token: c.token }); }
     catch (e: any) { await notify(`🚨 BOUGHT ${c.tradingsymbol} but the SL could NOT be armed (${e?.message || e}). Put a stop at ${rs(c.sl)} in Kite NOW.`); }
-    try { D.journalOpen({ tradingsymbol: c.tradingsymbol, exchange: c.exchange, side: 'BUY', qty: filledQty, product: 'MIS', entryPrice: fillPx,
+    try { D.journalOpen({ tradingsymbol: c.tradingsymbol, exchange: c.exchange, side: 'BUY', qty: filledQty, product: tradeProduct(), entryPrice: fillPx,
       optionType: c.option_type, strike: c.strike, context: { source: manual ? 'my-order' : 'telegram', channel: manual ? null : settings.channelTitle, entryRange: [c.entry_low, c.entry_high], sl: c.sl, tps: [c.tp1, c.tp2, c.tp3] } }); } catch { }
   }
   openTrades.set(tradeId, ladder);
@@ -593,8 +601,9 @@ async function enter(c: any, ltp: number, cap: number) {
     `${filledQty} qty (${Math.round(filledQty / c.lot_size)} lot${filledQty / c.lot_size === 1 ? '' : 's'}) @ ${rs(fillPx)}\nSL ${rs(c.sl)} · TP1 ${rs(c.tp1)} · TP2 ${rs(c.tp2)} · TP3 ${rs(c.tp3)}` +
     // "sell half" is said only when there is a half to sell: two or more lots
     // actually FILLED, which is what bookHalfAtTp1 goes by at TP1.
-    (ladder.rules === 'double' ? `\nRules: TP1 → ${filledQty >= 2 * c.lot_size ? 'sell half, ' : ''}SL to entry · TP3 → SL to TP1 · all out at 2× entry ${rs(ladder.target!)}` : '') +
-    (ladder.trailOff ? `\nTrailing SL is OFF — the SL stays at ${rs(c.sl)} until you move it.` : '') +
+    (ladder.rules === 'double' && !ladder.trailOff ? `\nRules: TP1 → ${filledQty >= 2 * c.lot_size ? 'sell half, ' : ''}SL to entry · TP3 → SL to TP1 · all out at 2× entry ${rs(ladder.target!)}` : '') +
+    (ladder.trailOff ? `\nTrailing SL is OFF — the SL stays at ${rs(c.sl)} until you move it, and nothing is sold at 2× entry.` : '') +
+    `\n${tradeProduct()}` +
     (sizeNote ? `\n${sizeNote}` : '') + (filledQty < qty ? `\nOnly ${filledQty} of ${qty} filled — the rest was cancelled.` : ''),
     [{ text: '🚪 Exit now', data: `exit:${tradeId}` }, trailButton(tradeId, ladder)]);
 }
@@ -821,7 +830,7 @@ async function housekeepingInner() {
           // TRIGGERED is the engine's stop exit in flight, DONE the same exit placed —
           // both are the SL. Anything else (CANCELLED) was cleared elsewhere.
           .run(rs_ === 'DONE' || rs_ === 'TRIGGERED'
-            ? (st.rules === 'double' && st.target && (st.targetHit || (D.getLatestTick(tr.token)?.ltp ?? 0) >= st.target) ? `2× entry target ${st.target} hit` : `SL ${st.sl} hit`)
+            ? (st.rules === 'double' && !st.trailOff && st.target && (st.targetHit || (D.getLatestTick(tr.token)?.ltp ?? 0) >= st.target) ? `2× entry target ${st.target} hit` : `SL ${st.sl} hit`)
             : `rule ${rs_.toLowerCase()}`, Date.now(), id);
         openTrades.delete(id);
       }
@@ -954,7 +963,7 @@ export function signalNoteManualRearm(tradingsymbol: string) {
       // not Martin. The message's SL wins: re-arm it.
       if (Date.now() - t.entry_at < 15000) {
         D.armRule({ tradingsymbol, exchange: t.exchange, qty: t.qty, entry: t.entry, sl: st.sl,
-          tp: st.rules === 'double' ? st.target! : st.tps[2], tpOn: st.rules === 'double', token: t.token });
+          tp: st.rules === 'double' ? st.target! : st.tps[2], tpOn: st.rules === 'double' && !st.trailOff, token: t.token });
         logEvent(`${tradingsymbol}: the chart's default SL/TP arrived just after the fill — replaced with the message's SL ${st.sl}`);
         continue;
       }
@@ -980,11 +989,13 @@ async function setTrail(id: number, on: boolean): Promise<{ ok: boolean; error?:
   const acts = setTrailing(st, on);
   saveLadder(id, st);
   logEvent(`${t.tradingsymbol}: trailing SL switched ${on ? 'ON' : 'OFF'}`);
+  // The 2 × entry sale goes with the switch (30 Nov 2026): off with it, back on with it.
+  if (t.mode === 'LIVE' && st.rules === 'double') { try { D.setRuleTpOn?.(t.tradingsymbol, on); } catch { } }
   // A catch-up raise reaches the exit engine before any message goes out.
   await applyLadder(id, acts);
   await notify(on
     ? `📈 Trailing SL is ON for ${t.tradingsymbol}.${acts.length ? '' : ` SL ${rs(st.sl)}.`}`
-    : `✋ Trailing SL is OFF for ${t.tradingsymbol}. The SL stays at ${rs(st.sl)} — move the SL line on the chart yourself. TP lines and exits are unchanged.`,
+    : `✋ Trailing SL is OFF for ${t.tradingsymbol}. The SL stays at ${rs(st.sl)} — move the SL line on the chart yourself.${st.rules === 'double' ? ' Nothing is sold at 2× entry: it is yours to sell.' : ''} The SL and the ${settings.squareOff} square-off still apply.`,
     [{ text: '🚪 Exit now', data: `exit:${id}` }, trailButton(id, st)]);
   return { ok: true, message: on ? `Trailing SL on — SL ${rs(st.sl)}` : `Trailing SL off — SL stays at ${rs(st.sl)}`, trailOff: !!st.trailOff };
 }
@@ -1110,8 +1121,9 @@ export function registerSignalTrader(app: any, deps: SignalDeps) {
     if (typeof b.lastEntry === 'string' && /^\d{2}:\d{2}$/.test(b.lastEntry)) settings.lastEntry = b.lastEntry;
     if (typeof b.squareOff === 'string' && /^\d{2}:\d{2}$/.test(b.squareOff)) settings.squareOff = b.squareOff;
     if (b.trailSl !== undefined) settings.trailSl = b.trailSl !== false && b.trailSl !== 'false';
+    if (b.product === 'NRML' || b.product === 'MIS') settings.product = b.product;
     saveSettings();
-    logEvent(`settings: ${settings.mode}, ${settings.lots === 'MAX' ? `MAX lots (cap ${settings.maxLotsCap})` : `${settings.lots} lot`}, max ${settings.maxTrades}/day, +${settings.allowAbove} above range, wait ${settings.waitMin} min, trailing SL ${settings.trailSl === false ? 'off' : 'on'} for new trades`);
+    logEvent(`settings: ${settings.mode}, ${settings.lots === 'MAX' ? `MAX lots (cap ${settings.maxLotsCap})` : `${settings.lots} lot`}, max ${settings.maxTrades}/day, +${settings.allowAbove} above range, wait ${settings.waitMin} min, trailing SL ${settings.trailSl === false ? 'off' : 'on'} for new trades, ${tradeProduct()}`);
     res.json({ ok: true, settings });
   });
 
