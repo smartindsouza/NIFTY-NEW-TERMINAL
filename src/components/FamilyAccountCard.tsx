@@ -177,10 +177,17 @@ export default function FamilyAccountCard({ pin }: { pin: string }) {
             <input type="number" min={1} max={10} value={form.maxTrades ?? 3} onChange={e => setForm({ ...form, maxTrades: e.target.value })}
               className="h-8 px-2 rounded-md bg-popover border border-border font-mono text-foreground" />
           </label>
-          <div className="col-span-2 md:col-span-4 flex items-center gap-3 flex-wrap">
+          {/* THE EXPLANATION FIRST, THEN THE BUTTON UNDER IT (30 Nov 2026). Martin, with
+              both cards on screen: "The top auto trade has the SL and TP explanation
+              first and then the save rules below it. But in her auto trade it's shows
+              both in one single line. Keep these things uniform. Keep it as you did
+              for my auto trade". The same two blocks, in the same order and with the
+              same spacing as the Rules card: the text across the card's width, the
+              button on its own line beneath. */}
+          <div className="col-span-2 md:col-span-4">
+            <div data-family="explained" className="text-[11px] text-muted-foreground mt-2">Same entry range and SL as the call; TP1 → SL to entry, TP3 → SL to TP1, everything sold at 2× entry. Timing ({data.timing?.allowAbove} pts above range, wait {data.timing?.waitMin} min, last entry {data.timing?.lastEntry}, square-off {data.timing?.squareOff}) follows your Rules above. Runs whether your own auto-trade is on or off.</div>
             <button disabled={busy} onClick={async () => { const d = await post('/api/family/settings', { name: form.name, lots: form.lots, maxLotsCap: form.maxLotsCap, maxTrades: form.maxTrades }); if (d.ok) { setForm({ ...d.settings }); toast.success('Saved'); } }}
-              className="text-xs font-bold px-3 py-2 rounded-lg bg-primary text-primary-foreground">Save her rules</button>
-            <span className="text-[11px] text-muted-foreground flex-1 min-w-[200px]">Same entry range and SL as the call; TP1 → SL to entry, TP3 → SL to TP1, everything sold at 2× entry. Timing ({data.timing?.allowAbove} pts above range, wait {data.timing?.waitMin} min, last entry {data.timing?.lastEntry}, square-off {data.timing?.squareOff}) follows your Rules above. Runs whether your own auto-trade is on or off.</span>
+              className="mt-3 text-xs font-bold px-3 py-2 rounded-lg bg-primary text-primary-foreground">Save her rules</button>
           </div>
         </div>
       )}
