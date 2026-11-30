@@ -68,6 +68,23 @@ export function buildUp(c: number | null, oc: number | null): { label: string; t
   return oc >= 0 ? { label: 'Short build-up', tone: '#e24654' } : { label: 'Long unwinding', tone: '#812a32' };
 }
 
+/**
+ * HOW MANY ARE GREEN (30 Nov 2026). Martin: "Show me a small text like 20 out
+ * of 50 green. Both when index or sector is selected. Just to get a quick idea
+ * of how the overall bias is". A tile is counted green exactly when it is
+ * drawn green, so the words can never disagree with the map under them: on
+ * Price that is a change of nought or more; on OI it is a long build-up or
+ * short covering (an unchanged OI is drawn grey, and is not green).
+ */
+export function greenCount(rows: Row[], view: 'Price' | 'OI'): { green: number; total: number } {
+  let green = 0;
+  for (const r of rows) {
+    if (view === 'OI') { if (r.c !== null && r.oc !== null && r.oc !== 0 && r.c >= 0) green++; }
+    else if (r.c !== null && r.c >= 0) green++;
+  }
+  return { green, total: rows.length };
+}
+
 const pct = (v: number | null) => (v === null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`);
 const rupees = (v: number) => '₹' + v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -158,6 +175,7 @@ export function FuturesHeatmap() {
   }, [data, mode, chip, view]);
 
   const expiry = data?.expiry || asked;
+  const tally = greenCount(rows, view);
   const chips = mode === 'Index' ? INDEX_CHIPS : SECTOR_CHIPS;
 
   return (
@@ -203,7 +221,14 @@ export function FuturesHeatmap() {
           <UpDownArrows scale={0.85} />
         </button>
       </div>
-      <div className="mt-4">
+      {/* The count, between the pills and the map. Green when more than half
+          are green, red when fewer than half, plain at exactly half. */}
+      {data && data.ok && rows.length ? (
+        <div data-heatmap-tally={`${tally.green}/${tally.total}`} className="mt-3 text-center text-[12px] leading-4 font-semibold text-muted-foreground">
+          <span className={tally.green * 2 > tally.total ? 'text-emerald-400' : tally.green * 2 < tally.total ? 'text-rose-400' : 'text-foreground'}>{tally.green}</span> out of {tally.total} green
+        </div>
+      ) : null}
+      <div className="mt-3">
         {data && !data.ok ? (
           <p className="py-6 text-center text-xs text-muted-foreground">{data.error || 'Futures heatmap unavailable'}</p>
         ) : isError && !data ? (
