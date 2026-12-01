@@ -55,6 +55,17 @@ export async function placeExitToFill(opts: ExitOpts, deps: ExitDeps): Promise<E
 
   try {
     // 4. an exit already at the exchange is followed, not doubled
+    // THE BOOK AND THE PRICE ARE READ TOGETHER (1 Dec 2026). They were read one
+    // after the other, a quarter of a second each through the proxy, and the
+    // log of 30 Nov's five real exits showed the sell reaching the broker a
+    // full second after the trigger. Martin, shown the choice: "Let's test the
+    // quickest option." Neither read needs the other's answer, so both are
+    // asked at once and the order goes a read sooner. Nothing else is
+    // different: the book is still read to the end BEFORE anything is placed,
+    // so an exit already at the exchange is still followed and never doubled;
+    // the price is simply already here when it is wanted (and goes unused when
+    // an open exit is found).
+    const lastAsked = lastPrice();
     let orderId: string | null = null;
     try {
       const book: any[] = (await kc.getOrders()) || [];
@@ -69,7 +80,7 @@ export async function placeExitToFill(opts: ExitOpts, deps: ExitDeps): Promise<E
     } catch { /* the book could not be read: go on and place */ }
 
     if (!orderId) {
-      const last = await lastPrice();
+      const last = await lastAsked;
       if (!(last > 0)) return { ok: false, error: 'Could not fetch live price for exit' };
       const price = exitLimit(last, isBuy, 0);
       const resp = await kc.placeOrder('regular', {

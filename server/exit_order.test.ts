@@ -74,5 +74,27 @@ const sleep = async () => {};
   // covering a short: a buy, priced above, only ever raised
   { const b = broker({ last: 150, fall: -2.5, fillsWhen: (p, l) => p >= l }); const r = await placeExitToFill({ ...opts, side: 'BUY' }, { kc: b.kc, sleep });
     assert.equal(r.filled, true); for (let i = 1; i < b.st.modified.length; i++) assert.ok(b.st.modified[i] > b.st.modified[i - 1]); }
+  // 1 Dec: the book and the price are asked together, not one after the other —
+  // and the order still waits for the book, so an open exit is never doubled.
+  { const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+    const b = broker({ last: 150 }); const ev: string[] = []; const t0 = Date.now(); let placedAt = 0;
+    const kc = { ...b.kc,
+      async getOrders() { ev.push('book>'); await wait(80); ev.push('book<'); return b.st.orders; },
+      async getQuote(k: string[]) { ev.push('price>'); await wait(80); ev.push('price<'); return b.kc.getQuote(k); },
+      async placeOrder(v: string, p: any) { ev.push('place'); placedAt = Date.now() - t0; return b.kc.placeOrder(v, p); } };
+    const r = await placeExitToFill(opts, { kc, sleep });
+    assert.equal(r.filled, true); assert.equal(b.st.placed, 1);
+    assert.ok(ev.indexOf('book>') < ev.indexOf('price<') && ev.indexOf('price>') < ev.indexOf('book<'), 'both reads were out at the same time: ' + ev.join(' '));
+    assert.ok(ev.indexOf('book<') < ev.indexOf('place') && ev.indexOf('price<') < ev.indexOf('place'), 'placed only after both answered');
+    assert.ok(placedAt < 150, `one read's wait, not two (${placedAt}ms)`); }
+  { const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+    const b = broker({ last: 150, book: [{ order_id: 'OLD', tradingsymbol: opts.tradingsymbol, transaction_type: 'SELL', order_type: 'LIMIT', price: 140, quantity: 65, status: 'OPEN' }] });
+    const kc = { ...b.kc, async getOrders() { await wait(80); return b.st.orders; } };   // the book answers AFTER the price
+    const r = await placeExitToFill(opts, { kc, sleep });
+    assert.equal(b.st.placed, 0, 'a slow book with an open exit in it: still followed, nothing new sent'); assert.equal(r.orderId, 'OLD'); }
+  // the price read failing must not crash the exit when an open exit is being followed
+  { const b = broker({ last: 150, book: [{ order_id: 'OLD', tradingsymbol: opts.tradingsymbol, transaction_type: 'SELL', order_type: 'LIMIT', price: 140, quantity: 65, status: 'OPEN' }] });
+    let n = 0; const kc = { ...b.kc, async getQuote(k: string[]) { if (n++ === 0) throw new Error('quote down'); return b.kc.getQuote(k); } };
+    const r = await placeExitToFill(opts, { kc, sleep }); assert.equal(b.st.placed, 0); assert.equal(r.orderId, 'OLD'); }
   console.log('exit_order: all checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });
