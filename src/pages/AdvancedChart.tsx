@@ -15687,6 +15687,11 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                   const live = Number(lastCandleDataRef.current?.close);
                   const COL = '#f59e0b', FONT = drawFontRef.current;
                   const xzLabelYs: number[] = [];
+                  // NO WORDS ON THE PHONE (2 Dec 2026). Martin: "There appears some
+                  // texts on these exit zones. Don't show them in my mobile app." Under
+                  // 768px wide (the app's phone/desktop line) only the bands are drawn;
+                  // the desktop keeps the label.
+                  const xzWords = window.innerWidth >= 768;
                   ctx.save();
                   for (const z of X.zones) {
                     const yT = mainSeriesRef.current.priceToCoordinate(z.top), yB = mainSeriesRef.current.priceToCoordinate(z.bottom);
@@ -15713,7 +15718,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                     ctx.font = `10px ${FONT}`; ctx.fillStyle = hexToRgba(COL, 0.55 + 0.4 * k); ctx.textAlign = 'right';
                     ctx.textBaseline = (X.dir === 'up') === inside ? 'bottom' : 'top';
                     const yTxt = (X.dir === 'up') === inside ? yN - 2 : yN + 2;
-                    if (yTxt > 14 && yTxt < (canvas.clientHeight || 1e9) - 30 && !xzLabelYs.some((y) => Math.abs(y - yTxt) < 13)) {
+                    if (xzWords && yTxt > 14 && yTxt < (canvas.clientHeight || 1e9) - 30 && !xzLabelYs.some((y) => Math.abs(y - yTxt) < 13)) {
                       xzLabelYs.push(yTxt);
                       // short words: on a phone the full ones ran under the trade's own chips
                       const why = z.reasons.join(' + ').replace(/swing (high|low)/g, '$1').replace(/previous day/g, 'prev day').replace(/ consolidation/g, ' range').replace(/ min/g, 'm');
