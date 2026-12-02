@@ -11607,6 +11607,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
         }
         return next;
       });
+      // (2 Dec 2026) A plain tap in the chain asks for the chart too — "I want
+      // it to open the particular option chart immediately after I select a
+      // Put/Call". The basket's additions carry no such flag and only join the list.
+      if (i.open) { setIndexMenuOpen(false); setOptionMenuOpen(false); setSelectedInstrument(add as any); }
     };
     window.addEventListener('terminal:add-option', onAdd as any);
     return () => window.removeEventListener('terminal:add-option', onAdd as any);

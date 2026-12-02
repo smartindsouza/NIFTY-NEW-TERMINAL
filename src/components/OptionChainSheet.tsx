@@ -167,8 +167,17 @@ export function openInScalpPro(leg: Leg, type: 'CE' | 'PE', name: string) {
       const list = Array.isArray(raw) ? raw : [];
       if (!list.some((c: any) => c?.tradingsymbol === entry.tradingsymbol)) sessionStorage.setItem('openOptionCharts', JSON.stringify([...list, entry]));
     } catch (e) {}
-    try { window.dispatchEvent(new CustomEvent('terminal:add-option', { detail: entry })); } catch (e) {}
-    try { toast(`${name} ${leg.strikePrice} ${type} added to the chart's options`, { duration: 2500 }); } catch (e) {}
+    // AND ITS CHART OPENS AT ONCE (2 Dec 2026). Martin: "When I select a strike
+    // price from the option chart, not basket. It doesn't open the chart
+    // immediately but just adds it to the list of charts. I want it to open
+    // the particular option chart immediately after I select a Put/Call." So a
+    // plain tap still puts it on the list, and now the chart page also turns
+    // to it (open: true below; the session's selectedInstrument is for a chart
+    // page that is not mounted yet and starts from it). Still the chart page,
+    // not ScalperX — that part of 22 Nov stands. The basket is untouched: its
+    // options are only added, as he said.
+    try { sessionStorage.setItem('selectedInstrument', JSON.stringify(entry)); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('terminal:add-option', { detail: { ...entry, open: true } })); } catch (e) {}
     if (window.location.pathname !== '/advanced-chart') navigate('/advanced-chart');
     return true;
   }
