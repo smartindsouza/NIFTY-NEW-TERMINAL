@@ -1,6 +1,6 @@
 // The other timeframes' breakers and their names.   npx tsx src/indicators/breakerLiquidity.test.ts
 import assert from 'node:assert/strict';
-import { computeBreakersAndGrabs, standingBreakers, breakerName, tfWords, normaliseBlSettings, BL_DEFAULTS, BL_OTHER_TFS, BL_OTHER_MAX_EACH_SIDE, type BlCandle } from './breakerLiquidity';
+import { computeBreakersAndGrabs, standingBreakers, breakerName, tfWords, normaliseBlSettings, BL_DEFAULTS, BL_OTHER_TFS, BL_OTHER_MAX_EACH_SIDE, BL_FILTER_TFS, normaliseBlFilter, blWantsOther, blShowsOwn, type BlCandle } from './breakerLiquidity';
 
 let n = 0; const ok = (name: string) => { n++; console.log('ok', name); };
 
@@ -31,4 +31,17 @@ const z = st[0]; const through = z.dir === 'bear' ? z.top + 50 : z.bottom - 50;
 const after = [...cs, { time: end, open: cs[cs.length - 1].close, high: Math.max(cs[cs.length - 1].close, through) + 1, low: Math.min(cs[cs.length - 1].close, through) - 1, close: through }];
 assert.ok(!standingBreakers(after, tf, S, end + sec).some((y) => y.obTime === z.obTime && y.dir === z.dir)); ok('a 15-minute close through a zone takes it off');
 assert.deepEqual(standingBreakers(cs.slice(0, 5), tf, S, end), []); assert.deepEqual(standingBreakers([], tf, S, end), []); ok('too few candles: nothing, no error');
+// 3 Dec: the desktop's list — only one timeframe's breakers
+{ const on = { otherTimeframes: true, oneMinOnOthers: false }, off = { otherTimeframes: false, oneMinOnOthers: false };
+  assert.deepEqual([...BL_FILTER_TFS], [1, 5, 15, 30, 60, 240, 1440]);
+  assert.equal(normaliseBlFilter('60'), 60); assert.equal(normaliseBlFilter(1440), 1440); assert.equal(normaliseBlFilter('all'), 'all'); assert.equal(normaliseBlFilter(null), 'all'); assert.equal(normaliseBlFilter('3'), 'all'); assert.equal(normaliseBlFilter('junk'), 'all'); ok('the list: All and the seven timeframes; anything else is All');
+  // All timeframes: exactly as before
+  assert.deepEqual(BL_FILTER_TFS.filter((tf) => blWantsOther('all', tf, 15, on)), [5, 30, 60, 240, 1440]); assert.equal(blShowsOwn('all', 15), true);
+  assert.deepEqual(BL_FILTER_TFS.filter((tf) => blWantsOther('all', tf, 15, { otherTimeframes: true, oneMinOnOthers: true })), [1, 5, 30, 60, 240, 1440]);
+  assert.deepEqual(BL_FILTER_TFS.filter((tf) => blWantsOther('all', tf, 15, off)), []); ok('All timeframes draws what was drawn before, by his settings');
+  // "only 1 hour tf breaker blocks in a 15 min tf chart"
+  assert.deepEqual(BL_FILTER_TFS.filter((tf) => blWantsOther(60, tf, 15, on)), [60]); assert.equal(blShowsOwn(60, 15), false); ok('1 Hour on a 15 Min chart: the 1 Hour ones only, the chart\'s own hidden');
+  assert.deepEqual(BL_FILTER_TFS.filter((tf) => blWantsOther(60, tf, 15, off)), [60]); assert.deepEqual(BL_FILTER_TFS.filter((tf) => blWantsOther(1, tf, 5, on)), [1]); ok('a pick is drawn even with the other-timeframes or 1 Min setting off');
+  assert.deepEqual(BL_FILTER_TFS.filter((tf) => blWantsOther(15, tf, 15, on)), []); assert.equal(blShowsOwn(15, 15), true); ok('the chart\'s own timeframe picked: its own only');
+  assert.deepEqual(BL_FILTER_TFS.filter((tf) => blWantsOther(5, tf, 3, on)), [5]); assert.equal(blShowsOwn(5, 3), false); ok('a 3 Min chart: a pick still works'); }
 console.log(`\n${n} passed`);

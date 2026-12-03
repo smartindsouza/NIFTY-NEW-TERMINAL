@@ -24,7 +24,7 @@ import { calculateBollingerBands } from "../indicators/bollingerBands";
 // Martin's TradingView "Institutional Levels" (TCI Key Institutional Levels v2.0), ported 25 Oct 2026.
 import { computeInstitutionalLevels, ilColors, normaliseIlSettings, IL_DEFAULTS, IL_FONT_PX, type IlResult, type IlSettings } from "../indicators/institutionalLevels";
 import { useScalpProduct, setScalpProduct, getScalpProduct } from "../lib/scalpProduct";
-import { computeBreakersAndGrabs, normaliseBlSettings, BL_DEFAULTS, BL_OTHER_TFS, standingBreakers, breakerName, type BlResult, type BlSettings, type Breaker } from "../indicators/breakerLiquidity";
+import { computeBreakersAndGrabs, normaliseBlSettings, BL_DEFAULTS, BL_OTHER_TFS, BL_FILTER_TFS, normaliseBlFilter, blWantsOther, blShowsOwn, tfWords, standingBreakers, breakerName, type BlTfFilter, type BlResult, type BlSettings, type Breaker } from "../indicators/breakerLiquidity";
 import { computeExitZones, tradeDirOnChart, type ExitZone } from "../lib/exitZones";
 import { missingClosedBars, shouldReloadForGaps, awayLongEnough } from "../lib/candleGaps";
 import { format } from "date-fns";
@@ -5060,6 +5060,23 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   });
   useEffect(() => { try { localStorage.setItem('breakerSettings', JSON.stringify(blSettings)); } catch (e) {} }, [blSettings]);
   const blSettingsRef = useRef(blSettings);
+  // ONLY ONE TIMEFRAME'S BREAKERS — the desktop's list (3 Dec 2026, see
+  // BL_FILTER_TFS in breakerLiquidity.ts). Remembered on this computer. Under
+  // 768px there is no list, so nothing is ever filtered there, whatever is saved.
+  const [blTfFilter, setBlTfFilter] = useState<BlTfFilter>(() => { try { return normaliseBlFilter(localStorage.getItem('breakerTfFilter')); } catch (e) { return 'all'; } });
+  useEffect(() => {
+    try { localStorage.setItem('breakerTfFilter', String(blTfFilter)); } catch (e) {}
+    // the other chart of a split shows the same choice
+    try { window.dispatchEvent(new CustomEvent('terminal:breaker-tf', { detail: blTfFilter })); } catch (e) {}
+  }, [blTfFilter]);
+  useEffect(() => {
+    const on = (e: any) => { const v = normaliseBlFilter(e?.detail); setBlTfFilter((cur) => (cur === v ? cur : v)); };
+    window.addEventListener('terminal:breaker-tf', on as any);
+    return () => window.removeEventListener('terminal:breaker-tf', on as any);
+  }, []);
+  const blOnly: BlTfFilter = typeof window !== 'undefined' && window.innerWidth >= 768 ? blTfFilter : 'all';
+  const blOnlyRef = useRef<BlTfFilter>(blOnly);
+  blOnlyRef.current = blOnly;
   // The standing breakers of the other timeframes (see BL_OTHER_TFS in breakerLiquidity.ts), filled below.
   const blOtherRef = useRef<{ tf: number; breakers: Breaker[] }[]>([]);
   blSettingsRef.current = blSettings;
@@ -10698,8 +10715,11 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // clock. The 5 and 15-minute keys are the Swap-Sweep / Exit Zone ones, so with
   // those on nothing more is asked for. The longer the timeframe, the less often
   // it is fetched: a daily breaker cannot appear between two days' closes.
-  const blOtherOn = showBreakers && blSettings.otherTimeframes !== false && !!instrumentToken;
+  // (3 Dec 2026) With one timeframe picked on the desktop's list only that one
+  // is fetched — also when the settings below are off, see blWantsOther.
   const blTfNow = parseInt(String(timeframe), 10) || 0;
+  const blWants = (tf: number) => showBreakers && !!instrumentToken && blWantsOther(blOnly, tf, blTfNow, blSettings);
+  const blOtherOn = blWants(1) || BL_OTHER_TFS.some((tf) => blWants(tf));
   const blOtherFetch = (tf: number) => async () => {
     const r = await fetch(`/api/ta?timeframe=${tf}&token=${instrumentToken}&symbol=${encodeURIComponent(selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel)}`);
     if (!r.ok) throw new Error('breaker candles');
@@ -10707,10 +10727,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   };
   const blOtherEvery: Record<number, number> = { 5: 15000, 15: 15000, 30: 30000, 60: 60000, 240: 120000, 1440: 300000 };
   // BL_OTHER_TFS is a fixed list, so this is the same six hooks in the same order on every render.
-  const blOtherData = BL_OTHER_TFS.map((tf) => useQuery({ queryKey: ['ss-conf-ta', tf, instrumentToken], queryFn: blOtherFetch(tf), enabled: blOtherOn && tf !== blTfNow,
+  const blOtherData = BL_OTHER_TFS.map((tf) => useQuery({ queryKey: ['ss-conf-ta', tf, instrumentToken], queryFn: blOtherFetch(tf), enabled: blWants(tf),
     refetchInterval: blOtherEvery[tf], staleTime: Math.round(blOtherEvery[tf] * 0.66), refetchOnWindowFocus: true }).data);
   // The 1-minute ones are his to switch on (oneMinOnOthers, off by default): their own fetch, made only then.
-  const blOneMinOn = blOtherOn && blSettings.oneMinOnOthers === true && blTfNow !== 1;
+  const blOneMinOn = blWants(1);
   const { data: blOneMinData } = useQuery({ queryKey: ['ss-conf-ta', 1, instrumentToken], queryFn: blOtherFetch(1), enabled: blOneMinOn, refetchInterval: 15000, staleTime: 10000, refetchOnWindowFocus: true });
   blOtherRef.current = useMemo(() => {
     if (!blOtherOn) return [];
@@ -10719,7 +10739,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     const sets: [number, any][] = [...(blOneMinOn ? [[1, blOneMinData] as [number, any]] : []), ...BL_OTHER_TFS.map((tf, i) => [tf, blOtherData[i]] as [number, any])];
     sets.forEach(([tf, data]) => {
       const cs = data?.candles;
-      if (tf === blTfNow || !Array.isArray(cs)) return;
+      if (!blWants(tf) || !Array.isArray(cs)) return;
       try {
         const c = cs.map((x: any) => ({ time: ssTime(x.time), open: +x.open, high: +x.high, low: +x.low, close: +x.close }));
         const b = standingBreakers(c, tf, blSettings, now);
@@ -10728,7 +10748,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...blOtherData, blOneMinData, blOneMinOn, blOtherOn, blTfNow, blSettings]);
+  }, [...blOtherData, blOneMinData, blOneMinOn, blOtherOn, blTfNow, blSettings, blOnly, showBreakers, instrumentToken]);
 
   // Alert ONCE per signal (index + direction + the 15-min candle), remembered across
   // reloads. A signal is known when its 15-min C3 closes; one older than 10 minutes
@@ -15679,7 +15699,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                     const BULL = '#10b981', BEAR = '#f43f5e', GRAB_UP = '#f59e0b', GRAB_DN = '#38bdf8';
                     ctx.save();
                     // breaker zones: from the order-block candle to where they were invalidated, or the right edge
-                    for (const z of res.breakers) {
+                    // (3 Dec 2026) Not when the desktop's list has another timeframe picked: then only that one's are drawn.
+                    for (const z of (blShowsOwn(blOnlyRef.current, parseInt(String(timeframe), 10) || 0) ? res.breakers : [])) {
                       const x0 = xOf(z.obTime); const x1 = z.endTime ? xOf(z.endTime) : textAlignX;
                       const yT = yOf(z.top), yB = yOf(z.bottom);
                       if (x1 === null || yT === null || yB === null) continue;
@@ -19262,6 +19283,21 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               index half's tool bar, the same button, opening the same chain on
               this half's index — on a desktop screen as the wide chain with every
               column (see THE DESKTOP'S CHAIN in OptionChainSheet). */}
+          {/* ONLY ONE TIMEFRAME'S BREAKERS (3 Dec 2026). Martin: "In the desktop app
+              show me a drop down list to filter only the breaker blocks of a
+              particular time frame. So that if I need to see only 1 hour tf breaker
+              blocks in a 15 min tf chart, it's possible". Desktop only, and only
+              while Breaker Blocks is on; each chart of a split has its own, on the
+              one saved choice. Accent-outlined while something is picked, so a
+              chart with breakers missing says why. */}
+          {showBreakers && !isReferenceChart && (
+            <select data-desk="breaker-tf" aria-label="Breaker blocks: which timeframe" title="Which timeframe's breaker blocks to show"
+              value={String(blTfFilter)} onChange={(e) => setBlTfFilter(normaliseBlFilter(e.target.value))}
+              className={`hidden md:block md:order-2 h-8 shrink-0 pl-3 pr-1 rounded-full border bg-card text-[12px] leading-none font-medium cursor-pointer outline-none ${blTfFilter === 'all' ? 'border-foreground/[0.2] text-foreground/90' : 'border-primary text-primary'}`}>
+              <option value="all">Breakers: All timeframes</option>
+              {BL_FILTER_TFS.map((tf) => <option key={tf} value={String(tf)}>Breakers: {tfWords(tf)} only</option>)}
+            </select>
+          )}
           {isSpotPane && !scalp && !isFocusedChart && (
             <button type="button" data-desk="chain" title="Option chain" onClick={() => {
               const u = underlying === 'NIFTY' || underlying === 'BANKNIFTY' || underlying === 'SENSEX' ? underlying : undefined;

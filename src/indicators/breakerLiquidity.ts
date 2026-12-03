@@ -236,6 +236,34 @@ export function breakerName(dir: 'bull' | 'bear', tfMin: number | string): strin
   return `${dir === 'bull' ? 'Bull' : 'Bear'} Breaker${w ? ' ' + w : ''}`;
 }
 
+// ONLY ONE TIMEFRAME'S BREAKERS (3 Dec 2026). Martin: "In the desktop app show me
+// a drop down list to filter only the breaker blocks of a particular time frame.
+// So that if I need to see only 1 hour tf breaker blocks in a 15 min tf chart,
+// it's possible". The list is All timeframes and then these seven. A pick means
+// ONLY that timeframe's breakers are drawn: the chart's own are hidden unless
+// the chart is on that timeframe, and the picked one is fetched and drawn even
+// when "Breakers of the other timeframes" (or "1 Min breakers too") is off —
+// he asked for it by name. All timeframes is exactly what was drawn before.
+// It is a way of looking, kept on the desktop it was chosen on; it is not one
+// of the indicator's settings and the phone, which has no list, never filters.
+export const BL_FILTER_TFS = [1, 5, 15, 30, 60, 240, 1440] as const;
+export type BlTfFilter = 'all' | number;
+export function normaliseBlFilter(v: any): BlTfFilter {
+  const n = parseInt(String(v), 10);
+  return (BL_FILTER_TFS as readonly number[]).includes(n) ? n : 'all';
+}
+/** Are another timeframe's breakers wanted on a chart of `chartTf`? (Never the chart's own: those are its own drawing.) */
+export function blWantsOther(filter: BlTfFilter, tf: number, chartTf: number, S: Pick<BlSettings, 'otherTimeframes' | 'oneMinOnOthers'>): boolean {
+  if (tf === chartTf) return false;
+  if (filter !== 'all') return tf === filter;
+  if (S.otherTimeframes === false) return false;
+  return tf === 1 ? S.oneMinOnOthers === true : (BL_OTHER_TFS as readonly number[]).includes(tf);
+}
+/** Are the chart's own breakers drawn? */
+export function blShowsOwn(filter: BlTfFilter, chartTf: number): boolean {
+  return filter === 'all' || filter === chartTf;
+}
+
 /** The standing breakers of another timeframe: closed candles only, at most BL_OTHER_MAX_EACH_SIDE each side. */
 export function standingBreakers(candles: BlCandle[], tfMin: number, S: BlSettings, nowSec: number): Breaker[] {
   const sec = tfMin * 60;
