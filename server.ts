@@ -3910,8 +3910,8 @@ setInterval(() => {
   try {
     registerReversalWatch(app, express, {
       db,
-      exitPosition: (sym: string, reason: string) => closePositionBySymbol(sym, reason),
-      // ...and a Jodi's legs (server/jodi.ts): the Structure SL would sell one side on the index's swing.
+      // No exitPosition: the Structure SL was removed on 3 Dec 2026 ("It should
+      // exit either by SL or manually by me") — this watch can no longer sell.
       isAutoTrade: (sym: string) => signalManages(sym) || jodiManages(sym),
       getKiteClient,
       getGift: async () => { const g: any = await getGiftNiftyInstrument(); return g?.token ? { token: Number(g.token) } : null; },

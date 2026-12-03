@@ -126,39 +126,9 @@ function TradeGuardSheet({ st, onSaved, onClose }: { st: Status | null; onSaved:
   const [maxLossText, setMaxLossText] = useState(String(f.maxLoss));
   const digits = (v: string, len: number) => v.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '').slice(0, len);
   const [busy, setBusy] = useState(false);
-  // Structure SL (server/reversal_watch.ts): its own switch, applies at once —
-  // turning it off is never a way around the guard, it only stops the auto-exit.
-  const [ssl, setSsl] = useState<boolean | null>(null);
-  const [sslTf, setSslTf] = useState<5 | 15>(15);
-  useEffect(() => { fetch('/api/reversal-watch/status').then(r => r.json()).then(j => { setSsl(j?.structureSl !== false); setSslTf(j?.timeframe === 5 ? 5 : 15); }).catch(() => setSsl(null)); }, []);
-  const saveSsl = async (body: any, ok: string, undo: () => void, after?: () => void) => {
-    try {
-      const r = await fetch('/api/reversal-watch/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      const j = await r.json(); if (!j?.success) throw new Error(j?.error || 'Could not save');
-      toast.success(ok);
-      after?.();
-    } catch (e: any) { undo(); toast.error(e?.message || 'Could not save'); }
-  };
-  // ONE SWITCH IN TWO PLACES (19 Nov 2026). Martin: "link them so that the auto
-  // SL is disabled, the structure SL also disables and vice versa". This switch
-  // carries the Auto SL of the chart's "Set Auto TP/SL" sheet with it — the
-  // saved choice for new trades, on this device, told to every chart that is
-  // up (the same event the sheet's own Save sends). Off takes the trailing
-  // tick off with it, as in the sheet. Like this switch itself, it is for new
-  // trades: an open trade's stop is changed from the sheet. The sheet's Save
-  // does the same the other way (see AdvancedChart, onApply).
-  const linkAutoSl = (on: boolean) => {
-    try {
-      let d: any = null;
-      try { d = JSON.parse(localStorage.getItem('tpSlDefaults') || 'null'); } catch (e) { d = null; }
-      if (!d || typeof d !== 'object') d = { slPct: 10, tpPct: 20, trail: false, tpOn: true };
-      const next = { ...d, slOn: on, trail: on ? d.trail : false };
-      localStorage.setItem('tpSlDefaults', JSON.stringify(next));
-      window.dispatchEvent(new CustomEvent('terminal:tpsl-defaults', { detail: next }));
-    } catch (e) { /* the structure switch is saved; the sheet can still be set by hand */ }
-  };
-  const toggleSsl = (on: boolean) => { setSsl(on); saveSsl({ structureSl: on }, on ? 'Structure SL and Auto SL on for new trades' : 'Structure SL and Auto SL off for new trades', () => setSsl(!on), () => linkAutoSl(on)); };
-  const pickTf = (tf: 5 | 15) => { const was = sslTf; setSslTf(tf); saveSsl({ timeframe: tf }, `Structure SL uses ${tf}-min swings for new trades`, () => setSslTf(was)); };
+  // (The Structure SL switch, and the Auto SL it was linked to, lived here until
+  // 3 Dec 2026, when Martin had the Structure SL removed from the app: "It should
+  // exit either by SL or manually by me". See server/reversal_watch.ts.)
   const save = async () => {
     const maxTrades = parseInt(maxTradesText, 10), maxLoss = parseInt(maxLossText, 10);
     if (!(maxTrades >= 1 && maxTrades <= 50)) { toast.error('Max trades a day: 1 to 50'); return; }
@@ -234,22 +204,6 @@ function TradeGuardSheet({ st, onSaved, onClose }: { st: Status | null; onSaved:
               <span>Stop for the day at a loss of ₹</span>
               <input data-guard="max-loss" type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" value={maxLossText} onChange={(e) => setMaxLossText(digits(e.target.value, 7))} onFocus={(e) => e.target.select()} className="w-24 h-9 px-2 rounded-md bg-background border border-border font-mono text-sm" />
             </label>
-          </div>
-          <div className="border-t border-border pt-3">
-            <label className="flex items-center justify-between text-sm gap-3">
-              <span>Structure SL<span className="block text-[11px] text-muted-foreground">Sells the position when a NIFTY candle closes beyond the last swing against your trade (PE: above the last swing high · CE: below the last swing low). Trails as new swings form. Your option SL stays as a backstop.</span></span>
-              <input type="checkbox" disabled={ssl === null} checked={!!ssl} onChange={(e) => toggleSsl(e.target.checked)} className="w-5 h-5 accent-emerald-500 shrink-0" />
-            </label>
-            {ssl && (
-              <div className="mt-2 flex items-center justify-between gap-3 text-sm">
-                <span>Swings from<span className="block text-[11px] text-muted-foreground">15-min: wider SL, shaken out less (tested better). 5-min: tighter SL.</span></span>
-                <div className="flex rounded-lg bg-muted p-0.5 shrink-0">
-                  {([15, 5] as const).map(tf => (
-                    <button key={tf} onClick={() => pickTf(tf)} className={`px-3 h-8 rounded-md text-xs font-semibold transition-colors ${sslTf === tf ? 'bg-emerald-500 text-black' : 'text-muted-foreground'}`}>{tf}-min</button>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
           <div className="text-[11px] text-muted-foreground leading-relaxed">
             Only new entries you place (order ticket, Quick Trade, ScalperX, waiting orders) are blocked — never an exit, SL, TP or Exit All. Telegram auto-trades keep their own limits. Stricter changes apply now; relaxed ones start the next trading day.
