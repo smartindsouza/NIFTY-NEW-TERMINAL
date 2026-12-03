@@ -26,6 +26,7 @@ import { computeInstitutionalLevels, ilColors, normaliseIlSettings, IL_DEFAULTS,
 import { useScalpProduct, setScalpProduct, getScalpProduct } from "../lib/scalpProduct";
 import { computeBreakersAndGrabs, normaliseBlSettings, BL_DEFAULTS, BL_OTHER_TFS, standingBreakers, breakerName, type BlResult, type BlSettings, type Breaker } from "../indicators/breakerLiquidity";
 import { computeExitZones, tradeDirOnChart, type ExitZone } from "../lib/exitZones";
+import { missingClosedBars, shouldReloadForGaps, awayLongEnough } from "../lib/candleGaps";
 import { format } from "date-fns";
 import { SymbolSearch } from "../components/SymbolSearch";
 import { PullRefresh } from "../components/PullRefresh";
@@ -4691,6 +4692,9 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   const lastDesyncReseedRef = useRef<number>(0);
   // Cooldown for the closed-bar audit below, so a reseed can never loop.
   const lastTailReseedRef = useRef<number>(0);
+  // The holes a reload was last tried for (src/lib/candleGaps.ts): the same set is
+  // never tried twice, so a candle the chart never draws cannot reload it for ever.
+  const gapTriedRef = useRef('');
   // The fixed bottom toolbar. Measured live so the chart can be sized to stop
   // exactly where it starts, instead of trusting a hard-coded height in the
   // page's calc() — which is what has been wrong all along.
@@ -10859,7 +10863,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   indexLabelRef.current = indexLabel;
   const queryClient = useQueryClient();
 
-  const { data: taInfo, isLoading: isLoadingTa, isError: isTaError, error: taError, refetch: refetchTa, isFetching: isTaFetching, isPlaceholderData: isTaPlaceholder } = useQuery({
+  const { data: taInfo, isLoading: isLoadingTa, isError: isTaError, error: taError, refetch: refetchTa, isFetching: isTaFetching, isPlaceholderData: isTaPlaceholder, dataUpdatedAt: taUpdatedAt } = useQuery({
     queryKey: ["ta-data-live-chart", timeframe, instrumentToken],
     queryFn: async () => {
       // Shared with the "decision" query just below, which asks for the same
@@ -12437,6 +12441,31 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
 
            desyncSinceRef.current = 0;   // server level with (or ahead of) the chart: any lag is over
 
+           // HOLES (3 Dec 2026, src/lib/candleGaps.ts). Martin: "sometimes after a long
+           // break of inactivity the candlesticks seem to change and I need to refresh
+           // the app to fix it." Back from a break, the first tick opens the present
+           // candle straight after the last one drawn before it, so the test just
+           // below ("the server is two candles ahead of the chart's newest") never
+           // fires, and the audit further down looks at three candles only. Any
+           // older closed candle the server has and the chart does not is a hole:
+           // the history is loaded again, as his refresh did. Once per set of holes.
+           try {
+             const base = chartDataRef.current?.candles || [];
+             const mine = new Set<number>();
+             for (const c of base) mine.add(toUnixSeconds(c.time));
+             for (const c of liveClosedCandlesRef.current) mine.add(toUnixSeconds(c.time));
+             const srv = data.candles.slice(-124, -1).map((c: any) => getMarketAlignedCandleStart(toUnixSeconds(c.time), tfMin, !isReferenceChartRef.current));
+             const gone = missingClosedBars(srv, mine, base.length ? toUnixSeconds(base[0].time) : Infinity);
+             const g = shouldReloadForGaps(gone, gapTriedRef.current, Date.now() - lastDesyncReseedRef.current);
+             if (!gone.length) gapTriedRef.current = '';
+             if (g.reload) {
+               gapTriedRef.current = g.key; lastDesyncReseedRef.current = Date.now();
+               console.warn(`[chart] ${gone.length} closed candle(s) missing from the chart — loading the history again`);
+               try { refetchTa(); } catch (e) {}
+               return;
+             }
+           } catch (e) { /* a check only; the poll carries on */ }
+
            // Self-heal: if the server is 2+ bars ahead of the chart's last drawn bar
            // (tab was throttled/asleep, or we seeded from stale cache), a single-bar
            // update() would leave a hole of missing candles. Reseed the full history
@@ -12595,6 +12624,39 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       clearInterval(interval);
     };
   }, [currentSymbol, instrumentToken, timeframe]);
+
+  // BACK AFTER A BREAK: LOAD THE CANDLES AGAIN AT ONCE (3 Dec 2026). The hole
+  // check above mends a chart that slept, but only when the 15-second poll next
+  // runs; until then he is looking at the wrong candles. So when the page comes
+  // back after a minute or more away — screen off, another app, the phone in a
+  // pocket — the history is asked for straight away. "Away" is the page being
+  // hidden, or, for the times the phone stops the page without saying so, its
+  // own five-second heartbeat having missed a minute. The zoom and position are
+  // kept, as on any reload of the candles. Shares the poll's cool-down.
+  const refetchTaRef = useRef(refetchTa);
+  refetchTaRef.current = refetchTa;
+  useEffect(() => {
+    let hiddenAt = document.visibilityState === 'hidden' ? Date.now() : 0;
+    let beat = Date.now();
+    const back = (since: number) => {
+      if (!awayLongEnough(since, Date.now(), Date.now() - lastDesyncReseedRef.current)) return;
+      lastDesyncReseedRef.current = Date.now();
+      console.warn(`[chart] back after ${Math.round((Date.now() - since) / 1000)} s away — loading the candles again`);
+      try { refetchTaRef.current(); } catch (e) {}
+    };
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+      const since = hiddenAt; hiddenAt = 0; beat = Date.now();
+      if (since) back(since);
+    };
+    const iv = setInterval(() => {
+      const last = beat; beat = Date.now();
+      if (document.visibilityState === 'visible' && !hiddenAt) back(last);
+    }, 5000);
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pageshow', onVis);
+    return () => { clearInterval(iv); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pageshow', onVis); };
+  }, []);
 
   useEffect(() => {
     if (isTaError && (taError as any)?.status === 429) {
@@ -14522,7 +14584,20 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     // Fresh candles for THIS chart: not the stand-in, and the request has finished
     // (or given up). This effect is declared after the one that builds the chart,
     // so by now they are on it; two frames let the browser put them on screen.
-    const ready = !isTaFetching && !isTaPlaceholder && (!!taInfo || isTaError);
+    //
+    // OR THIS CHART'S OWN CANDLES ARE ALREADY HERE (3 Dec 2026). Martin: "The new
+    // chart added and the switch between time frame has a delayed loading."
+    // Measured on the live app at phone speed: "Loading" stayed up about a second
+    // after EVERY change of timeframe, also back to one seen twenty seconds
+    // before — the picture waited for the fresh request although the chart
+    // underneath already had this timeframe's candles from memory. Candles for
+    // exactly this chart and timeframe, fetched within the last five minutes
+    // (the background refresh of his three timeframes runs every three), are the
+    // right chart less its newest few candles: the picture comes off for them at
+    // once and the fresh ones replace them when they land, a moment later. A
+    // chart with nothing in memory, or only an older saved copy, waits as before.
+    const ownRecent = !isTaPlaceholder && !!taInfo && Date.now() - (taUpdatedAt || 0) < 5 * 60000;
+    const ready = ownRecent || (!isTaFetching && !isTaPlaceholder && (!!taInfo || isTaError));
     let r1 = 0, r2 = 0;
     if (ready) r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(off); });
     const left = Math.max(0, 8000 - (performance.now() - switchCoverAtRef.current));
