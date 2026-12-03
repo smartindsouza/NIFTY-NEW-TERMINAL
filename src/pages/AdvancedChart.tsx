@@ -24,7 +24,7 @@ import { calculateBollingerBands } from "../indicators/bollingerBands";
 // Martin's TradingView "Institutional Levels" (TCI Key Institutional Levels v2.0), ported 25 Oct 2026.
 import { computeInstitutionalLevels, ilColors, normaliseIlSettings, IL_DEFAULTS, IL_FONT_PX, type IlResult, type IlSettings } from "../indicators/institutionalLevels";
 import { useScalpProduct, setScalpProduct, getScalpProduct } from "../lib/scalpProduct";
-import { computeBreakersAndGrabs, normaliseBlSettings, BL_DEFAULTS, BL_OTHER_TFS, BL_FILTER_TFS, normaliseBlFilter, blWantsOther, blShowsOwn, tfWords, standingBreakers, breakerName, type BlTfFilter, type BlResult, type BlSettings, type Breaker } from "../indicators/breakerLiquidity";
+import { computeBreakersAndGrabs, normaliseBlSettings, BL_DEFAULTS, BL_OTHER_TFS, BL_FILTER_TFS, normaliseBlFilter, blFilterKey, blToggleTf, blFilterLabel, blWantsOther, blShowsOwn, tfWords, standingBreakers, breakerName, type BlTfFilter, type BlResult, type BlSettings, type Breaker } from "../indicators/breakerLiquidity";
 import { computeExitZones, tradeDirOnChart, type ExitZone } from "../lib/exitZones";
 import { missingClosedBars, shouldReloadForGaps, awayLongEnough } from "../lib/candleGaps";
 import { format } from "date-fns";
@@ -5065,16 +5065,25 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // 768px there is no list, so nothing is ever filtered there, whatever is saved.
   const [blTfFilter, setBlTfFilter] = useState<BlTfFilter>(() => { try { return normaliseBlFilter(localStorage.getItem('breakerTfFilter')); } catch (e) { return 'all'; } });
   useEffect(() => {
-    try { localStorage.setItem('breakerTfFilter', String(blTfFilter)); } catch (e) {}
+    try { localStorage.setItem('breakerTfFilter', blFilterKey(blTfFilter)); } catch (e) {}
     // the other chart of a split shows the same choice
     try { window.dispatchEvent(new CustomEvent('terminal:breaker-tf', { detail: blTfFilter })); } catch (e) {}
   }, [blTfFilter]);
   useEffect(() => {
-    const on = (e: any) => { const v = normaliseBlFilter(e?.detail); setBlTfFilter((cur) => (cur === v ? cur : v)); };
+    const on = (e: any) => { const v = normaliseBlFilter(e?.detail); setBlTfFilter((cur) => (blFilterKey(cur) === blFilterKey(v) ? cur : v)); };
     window.addEventListener('terminal:breaker-tf', on as any);
     return () => window.removeEventListener('terminal:breaker-tf', on as any);
   }, []);
   const blOnly: BlTfFilter = typeof window !== 'undefined' && window.innerWidth >= 768 ? blTfFilter : 'all';
+  const [blTfMenu, setBlTfMenu] = useState(false);
+  const blTfMenuRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!blTfMenu) return;
+    const off = (e: PointerEvent) => { if (blTfMenuRef.current && !blTfMenuRef.current.contains(e.target as Node)) setBlTfMenu(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setBlTfMenu(false); };
+    document.addEventListener('pointerdown', off, true); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', esc); };
+  }, [blTfMenu]);
   const blOnlyRef = useRef<BlTfFilter>(blOnly);
   blOnlyRef.current = blOnly;
   // The standing breakers of the other timeframes (see BL_OTHER_TFS in breakerLiquidity.ts), filled below.
@@ -10748,7 +10757,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...blOtherData, blOneMinData, blOneMinOn, blOtherOn, blTfNow, blSettings, blOnly, showBreakers, instrumentToken]);
+  }, [...blOtherData, blOneMinData, blOneMinOn, blOtherOn, blTfNow, blSettings, blFilterKey(blOnly), showBreakers, instrumentToken]);
 
   // Alert ONCE per signal (index + direction + the 15-min candle), remembered across
   // reloads. A signal is known when its 15-min C3 closes; one older than 10 minutes
@@ -17990,7 +17999,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                 }}
                 title={isOptionPane ? 'Close the option chart' : 'Close this chart'}
                 aria-label={isOptionPane ? 'Close the option chart' : 'Close this chart'}
-                className="hidden md:flex shrink-0 items-center justify-center h-8 w-8 rounded-md border border-border/60 bg-card text-muted-foreground hover:text-rose-400 hover:border-rose-400/50 transition-colors">
+                // relative z-[47]: above the chart's own layers (the switch picture is 46), so
+                // nothing drawn over the header can take the cursor off it (3 Dec 2026: "the
+                // option chart close button does not highlight when i keep the cursor on it")
+                className="hidden md:flex relative z-[47] shrink-0 items-center justify-center h-8 w-8 rounded-md border border-border/60 bg-card text-muted-foreground hover:text-rose-400 hover:border-rose-400/50 hover:bg-rose-500/10 transition-colors">
                 <X size={14} />
               </button>
             )}
@@ -19290,13 +19302,35 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               while Breaker Blocks is on; each chart of a split has its own, on the
               one saved choice. Accent-outlined while something is picked, so a
               chart with breakers missing says why. */}
+          {/* SEVERAL AT ONCE (3 Dec 2026): "add multiple selections in the breaker
+              blocks drop down list." A button that opens a list of tick boxes:
+              All timeframes, then each timeframe; ticking any turns All off,
+              unticking the last turns it back on. The list stays open while he
+              ticks, and closes on a click elsewhere or Esc. */}
           {showBreakers && !isReferenceChart && (
-            <select data-desk="breaker-tf" aria-label="Breaker blocks: which timeframe" title="Which timeframe's breaker blocks to show"
-              value={String(blTfFilter)} onChange={(e) => setBlTfFilter(normaliseBlFilter(e.target.value))}
-              className={`hidden md:block md:order-2 h-8 shrink-0 pl-3 pr-1 rounded-full border bg-card text-[12px] leading-none font-medium cursor-pointer outline-none ${blTfFilter === 'all' ? 'border-foreground/[0.2] text-foreground/90' : 'border-primary text-primary'}`}>
-              <option value="all">Breakers: All timeframes</option>
-              {BL_FILTER_TFS.map((tf) => <option key={tf} value={String(tf)}>Breakers: {tfWords(tf)} only</option>)}
-            </select>
+            <div ref={blTfMenuRef} className="hidden md:block md:order-2 relative shrink-0">
+              <button type="button" data-desk="breaker-tf" aria-haspopup="true" aria-expanded={blTfMenu} title="Which timeframes' breaker blocks to show"
+                onClick={() => setBlTfMenu((v) => !v)}
+                className={`h-8 flex items-center gap-1.5 pl-3 pr-2 rounded-full border bg-card text-[12px] leading-none font-medium whitespace-nowrap hover:bg-foreground/10 transition-colors ${blTfFilter === 'all' ? 'border-foreground/[0.2] text-foreground/90' : 'border-primary text-primary'}`}>
+                Breakers: {blFilterLabel(blTfFilter)}
+                <ChevronDown size={13} className={`transition-transform ${blTfMenu ? 'rotate-180' : ''}`} />
+              </button>
+              {blTfMenu && (
+                <div data-desk="breaker-tf-menu" role="menu" className="absolute right-0 top-full mt-1.5 z-[80] min-w-[190px] rounded-xl border border-border bg-card shadow-xl py-1.5">
+                  {[{ k: 'all' as const, label: 'All timeframes' }, ...BL_FILTER_TFS.map((tf) => ({ k: tf, label: tfWords(tf) }))].map((o) => {
+                    const on = o.k === 'all' ? blTfFilter === 'all' : blTfFilter !== 'all' && blTfFilter.includes(o.k);
+                    return (
+                      <button key={String(o.k)} type="button" role="menuitemcheckbox" aria-checked={on} data-breaker-tf={String(o.k)}
+                        onClick={() => setBlTfFilter((cur) => (o.k === 'all' ? 'all' : blToggleTf(cur, o.k)))}
+                        className={`w-full flex items-center gap-2.5 px-3 h-8 text-[12px] text-left hover:bg-foreground/10 ${o.k === 'all' ? 'border-b border-border/60 mb-1' : ''}`}>
+                        <span className={`w-4 h-4 shrink-0 rounded flex items-center justify-center border ${on ? 'bg-primary border-primary text-primary-foreground' : 'border-foreground/30'}`}>{on ? <Check size={11} strokeWidth={3} /> : null}</span>
+                        <span className={on ? 'text-foreground' : 'text-foreground/80'}>{o.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           )}
           {isSpotPane && !scalp && !isFocusedChart && (
             <button type="button" data-desk="chain" title="Option chain" onClick={() => {

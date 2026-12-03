@@ -247,21 +247,41 @@ export function breakerName(dir: 'bull' | 'bear', tfMin: number | string): strin
 // It is a way of looking, kept on the desktop it was chosen on; it is not one
 // of the indicator's settings and the phone, which has no list, never filters.
 export const BL_FILTER_TFS = [1, 5, 15, 30, 60, 240, 1440] as const;
-export type BlTfFilter = 'all' | number;
+// SEVERAL AT ONCE (3 Dec 2026). Martin, the same afternoon: "add multiple
+// selections in the breaker blocks drop down list." So a choice is 'all' or a
+// set of timeframes; ticked ones are drawn, the rest are not. An empty set is
+// All (nothing ticked would draw nothing, which is what the indicator switch
+// is for). Saved as JSON; an old single number ("60") still reads as [60].
+export type BlTfFilter = 'all' | number[];
 export function normaliseBlFilter(v: any): BlTfFilter {
-  const n = parseInt(String(v), 10);
-  return (BL_FILTER_TFS as readonly number[]).includes(n) ? n : 'all';
+  let raw: any = v;
+  if (typeof raw === 'string') { const t = raw.trim(); if (t.startsWith('[')) { try { raw = JSON.parse(t); } catch (e) { raw = []; } } else raw = t.split(','); }
+  if (!Array.isArray(raw)) raw = [raw];
+  const ok = BL_FILTER_TFS.filter((tf) => raw.some((x: any) => parseInt(String(x), 10) === tf));
+  return ok.length ? [...ok] : 'all';
+}
+/** Saved form: "all" or "[15,60]". */
+export function blFilterKey(f: BlTfFilter): string { return f === 'all' ? 'all' : JSON.stringify(f); }
+/** Tick or untick one timeframe; the last one unticked is back to All. */
+export function blToggleTf(f: BlTfFilter, tf: number): BlTfFilter {
+  const cur = f === 'all' ? [] : f;
+  return normaliseBlFilter(cur.includes(tf) ? cur.filter((x) => x !== tf) : [...cur, tf]);
+}
+/** "All timeframes", "1 Hour only", "15 Min + 1 Hour". */
+export function blFilterLabel(f: BlTfFilter): string {
+  if (f === 'all') return 'All timeframes';
+  return f.length === 1 ? `${tfWords(f[0])} only` : f.map(tfWords).join(' + ');
 }
 /** Are another timeframe's breakers wanted on a chart of `chartTf`? (Never the chart's own: those are its own drawing.) */
 export function blWantsOther(filter: BlTfFilter, tf: number, chartTf: number, S: Pick<BlSettings, 'otherTimeframes' | 'oneMinOnOthers'>): boolean {
   if (tf === chartTf) return false;
-  if (filter !== 'all') return tf === filter;
+  if (filter !== 'all') return filter.includes(tf);
   if (S.otherTimeframes === false) return false;
   return tf === 1 ? S.oneMinOnOthers === true : (BL_OTHER_TFS as readonly number[]).includes(tf);
 }
 /** Are the chart's own breakers drawn? */
 export function blShowsOwn(filter: BlTfFilter, chartTf: number): boolean {
-  return filter === 'all' || filter === chartTf;
+  return filter === 'all' || filter.includes(chartTf);
 }
 
 /** The standing breakers of another timeframe: closed candles only, at most BL_OTHER_MAX_EACH_SIDE each side. */
