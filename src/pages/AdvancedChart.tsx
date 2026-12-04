@@ -19275,20 +19275,26 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             <span className="text-left text-[13px] font-medium text-foreground">Trailing stop loss</span>
           </button>
           ) : null}
+          {/* TRAILING TP, NAMED AND SHOWN FOR WHAT IT IS (4 Dec 2026). Martin, seeing
+              "Trailing stop loss" and "Trailing SL" one above the other: "Rename the
+              row to "Trailing TP" and Hide the row completely unless the tick box is
+              ticked." It only ever decided what the second half does after the first
+              target, and only while the stop trails, so on the phone it is a row only
+              when "Trailing stop loss" is ticked. The desktop keeps its button. */}
           {isOptionView && slActivePos ? (
           <button
-            data-layout="icons"
+            data-layout="icons" data-settings="trail-tp"
             onClick={() => {
               const next = !trailTpOn;
               setTrailTpOn(next);
-              try { toast(next ? 'Trailing SL enabled — target climbs 20% a rung, stop follows one rung behind' : 'Trailing SL disabled — remaining half exits at TP2'); } catch (e) {}
+              try { toast(next ? 'Trailing TP on — target climbs 20% a rung, stop follows one rung behind' : 'Trailing TP off — remaining half exits at TP2'); } catch (e) {}
             }}
             title={trailTpOn ? 'Trailing TP ON — target climbs 20% a rung, stop follows one rung behind' : 'Trailing TP OFF — remaining half exits at TP2'}
             aria-label="Trailing TP"
-            className={`${isReferenceChart ? 'hidden' : 'flex'} ${sharedHidden} items-center justify-center h-9 w-9 shrink-0 md:order-2 rounded-md border border-0 transition-colors max-md:h-11 max-md:w-full max-md:justify-start max-md:gap-3 max-md:px-2.5 max-md:!bg-transparent ${trailTpOn ? 'bg-emerald-500/20 text-emerald-400' : 'bg-muted/40 text-muted-foreground'}`}
+            className={`${isReferenceChart ? 'hidden' : !(tpSlDefaults.slOn !== false && tpSlDefaults.trail) ? 'hidden md:flex' : 'flex'} ${sharedHidden} items-center justify-center h-9 w-9 shrink-0 md:order-2 rounded-md border border-0 transition-colors max-md:h-11 max-md:w-full max-md:justify-start max-md:gap-3 max-md:px-2.5 max-md:!bg-transparent ${trailTpOn ? 'bg-emerald-500/20 text-emerald-400' : 'bg-muted/40 text-muted-foreground'}`}
           >
             <TrendingUp size={17} />
-            <span className="md:hidden text-left text-[13px] font-medium text-foreground">Trailing SL</span>
+            <span className="md:hidden text-left text-[13px] font-medium text-foreground">Trailing TP</span>
             <span className={`md:hidden ml-auto text-[12px] font-semibold ${trailTpOn ? 'text-emerald-400' : 'text-muted-foreground'}`}>{trailTpOn ? 'On' : 'Off'}</span>
           </button>
           ) : null}
