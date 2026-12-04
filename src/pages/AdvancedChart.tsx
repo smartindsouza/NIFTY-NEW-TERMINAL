@@ -11837,6 +11837,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   });
   useEffect(() => { indSet(BIAS_LINES_KEY, optKindRef.current, String(showBiasLevels)); }, [showBiasLevels]);
   const biasLinesRef = useRef<{ series: any; lines: any[]; sig: string }>({ series: null, lines: [], sig: '' });
+  // Bias and Invalidation: named by the overlay on the left (see ON THE LEFT, LIKE PDH AND PDL).
+  const biasLeftRef = useRef<{ price: number; title: string; color: string }[]>([]);
   useEffect(() => {
     const specs = () => {
       const rec = isBiasRecord(biasToday) && biasToday.date === biasIstToday() && biasToday.status === 'ok' && biasToday.bias ? biasToday : null;
@@ -11859,8 +11861,14 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
         // two names on the axis (Bias trigger over OR high, Invalidation over
         // OR low). The trigger is named Bias, and an opening-range line that
         // is at the trigger's or the invalidation's price is not drawn.
-        { price: L.trigger, color: trig, lineWidth: 1, lineStyle: 0, title: 'Bias' },
-        { price: L.invalidation, color: inval, lineWidth: 1, lineStyle: 0, title: 'Invalidation' },
+        // ON THE LEFT, LIKE PDH AND PDL (4 Dec 2026). Martin: "Also show the Bias
+        // and Invalidation texts on the opposite side of the screen like PDH and
+        // PDL". Their names were in the chart's own box at the right edge, beside
+        // the price axis; they are drawn as pills on the left now, by the overlay
+        // with the other levels' names (left: true here). The line and its price
+        // on the axis are the chart's, as before.
+        { price: L.trigger, color: trig, lineWidth: 1, lineStyle: 0, title: 'Bias', left: true },
+        { price: L.invalidation, color: inval, lineWidth: 1, lineStyle: 0, title: 'Invalidation', left: true },
         ...[{ price: L.or_high, title: 'OR high' }, { price: L.or_low, title: 'OR low' }]
           .filter((o) => ![L.trigger, L.invalidation].some((p) => typeof p === 'number' && typeof o.price === 'number' && Math.abs(p - o.price) < 0.05))
           .map((o) => ({ ...o, color: faint, lineWidth: 1, lineStyle: 0 })),
@@ -11887,8 +11895,9 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       // bias and slow chart data. Lines are only taken off the series that is
       // still the chart's.
       if (cur.series && cur.series === s) cur.lines.forEach((l) => { try { cur.series.removePriceLine(l); } catch (e) {} });
-      const lines = s ? want.map((p) => { try { return s.createPriceLine({ ...p, axisLabelVisible: true } as any); } catch (e) { return null; } }).filter(Boolean) : [];
+      const lines = s ? want.map((p) => { try { const { left, ...o } = p as any; return s.createPriceLine({ ...o, title: left ? '' : o.title, axisLabelVisible: true } as any); } catch (e) { return null; } }).filter(Boolean) : [];
       biasLinesRef.current = { series: s, lines, sig };
+      biasLeftRef.current = want.filter((p: any) => p.left).map((p: any) => ({ price: p.price, title: p.title, color: p.color }));
     };
     sync();
     const id = setInterval(sync, 1500);
@@ -11896,7 +11905,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   }, [biasToday, showBiasLevels, instrumentToken]);
   // On the way out there is nothing to take off: the chart is removed with its
   // lines, and the series held here may already be a dead one (see above).
-  useEffect(() => () => { biasLinesRef.current = { series: null, lines: [], sig: '' }; }, []);
+  useEffect(() => () => { biasLinesRef.current = { series: null, lines: [], sig: '' }; biasLeftRef.current = []; }, []);
 
   // The signal list comes from the SERVER's log — the same rows the scorecard
   // grades — so an arrow always has a paper trail and can never repaint.
@@ -16060,6 +16069,12 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                  const y = mainSeriesRef.current.priceToCoordinate(pdlPrice);
                  if (y !== null) linesToDraw.push({ text: `PDL ${pdlPrice}`, y, color: pdlColor, dash: pdhPdlDash, lineWidth: pdhPdlWidth });
               }
+              // Bias and Invalidation: their names on the left (ON THE LEFT, LIKE PDH
+              // AND PDL). Name only — the chart draws their lines.
+              if (biasLinesRef.current.series === mainSeriesRef.current) for (const b of biasLeftRef.current) {
+                 const y = mainSeriesRef.current.priceToCoordinate(b.price);
+                 if (y !== null) linesToDraw.push({ text: b.title, y, color: b.color, isTextOnly: true });
+              }
               // The R:R box is NOT drawn here any more — it has its own canvas and
               // its own frame loop above, so dragging it does not wait on this
               // loop's heavy frame (live-recomputed bands, OI bars, zones, levels,
@@ -16164,6 +16179,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                  ctx.clip('evenodd');
               }
               linesToDraw.forEach(item => {
+                 if (item.isTextOnly) return;
                  ctx.beginPath();
                  ctx.strokeStyle = item.color;
                  ctx.lineWidth = item.lineWidth || 1;
@@ -20520,7 +20536,20 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                 style={{ width: 56, height: 30, borderTopColor: resolvedTheme !== 'light' ? 'rgba(255, 255, 255, 0.18)' : palette.border }}>
                 {tfLabelOf(timeframe)}<svg width="8" height="4" viewBox="0 0 8 4" aria-hidden="true"><path d="M0 0 H8 L4 4 Z" fill="currentColor" /></svg>
               </button>
-              {tfOpen && (
+              {/* ABOVE THE STRIP BETWEEN THE CHARTS (4 Dec 2026). Martin, with a
+                  picture of the option chart's list open over the strip: "The tf
+                  list seems to be overlapped with the the charts divider. Fix it
+                  pls". On a phone each chart is a layer of its own, numbered 1
+                  (see max-md:isolate on the chart's box), and the strip between
+                  the two charts is numbered 47 on the page — so however high this
+                  list was numbered inside its chart, the whole chart, list and
+                  all, was painted under the strip, and the 1m row went behind it
+                  whenever the lower chart was too short to hold the list. The
+                  list and the layer that closes it are drawn on the page's body
+                  now, as the ScalperX menu is: over both charts and the strip,
+                  under any dialog. Its place is worked out from the button as
+                  before, so it opens where it did. */}
+              {tfOpen && createPortal(
                 <>
                   <div className="touch-none fixed inset-0 z-[88]" aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); sheetClosedAtRef.current = Date.now(); setTfOpen(false); }} />
                   {/* THE WHOLE LIST, HOWEVER SHORT THE CHART (22 Nov 2026). Martin, with
@@ -20538,7 +20567,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                     const ceil = Math.max(8, (document.querySelector('[data-scalp="tab"]') as HTMLElement | null)?.getBoundingClientRect().top ?? 56);
                     const pos = r ? { right: Math.max(4, window.innerWidth - r.right + 4), bottom: window.innerHeight - r.top + 2, maxHeight: Math.max(120, r.top - 2 - ceil) } : { right: 4, bottom: 32 };
                     return (
-                  <div data-interval-sheet="" style={pos} className={`${r ? 'fixed' : 'absolute'} z-[90] min-w-[96px] bg-card border border-white/10 rounded-xl shadow-2xl overflow-y-auto overscroll-contain`}>
+                  <div data-interval-sheet="" style={pos} className="fixed z-[90] min-w-[96px] bg-card border border-white/10 rounded-xl shadow-2xl overflow-y-auto overscroll-contain">
                     {([['1', '1m'], ['3', '3m'], ['5', '5m'], ['15', '15m'], ['60', '1h'], ['240', '4h'], ['1440', '1D']] as const).map(([k, label]) => (
                       <button key={k} type="button" data-interval-pick={k} onClick={() => { setTimeframe(k); setTfOpen(false); }}
                         className={`w-full flex items-center justify-between gap-3 px-3 py-2 text-left text-[13px] font-medium active:bg-muted ${String(timeframe) === k ? 'text-primary' : 'text-foreground'}`}>
@@ -20548,7 +20577,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                   </div>
                     );
                   })()}
-                </>
+                </>,
+                document.body
               )}
               </>
             )}
