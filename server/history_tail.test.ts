@@ -100,8 +100,8 @@ ok('a broker that returns more than today is asked for: still the same list, no 
 
 // each instrument and interval has its own history, and only so many are kept
 __historyTail.clear(); calls.length = 0;
-for (let i = 0; i < 60; i++) await ask(`K${i}_5minute`);
-assert.equal(__historyTail.size(), 48); assert.equal(__historyTail.has('K0_5minute'), false); assert.equal(__historyTail.has('K59_5minute'), true);
-ok('at most 48 histories are kept; the oldest go first');
+for (let i = 0; i < 90; i++) await ask(`K${i}_5minute`);
+assert.equal(__historyTail.size(), 72); assert.equal(__historyTail.has('K0_5minute'), false); assert.equal(__historyTail.has('K89_5minute'), true);
+ok('at most 72 histories are kept; the oldest go first');
 
 console.log(`history_tail: ${n} checks passed`);

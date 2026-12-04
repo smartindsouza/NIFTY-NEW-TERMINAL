@@ -23,7 +23,7 @@ export interface HistRow { date: any; open: number; high: number; low: number; c
 type Fetch = (fromIst: string, toIst: string) => Promise<HistRow[]>;
 
 const IST_MS = 5.5 * 3600000;
-const MAX_KEYS = 48;                       // about 1 MB each at most; the oldest full copy goes first
+const MAX_KEYS = 72;                       // about 1 MB each at most; the oldest full copy goes first (48 until 4 Dec 2026: ten option charts in three timeframes each did not fit beside the indices)
 const store = new Map<string, { day: string; fullAt: number; rows: HistRow[] }>();
 // How often each kind of fetch has been made since the server started, and how
 // many candles each brought back — shown on /api/diagnostics.
@@ -79,6 +79,12 @@ export async function historyWithTail(key: string, intervalName: string, fromIst
   const merged = before.concat(copy(tail));
   kept.rows = merged;
   return copy(merged);
+}
+
+/** Is today's full copy for `key` already held? (So a first request need not be answered from a short window.) */
+export function historyKeptToday(key: string, now: number = Date.now()): boolean {
+  const k = store.get(key);
+  return !!k && k.day === istDay(now) && k.rows.length > 0;
 }
 
 /** For tests and diagnostics. */

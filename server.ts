@@ -12,6 +12,8 @@ import { generateSimulatedChain } from './server/simulate_data';
 import { computeAnalytics } from './server/analytics_engine';
 import { getTechnicalAnalysis, kiteDiagnostics, taFreshness } from './server/technical_analysis';
 import { historyTailStats } from './server/history_tail';
+import { kiteQueueStats } from './server/kite_queue';
+import { sliceTa } from './src/lib/taDelta';
 import { getKiteClient, getKiteUserId, generateSession, getLiveOptionChain, getKiteLoginUrl, searchInstruments, clearInstrumentsCache, getKiteReportData, getIndexFuturesTokens, getBseIndexToken, getOptionToken, getContractInfo, getOrderMargin, resolveOptionContract, getGiftNiftyInstrument, getNfoInstruments, findNearestExpiryOption } from './server/kite_service';
 import { getHistoricalAnalytics } from './server/analytics_service';
 import { runRsiBacktest } from './server/rsi_backtest';
@@ -969,7 +971,10 @@ async function startServer() {
         client.send(JSON.stringify({ type: 'heartbeat', timestamp: Date.now() }));
       }
     });
-  }, 30000);
+  // Every 10 s (it was 30): the phone now treats a line that has said nothing for
+  // 25 s as dead and opens a new one (src/hooks/useWebSocket.ts), and with a
+  // heartbeat this often a quiet market can never look like a dead line.
+  }, 10000);
 
 let latestSpot = 22000;
 let lastRealSpotTickAt = 0; // ms timestamp of the last REAL spot tick (for watcher safety)
@@ -2673,7 +2678,7 @@ setInterval(() => {
       // Sequential on purpose: firing six Kite calls at once through one proxy is
       // exactly the traffic spike that made the outages worse.
       for (const c of combos) {
-        try { await getTechnicalAnalysis(latestSpot, c.tf, c.token, c.symbol); } catch (e) {}
+        try { await getTechnicalAnalysis(latestSpot, c.tf, c.token, c.symbol, { pri: 2 }); } catch (e) {}   // background: never ahead of a chart on screen
         await new Promise(r => setTimeout(r, 300));
       }
     } catch (e) { /* comfort feature — never let it surface */ }
@@ -2944,13 +2949,40 @@ setInterval(() => {
     } catch (e: any) { res.status(500).json({ error: e?.message || String(e) }); }
   });
 
+  // THE CANDLES FOR A CHART. Three things a caller may add (4 Dec 2026; the why is
+  // in src/lib/taDelta.ts and server/kite_queue.ts):
+  //   since=<unix s>  it already holds every candle before that moment: send
+  //                   only the ones from then on, with the count of the whole
+  //                   list and a fingerprint of the part it is expected to hold
+  //   bars=<n>        a first picture: the newest n only (and, for a chart never
+  //                   asked for today, a quick first copy — see QUICK FIRST COPY)
+  //   pri=main|bg     the chart on screen (first in line to Zerodha, waits for
+  //                   fresh candles) or background work (last in line, takes the
+  //                   copy in memory while a fresh one is fetched)
+  // With none of them it answers exactly as it always has. TA_DELTA=0 in the
+  // environment switches the first two off: every answer is then the whole list,
+  // and the app carries on as before this change, only slower.
+  const taDeltaOn = process.env.TA_DELTA !== '0';
+  const taSlow: any[] = [];
   app.get('/api/ta', async (req, res) => {
+    const t0 = Date.now();
     const timeframe = req.query.timeframe ? parseInt(req.query.timeframe as string) : 5;
     const token = req.query.token as string || "256265";
     const symbol = req.query.symbol as string || "NIFTY 50";
+    const pri = req.query.pri === 'main' ? 0 : req.query.pri === 'bg' ? 2 : 1;
+    const bars = taDeltaOn ? Math.max(0, Math.min(20000, parseInt(String(req.query.bars || '0'), 10) || 0)) : 0;
+    const since = taDeltaOn ? Math.max(0, parseInt(String(req.query.since || '0'), 10) || 0) : 0;
     try {
-      const data = await getTechnicalAnalysis(latestSpot, timeframe, token, symbol);
-      res.json(data);
+      const data = await getTechnicalAnalysis(latestSpot, timeframe, token, symbol, { pri, quick: bars > 0 });
+      res.json(taDeltaOn ? sliceTa(data, { since, bars }) : data);
+      // A slow answer is written down, with what it was: the next time "the chart
+      // took long to load" the log says which chart, how long, and for whom.
+      const ms = Date.now() - t0;
+      if (ms >= 1200) {
+        const row = { at: t0, ms, symbol, tf: timeframe, pri, bars, since: since ? 1 : 0, candles: Array.isArray((data as any)?.candles) ? (data as any).candles.length : 0, partial: !!(data as any)?.partial };
+        taSlow.push(row); if (taSlow.length > 200) taSlow.shift();
+        console.log(`[ta-slow] ${ms} ms ${symbol} ${timeframe}m pri=${pri}${bars ? ` bars=${bars}` : ''}${since ? ' since' : ''} candles=${row.candles}${row.partial ? ' (quick first copy)' : ''}`);
+      }
     } catch (e) {
       console.error(e);
       res.status(500).json({ error: "Failed to fetch TA" });
@@ -3005,6 +3037,10 @@ setInterval(() => {
       // day per chart and interval) and how many only today's candles, with the
       // candles each kind carried — see server/history_tail.ts.
       historyTail: historyTailStats(),
+      // The line to Zerodha (server/kite_queue.ts): how many calls of each class
+      // went, and how long they waited for their turn. And the slow answers.
+      kiteQueue: kiteQueueStats(),
+      taSlow: taSlow.slice(-40),
     });
   });
 

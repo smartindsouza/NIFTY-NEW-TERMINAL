@@ -1,8 +1,9 @@
 import { isUs30Token, fetchUs30Candles } from './us30';
-import { getKiteClient, getIndexFuturesTokens, findInstrumentAnyExchange, filterInstrumentsAnyExchange } from "./kite_service.js";
+import { getKiteClient, getIndexFuturesTokens, findInstrumentAnyExchange } from "./kite_service.js";
 import { getLatestTick } from "./ticker_service.js";
 import { aggregateCandles } from "./aggregator.js";
-import { historyWithTail } from "./history_tail.js";
+import { historyWithTail, historyKeptToday } from "./history_tail.js";
+import { scheduleKite, kiteQueueBump, type PriCell } from "./kite_queue.js";
 import { scoreBounceAt } from "./bounce_conviction.js";
 import Database from "better-sqlite3";
 
@@ -35,9 +36,20 @@ try {
   console.error('[ta-cache] persistent cache unavailable:', (e as any)?.message || e);
   taDb = null;
 }
+// NOT ON EVERY REFRESH (4 Dec 2026). Each refresh wrote the whole result — up to
+// 1.4 MB of text for a 1-minute chart — to disk, in one go on the thread that
+// also carries the live prices and the exits: a dozen and more such writes a
+// minute while charts are open. The copy on disk is only for the first load
+// after a restart, so one write every two minutes for each chart is enough
+// (and what is served from it is brought up to date at once, see below).
+const PERSIST_EVERY_MS = 2 * 60 * 1000;
+const persistedAt = new Map<string, number>();
 function persistTa(key: string, data: any): void {
   if (!taDb || !data || data.isMock || !Array.isArray(data.candles) || data.candles.length < 20) return;
-  try { taDb.prepare('INSERT OR REPLACE INTO ta_cache (key, payload, at) VALUES (?, ?, ?)').run(key, JSON.stringify(data), Date.now()); }
+  const now = Date.now();
+  if (now - (persistedAt.get(key) || 0) < PERSIST_EVERY_MS) return;
+  persistedAt.set(key, now);
+  try { taDb.prepare('INSERT OR REPLACE INTO ta_cache (key, payload, at) VALUES (?, ?, ?)').run(key, JSON.stringify(data), now); }
   catch (e) { /* disk trouble must never break the live path */ }
 }
 function readPersistedTa(key: string): { data: any; at: number } | null {
@@ -58,7 +70,24 @@ function marketDataWindowOpen(): boolean {
 }
 function persistedIsServable(at: number): boolean {
   const age = Date.now() - at;
-  return marketDataWindowOpen() ? age <= 2 * 60 * 1000 : age <= 24 * 3600 * 1000;
+  // Six minutes in market hours (it was two): the copy is written every two
+  // minutes now, and a restart takes about one. What is served from it is
+  // marked (servedFrom) and the real candles are fetched behind it at once.
+  return marketDataWindowOpen() ? age <= 6 * 60 * 1000 : age <= 24 * 3600 * 1000;
+}
+
+// WHEN A CANDLE ENDS, on the grid the charts are drawn on: inside a day the
+// candles are counted from 09:15 IST (so a 30-minute candle runs 09:15-09:45
+// and an hourly one 10:15-11:15), and a daily candle is the IST day. US30 keeps
+// a plain wall-clock grid.
+const IST_OFFSET_MS = 5.5 * 3600000;
+export function candleEndMs(startMs: number, tfMin: number, sessionAligned: boolean = true): number {
+  const dayStart = Math.floor((startMs + IST_OFFSET_MS) / 86400000) * 86400000 - IST_OFFSET_MS;
+  if (tfMin >= 1440) return dayStart + 86400000 * (tfMin >= 1440 * 28 ? 31 : tfMin >= 1440 * 7 ? 7 : 1);
+  const step = tfMin * 60000;
+  if (!sessionAligned) return Math.floor(startMs / step) * step + step;
+  const open = dayStart + (9 * 60 + 15) * 60000;
+  return open + (Math.floor(Math.max(0, startMs - open) / step) + 1) * step;
 }
 
 function calculateRSI(closes: number[], period: number = 14) {
@@ -308,10 +337,9 @@ const cacheMap = new Map<string, { data: any, lastUpdate: number, lastFullFetch?
 const activeExpiryCache = new Map<string, { token: number; expiry: string; day: string }>();
 const futVolCache = new Map<string, { at: number; map: Map<number, number>; expiry: string }>();
 const istDay = () => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
-const inFlightRequests = new Map<string, Promise<any>>();
-
-let nextAvailableTime = Date.now();
-const REQUEST_INTERVAL_MS = 350; // Max 3 requests per second
+const inFlightRequests = new Map<string, { promise: Promise<any>; cell: PriCell }>();
+// A quick first copy on its way (see QUICK FIRST COPY below): shared by callers that ask at the same moment.
+const quickInFlight = new Map<string, Promise<any>>();
 
 export const kiteDiagnostics = {
   requestCountPerMinute: 0,
@@ -333,25 +361,15 @@ setInterval(() => {
   kiteDiagnostics.requestCountPerMinute = 0;
 }, 60000);
 
-async function throttleRequest<T>(fn: () => Promise<T>, endpointName: string = "unknown"): Promise<T> {
-  const now = Date.now();
+// The calls to Zerodha made here take their turn in server/kite_queue.ts: at
+// most three starts a second, the chart on screen first. (It was one line,
+// 350 ms apart, first come first served — see WHO GOES FIRST TO ZERODHA there.)
+async function throttleRequest<T>(fn: () => Promise<T>, endpointName: string = "unknown", cell: PriCell = { pri: 1 }): Promise<T> {
   kiteDiagnostics.requestCountPerMinute++;
-  kiteDiagnostics.lastRequestTime = now;
+  kiteDiagnostics.lastRequestTime = Date.now();
   kiteDiagnostics.endpoints.set(endpointName, (kiteDiagnostics.endpoints.get(endpointName) || 0) + 1);
-
-  let delay = 0;
-  if (now < nextAvailableTime) {
-    delay = nextAvailableTime - now;
-  }
-  
-  // Advance the next available time
-  nextAvailableTime = now + delay + REQUEST_INTERVAL_MS;
-  
-  if (delay > 0) {
-    await new Promise(resolve => setTimeout(resolve, delay));
-  }
   try {
-    return await fn();
+    return await scheduleKite(fn, cell, endpointName);
   } catch (error: any) {
     if (error?.status === 429 || error?.message?.includes("429")) {
       kiteDiagnostics.error429Count++;
@@ -433,119 +451,139 @@ export async function taFreshness(timeframeMin: number, instrument_token: string
   return out;
 }
 
+// What a caller may say about its request (server/kite_queue.ts has the classes):
+//   pri 0  the chart on screen: waits for fresh candles, first in line to Zerodha
+//   pri 1  asked for and waited on (the default)
+//   pri 2  background: takes what is in memory at once if a fresh copy is being
+//          fetched, and is last in line
+//   quick  a first picture is wanted: a chart never asked for today may be
+//          answered from a short stretch of history (see QUICK FIRST COPY)
+export interface TaOpts { pri?: 0 | 1 | 2; quick?: boolean }
+
+// QUICK FIRST COPY (4 Dec 2026). The first request of the day for a contract
+// brings its whole life from Zerodha — 6,700 one-minute candles for a weekly
+// option, 2.3 seconds on the measured line — and the chart shows the last 85.
+// When a first picture is asked for and nothing is held, only the last few days
+// are fetched (the same call, a shorter window: about a third of the wait), the
+// answer is marked `partial`, and the whole history is fetched behind it, last
+// in line. The phone asks for the whole list as soon as the first picture is up
+// and is handed it from that fetch. Options only: an index is kept warm all day
+// (and its volume needs the futures' history as well).
+const QUICK_DAYS: Record<number, number> = { 1: 6, 3: 12, 5: 21 };
+
 export async function getTechnicalAnalysis(
   spot: number,
   timeframeMin: number = 5,
   instrument_token: string = "256265",
-  symbol: string = "NIFTY 50"
+  symbol: string = "NIFTY 50",
+  opts: TaOpts = {}
 ) {
   const now = Date.now();
   const cacheKey = `${instrument_token}_${timeframeMin}`;
+  const pri = opts.pri ?? 1;
 
   try {
     const kc = getKiteClient();
     if (kc && (kc as any).access_token) {
       let resolvedSpot = spot;
-      // Did resolvedSpot come from THIS instrument (its tick or its own LTP)? The
-      // fallback `spot` is NIFTY's, and patching it onto another instrument's last
-      // candle drew 25,138 on the Hang Seng chart (11 Nov 2026) — the 5% tolerance
-      // below happened to let it through. Only an own price may patch a candle.
+      // Did resolvedSpot come from THIS instrument (its tick)? The fallback `spot`
+      // is NIFTY's, and patching it onto another instrument's last candle drew
+      // 25,138 on the Hang Seng chart (11 Nov 2026) — the 5% tolerance below
+      // happened to let it through. Only an own price may patch a candle.
       let spotIsOwn = instrument_token === '256265';
-      try {
-        const cleanSymbol = symbol.replace("NSE:", "").replace("NFO:", "").replace("BSE:", "").trim();
-        let formatSymbol = `NSE:${cleanSymbol}`;
-        if (symbol.startsWith("NFO:")) {
-          formatSymbol = symbol;
-        }
-        // Charts opened from the Market Context sidebar can be on BSE, MCX or
-        // Kite's GLOBAL exchange: ask for the LTP on the instrument's own exchange.
-        if (!symbol.includes(':') && /^\d+$/.test(String(instrument_token)) && !['256265', '260105'].includes(String(instrument_token))) {
-          try {
-            const inst = (await filterInstrumentsAnyExchange((i: any) => String(i.instrument_token) === String(instrument_token)))[0];
-            if (inst?.exchange && inst?.tradingsymbol) formatSymbol = `${inst.exchange}:${inst.tradingsymbol}`;
-          } catch (e) { /* keep the NSE guess */ }
-        }
-        // The live WebSocket tick is the same number getLTP would return, already
-        // in memory. Preferring it removes a throttled broker round trip (350ms of
-        // enforced spacing plus network) from EVERY request — including cache hits,
-        // which previously paid for a network call before even looking at the cache.
-        // getLTP remains the fallback for anything not on the tick stream, or when
-        // the last tick is stale enough that it should not be trusted.
+      // THE LIVE TICK, OR NOTHING (4 Dec 2026). The price used to be asked of
+      // Zerodha (getLTP) whenever no tick under 15 s old was in memory — on EVERY
+      // request, before the cache was even looked at: all evening, when there
+      // are no ticks at all, and for a contract in the second before its ticks
+      // begin, which is exactly when its chart is first opened. That was a place
+      // in the line to Zerodha and a round trip (0.3 s and more) in front of the
+      // candles themselves. The price is only ever used to bring the candle
+      // still forming up to the second, and the candles just fetched are as new
+      // as a price asked for at the same moment; the chart's own ticks take over
+      // from there. Without a tick the candles are served as Zerodha gave them.
+      {
         const tokenNum = parseInt(instrument_token, 10);
-        // US30 is fed from Yahoo, not Kite: there is no NSE quote to ask for.
-        if (isUs30Token(instrument_token)) throw new Error('US30: price comes from its candles');
-        const tick = isFinite(tokenNum) ? getLatestTick(tokenNum) : undefined;
+        const tick = !isUs30Token(instrument_token) && isFinite(tokenNum) ? getLatestTick(tokenNum) : undefined;
         const tickAgeMs = tick?.ts ? Date.now() - tick.ts : Infinity;
-        if (tick && tick.ltp > 0 && tickAgeMs < 15000) {
-          resolvedSpot = tick.ltp; spotIsOwn = true;
-        } else {
-          const ltpRes = await throttleRequest(() => kc.getLTP([formatSymbol]), `ltp_${formatSymbol}`);
-          if (ltpRes && ltpRes[formatSymbol]) {
-            resolvedSpot = ltpRes[formatSymbol].last_price; spotIsOwn = true;
-          }
-        }
-      } catch (ltpErr: any) {
-        // ignore, fallback to passed spot
+        if (tick && tick.ltp > 0 && tickAgeMs < 15000) { resolvedSpot = tick.ltp; spotIsOwn = true; }
       }
 
-      let cachedItem = cacheMap.get(cacheKey);
-      if (cachedItem && !cachedItem.data.isMock && cachedItem.data.candles && cachedItem.data.candles.length > 0) {
-        const lastCandle = cachedItem.data.candles[cachedItem.data.candles.length - 1];
-        const lastCandleTime = new Date(lastCandle.time || lastCandle.date).getTime();
-        const roundedNow = Math.floor(now / (timeframeMin * 60000)) * (timeframeMin * 60000);
-        const roundedLast = Math.floor(lastCandleTime / (timeframeMin * 60000)) * (timeframeMin * 60000);
-        if (roundedNow > roundedLast) {
-          cacheMap.delete(cacheKey);
-          cachedItem = undefined;
-        }
+      // WHAT IS IN MEMORY, AND IS IT STILL GOOD (rewritten 4 Dec 2026).
+      //
+      // It was: thrown away the moment the clock passed the end of its last
+      // candle, and otherwise good for 60 s. Two things were wrong with that.
+      // The end of the candle was worked out on a plain clock grid, but the
+      // candles are counted from 09:15 — so a 30-minute result was thrown away
+      // on every request for half of each half-hour, an hourly one for a quarter
+      // of each hour, and a daily one on every request all day; each time
+      // Zerodha was asked again, a place in the line. And having thrown the copy
+      // away, nothing was left to hand to a caller who did not need to wait.
+      //
+      // Now the copy is kept. It is good for 60 s while its last candle is still
+      // running; once a newer candle is due it is good for 3 s (so the new
+      // candle is fetched promptly, but Zerodha is asked at most every 3 s for
+      // one chart, not on every request, while it has not got it yet); with the
+      // market shut, 10 minutes. A background caller (pri 2) is handed the copy
+      // in memory at once while the fresh one is fetched behind it.
+      const cachedItem = cacheMap.get(cacheKey);
+      const usable = !!(cachedItem && !cachedItem.data.isMock && cachedItem.data.candles && cachedItem.data.candles.length > 0);
+      const sessionAligned = !isUs30Token(instrument_token);
+      let lastEndsMs = 0;
+      if (usable) {
+        const lc = cachedItem!.data.candles[cachedItem!.data.candles.length - 1];
+        lastEndsMs = candleEndMs(new Date(lc.time || lc.date).getTime(), timeframeMin, sessionAligned);
       }
-      
-      // Serve cache only if the last FULL fetch (which re-pulls futures volume)
-      // was within 60s. We intentionally check lastFullFetch, not lastUpdate:
-      // the price-touch branch below bumps lastUpdate every hit, which would
-      // otherwise keep the cache alive forever and freeze volume for the whole
-      // candle. Falling back to lastUpdate keeps older cache entries valid.
+      const age = usable ? now - (cachedItem!.lastFullFetch ?? cachedItem!.lastUpdate) : Infinity;
+      const newCandleDue = usable && now >= lastEndsMs;
+      const liveHours = isUs30Token(instrument_token) || /GIFT/i.test(symbol) || marketDataWindowOpen();
+      const ttl = !newCandleDue ? 60000 : liveHours ? 3000 : 10 * 60000;
       if (
-        cachedItem &&
-        !cachedItem.data.isMock &&
-        now - (cachedItem.lastFullFetch ?? cachedItem.lastUpdate) <= 60000 &&
-        (instrument_token !== "256265" || Math.abs(cachedItem.data.baseSpot - resolvedSpot) <= 500)
+        usable && age <= ttl &&
+        (instrument_token !== "256265" || Math.abs(cachedItem!.data.baseSpot - resolvedSpot) <= 500)
       ) {
-         if (
-           cachedItem.data.candles &&
-           cachedItem.data.candles.length > 0 &&
-           now - cachedItem.lastUpdate > 2000
-         ) {
-            const lastCandle = cachedItem.data.candles[cachedItem.data.candles.length - 1];
+         if (now - cachedItem!.lastUpdate > 2000) {
+            const lastCandle = cachedItem!.data.candles[cachedItem!.data.candles.length - 1];
             const tol = Math.max(50, resolvedSpot * 0.05);
-            if (spotIsOwn && Math.abs(lastCandle.close - resolvedSpot) < tol) {
+            // Only while that candle is still running: a price from after its end
+            // belongs to the next candle (see NEVER ONTO A FINISHED CANDLE below).
+            if (spotIsOwn && now < lastEndsMs && Math.abs(lastCandle.close - resolvedSpot) < tol) {
               lastCandle.close = resolvedSpot;
               lastCandle.high = Math.max(lastCandle.high, resolvedSpot);
               lastCandle.low = Math.min(lastCandle.low, resolvedSpot);
             }
-            cachedItem.data.spot = resolvedSpot;
-            cachedItem.lastUpdate = now;
+            if (spotIsOwn) cachedItem!.data.spot = resolvedSpot;
+            cachedItem!.lastUpdate = now;
          }
          kiteDiagnostics.cacheHits++;
-         return cachedItem.data;
+         return cachedItem!.data;
       }
       kiteDiagnostics.cacheMisses++;
+      // A background caller takes the copy in memory (up to five minutes old) and
+      // does not wait; the fresh one is fetched behind it, below.
+      const serveStale = usable && pri >= 2 && age <= 5 * 60000;
 
-      // Check if we are already fetching this exact data
-      if (inFlightRequests.has(cacheKey)) {
+      // Already being fetched: wait for that one (made more urgent if this caller is).
+      const flying = inFlightRequests.get(cacheKey);
+      if (flying) {
+        if (pri < flying.cell.pri) { flying.cell.pri = pri; kiteQueueBump(); }
         kiteDiagnostics.cacheHits++;
-        return await inFlightRequests.get(cacheKey);
+        if (serveStale) return { ...cachedItem!.data, servedStale: true };
+        return await flying.promise;
       }
 
       // COLD START: nothing in memory and nothing in flight. If a servable
       // persisted result exists, hand it back NOW and let the real computation
       // run behind it. The persisted copy is seeded into the memory cache with
-      // its ORIGINAL timestamp, so the 60s rule above still treats it as due for
-      // a full refresh rather than pinning it for another minute.
-      const persisted = readPersistedTa(cacheKey);
+      // its ORIGINAL timestamp, so the rule above still treats it as due for a
+      // refresh rather than pinning it for another minute. (Read only when
+      // memory has nothing: it is a megabyte of text to parse.)
+      const persisted = usable ? null : readPersistedTa(cacheKey);
       const servePersisted = persisted && persistedIsServable(persisted.at);
 
-      const fetchPromise = (async () => {
+      const isOptionSymbol = /(CE|PE)$/i.test(String(symbol || '').trim());
+      const cell: PriCell = { pri };
+
+      const runFetch = async (quick: boolean, cell: PriCell) => {
         // Format a Date as an IST string for Kite API ("YYYY-MM-DD HH:MM:SS").
         // The Kite SDK formats dates using the server's LOCAL timezone, but Kite
         // expects IST (UTC+5:30). Running on a non-IST machine (e.g. Dubai UTC+4)
@@ -592,6 +630,7 @@ export async function getTechnicalAnalysis(
             baseIntervalMin = 1440;
         }
 
+        if (quick && QUICK_DAYS[timeframeMin]) daysToFetch = QUICK_DAYS[timeframeMin];   // a first picture: the last few days only
         fromDate = toISTString(new Date(Date.now() - daysToFetch * 24 * 60 * 60 * 1000));
 
         // We use the provided instrument_token. US30 (11 Nov 2026, server/us30.ts)
@@ -603,6 +642,11 @@ export async function getTechnicalAnalysis(
           const u = await fetchUs30Candles(timeframeMin, { findAny: findInstrumentAnyExchange, kc });
           rawHist = u.candles;
           baseIntervalMin = u.baseMin;
+        } else if (quick) {
+          // The short window, straight from Zerodha: it is not the day's full copy, so it is not kept as one.
+          rawHist = await throttleRequest(() => kc.getHistoricalData(
+            parseInt(instrument_token, 10), intervalName as any, fromDate, toDate,
+          ), `historical_${intervalName}_quick`, cell);
         } else {
           // The full window once a day, then only today's candles (history_tail.ts):
           // a refresh used to bring back every candle of the window again.
@@ -612,10 +656,10 @@ export async function getTechnicalAnalysis(
               intervalName as any,
               fromIst,   // IST-formatted string — Kite always receives correct time
               toIst,     // IST-formatted string — Kite always receives correct time
-            ), `historical_${intervalName}`));
+            ), `historical_${intervalName}`, cell));
         }
         
-        console.log(`[Kite API Request] Symbol: ${symbol}, Token: ${instrument_token}, Timeframe: ${timeframeMin}m, Candles: ${rawHist?.length || 0}`);
+        console.log(`[Kite API Request] Symbol: ${symbol}, Token: ${instrument_token}, Timeframe: ${timeframeMin}m, Candles: ${rawHist?.length || 0}${quick ? ' (quick first copy)' : ''}`);
 
         // The NIFTY spot index (256265) has no traded volume. Borrow it from the MOST-ACTIVE
         // NIFTY futures contract. We pull the two nearest expiries and pick whichever carried
@@ -670,7 +714,7 @@ export async function getTechnicalAnalysis(
                 const h = await historyWithTail(`${fut.token}_${intervalName}`, intervalName, fromDate, toDate,
                   (fromIst, toIst) => throttleRequest(() => kc.getHistoricalData(
                     fut.token, intervalName as any, fromIst, toIst,
-                  ), `historical_fut_${intervalName}`));
+                  ), `historical_fut_${intervalName}`, cell));
                 if (!h || h.length === 0) return null;
                 const m = new Map<number, number>();
                 let total = 0;
@@ -714,14 +758,29 @@ export async function getTechnicalAnalysis(
         if (rawHist && rawHist.length > 0) {
           const hist = aggregateCandles(rawHist, timeframeMin, baseIntervalMin);
           
-          const actualSpot = resolvedSpot;
+          // With no price of its own (no tick), the candles' own last close is the
+          // price: the fallback `spot` is NIFTY's, wrong for any other chart.
+          const actualSpot = spotIsOwn || !hist.length ? resolvedSpot : hist[hist.length - 1].close;
           const tolerance = Math.max(50, actualSpot * 0.05);
           
           // ...and only onto a candle that is still forming. Kite's GLOBAL US100
           // history ends at last night's US close while its LTP keeps moving, so
           // without this its 02:25 candle was stretched to this afternoon's price.
+          //
+          // NEVER ONTO A FINISHED CANDLE (4 Dec 2026). "Still forming" was taken to
+          // mean "started less than two candles ago", so for a whole candle after
+          // it had closed the last candle in the list kept being brought up to the
+          // live price. That happens every time Zerodha's history is a moment
+          // behind the clock: the minute has turned, the new candle is not in the
+          // list yet, and the candle that has just CLOSED was handed out with a
+          // close — and a high or low — taken from the minute after it. The chart
+          // then joined that onto the candle it had drawn (its "the server's
+          // extremes can only be less stretched" repair), and kept the wick. Part
+          // of "the candlestick sometimes show odd when the chart is open for a
+          // long time". The price goes on only while the clock is inside the
+          // candle's own time.
           const lastHistMs = hist.length ? new Date(hist[hist.length - 1].date).getTime() : 0;
-          const lastIsCurrent = Date.now() - lastHistMs < 2 * Math.min(timeframeMin, 1440) * 60000;
+          const lastIsCurrent = Date.now() < candleEndMs(lastHistMs, timeframeMin, sessionAligned);
           if (
             spotIsOwn && lastIsCurrent &&
             hist.length > 0 &&
@@ -848,26 +907,57 @@ export async function getTechnicalAnalysis(
             candles,
             rawTop5: rawHist.slice(0, 5),
             rawVolumeStats: { max: maxVol, min: minVol, avg: avgVol },
+            ...(quick ? { partial: true } : {}),
           };
           
-          cacheMap.set(cacheKey, { data: resultData, lastUpdate: Date.now(), lastFullFetch: Date.now() });
-          persistTa(cacheKey, resultData);
+          // A quick first copy is handed to its caller and no further: the copy
+          // kept, and the one on disk, are always the whole history.
+          if (!quick) {
+            cacheMap.set(cacheKey, { data: resultData, lastUpdate: Date.now(), lastFullFetch: Date.now() });
+            persistTa(cacheKey, resultData);
+          }
           return resultData;
         }
         throw new Error("Empty history format");
-      })();
-      
-      inFlightRequests.set(cacheKey, fetchPromise);
-      // Background completion for the stale-while-revalidate case. The promise
-      // must be observed either way, or a failed refresh becomes an unhandled
-      // rejection.
-      fetchPromise.then(() => inFlightRequests.delete(cacheKey), () => inFlightRequests.delete(cacheKey));
+      };
+
+      const startFull = (c: PriCell) => {
+        const p = runFetch(false, c);
+        inFlightRequests.set(cacheKey, { promise: p, cell: c });
+        // Background completion for the stale-while-revalidate case. The promise
+        // must be observed either way, or a failed refresh becomes an unhandled
+        // rejection.
+        const done = () => { if (inFlightRequests.get(cacheKey)?.promise === p) inFlightRequests.delete(cacheKey); };
+        p.then(done, done);
+        return p;
+      };
+
+      // QUICK FIRST COPY (see above): nothing held for this chart, in memory, on
+      // disk or as today's history. The whole history starts behind it at once,
+      // last in line; the caller that asks for it next is handed that fetch.
+      if (opts.quick && !usable && !servePersisted && isOptionSymbol && QUICK_DAYS[timeframeMin]
+          && !isUs30Token(instrument_token) && !historyKeptToday(`${instrument_token}_${timeframeMin === 1 ? 'minute' : `${timeframeMin}minute`}`)) {
+        let q = quickInFlight.get(cacheKey);
+        if (!q) {
+          q = runFetch(true, cell);
+          quickInFlight.set(cacheKey, q);
+          const gone = () => { if (quickInFlight.get(cacheKey) === q) quickInFlight.delete(cacheKey); };
+          q.then(gone, gone);
+          startFull({ pri: 2 });
+        }
+        try { return await q; }
+        catch (e) { return await (inFlightRequests.get(cacheKey)?.promise ?? startFull(cell)); }   // the short fetch failed: the whole one answers
+      }
+
+      const fetchPromise = startFull(cell);
 
       if (servePersisted && persisted) {
         cacheMap.set(cacheKey, { data: persisted.data, lastUpdate: persisted.at, lastFullFetch: persisted.at });
         kiteDiagnostics.cacheHits++;
         return { ...persisted.data, servedFrom: 'persisted', staleSec: Math.round((Date.now() - persisted.at) / 1000) };
       }
+      // Marked, so the phone does not take it for a fresh copy (src/lib/taStore.ts).
+      if (serveStale) return { ...cachedItem!.data, servedStale: true };
       return await fetchPromise;
     }
   } catch (e: any) {

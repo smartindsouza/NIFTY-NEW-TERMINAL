@@ -135,6 +135,30 @@ export function registerLatencyDiag(app: any, express: any) {
     console.warn(`[sync-note] ${row.kind} n=${row.n} ${row.device}${row.standalone ? ' (home-screen app)' : ''} storage ${row.chars} chars in ${row.entries} entries, canWrite=${row.canWrite} seenKept=${row.seenKept} :: ${row.keys.join(',')}`);
     res.json({ ok: true });
   });
+  // HOW LONG HIS CHARTS TAKE, ON HIS PHONE (4 Dec 2026). Martin: "the switch
+  // between charts and tf takes a lot time to load or refresh" — after a fix
+  // that had measured well on the test copy. The test copy is not his phone, his
+  // line or his day, so the phone now says it itself: each chart or timeframe
+  // switch (how long until candles were drawn, and where they came from: memory,
+  // the saved snapshot or the server), and once a minute the health of the chart
+  // on screen (how long since the live line last spoke, candles the sync with
+  // the server had to correct). Written to the log as [chart-diag], the last 400
+  // kept here: GET /api/diag/chart. Diagnostic only: nothing acts on it.
+  const chartNotes: any[] = [];
+  app.post('/api/diag/chart', express.json({ limit: '8kb' }), (req: any, res: any) => {
+    const b = req.body || {};
+    const num = (v: any) => (typeof v === 'number' && isFinite(v) ? Math.round(v) : null);
+    const str = (v: any, n: number) => String(v ?? '').slice(0, n);
+    const row: any = { at: Date.now(), kind: str(b.kind, 12), device: str(b.device, 12), version: str(b.version, 12), visible: !!b.visible };
+    if (row.kind === 'switch') Object.assign(row, { what: str(b.what, 10), chart: str(b.chart, 40), tf: num(b.tf), ms: num(b.ms), from: str(b.from, 10), kb: num(b.kb) });
+    else Object.assign(row, { chart: str(b.chart, 40), tf: num(b.tf), wsQuietS: num(b.wsQuietS), wsReconnects: num(b.wsReconnects), fixed: num(b.fixed), fixedTotal: num(b.fixedTotal),
+      reloads: num(b.reloads), kbMin: num(b.kbMin), drawsMin: num(b.drawsMin), detail: str(b.detail, 300) });
+    chartNotes.push(row); if (chartNotes.length > 400) chartNotes.shift();
+    if (row.kind === 'switch') console.log(`[chart-diag] switch ${row.what} ${row.chart} ${row.tf}m ${row.ms} ms from ${row.from}${row.kb != null ? ` ${row.kb} KB` : ''} ${row.device} v${row.version}`);
+    else console.log(`[chart-diag] health ${row.chart} ${row.tf}m line quiet ${row.wsQuietS}s, reconnects ${row.wsReconnects}, candles fixed ${row.fixed} (total ${row.fixedTotal}), reloads ${row.reloads}, ${row.kbMin} KB/min, ${row.drawsMin} draws/min ${row.device} v${row.version}${row.detail ? ` :: ${row.detail}` : ''}`);
+    res.json({ ok: true });
+  });
+  app.get('/api/diag/chart', (_req: any, res: any) => { res.setHeader('Cache-Control', 'no-store'); res.json({ ok: true, notes: chartNotes.slice(-400) }); });
   app.get('/api/diag/sync-notes', (_req: any, res: any) => { res.setHeader('Cache-Control', 'no-store'); res.json({ ok: true, notes: syncNotes.slice(-200) }); });
   app.get('/api/diag/freq-warnings', (_req: any, res: any) => { res.setHeader('Cache-Control', 'no-store'); res.json({ ok: true, warnings: freqWarnings.slice(-100) }); });
   app.get('/api/diag/latency', (_req: any, res: any) => {

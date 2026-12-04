@@ -17,6 +17,8 @@ import { mergeLiveCandles, archiveFingerprint } from "../lib/liveCandles";
 import { DRAWINGS_KEY, DRAW_COLORS, FIB_LEVELS, parseDrawings, timeToIndex, indexToTime, hitDrawing, anchorsOf, moveAnchor, slideDrawing, textSizePx, isPositionType, positionOutcome, positionTexts, POS_COLORS, type Drawing, type DrawingType, type DrawPoint, type DrawGeom, type AnchorKey, type PosBar, type DrawRect } from "../lib/chartDrawings";
 import { usePageScrollLock, lockPageScroll } from "../lib/scrollLock";
 import { saveOptionList } from "../lib/optionListStore";
+import { loadTa, setTaClock, taStoreStats } from "../lib/taStore";
+import { putClosed, closedBarFixes, lastGridStart } from "../lib/candleSync";
 import { FolderTabFeet } from "../components/FolderTabFeet";
 import { getDivergences } from "../lib/divergence";
 import { evaluateBreakout } from "../lib/breakoutQuality";
@@ -50,7 +52,7 @@ import {
   TrackingModeExitMode,
 } from "lightweight-charts";
 import { useMarginPreview, getMarginDiagnostics, patchMarginDiagnostics } from "../hooks/useMarginPreview";
-import { getWsDiagnostics, subscribeToTicks, addWsMessageListener } from "../hooks/useWebSocket";
+import { getWsDiagnostics, subscribeToTicks, addWsMessageListener, wsHealth } from "../hooks/useWebSocket";
 import { useProfiler } from "../hooks/useProfiler";
 import { computeMasterSignal, getCandleOiSentiment } from "../../lib/decisionEngine";
 import { impliedVol, bsPrice, yearsToExpiry } from "../lib/optionGreeks";
@@ -2456,24 +2458,7 @@ export function prettyOptionName(tradingsymbol: string, expiryIso?: string | nul
   return tradingsymbol;
 }
 
-// ONE DOWNLOAD WHEN THE SAME CHART DATA IS ASKED FOR TWICE AT ONCE (16 Nov 2026).
-// The chart's candles and the "decision" read are two queries with the same
-// address, and on every change of timeframe or chart both went out in the same
-// instant: the same 150-280 KB (5,000-10,000 candles) fetched twice over the
-// phone's connection, exactly when the wait is being watched. A request for an
-// address already asked for within the last two seconds now shares that
-// download. Each caller still gets its own parsed copy — the text is shared,
-// not the object — so neither can be changed under the other.
-const taTextShared = new Map<string, { at: number; p: Promise<{ ok: boolean; status: number; text: string }> }>();
-const fetchTaShared = (url: string): Promise<{ ok: boolean; status: number; text: string }> => {
-  const hit = taTextShared.get(url);
-  if (hit && Date.now() - hit.at < 2000) return hit.p;
-  const p = fetch(url).then(async (res) => ({ ok: res.ok, status: res.status, text: res.ok ? await res.text() : '' }));
-  taTextShared.set(url, { at: Date.now(), p });
-  const drop = () => { setTimeout(() => { if (taTextShared.get(url)?.p === p) taTextShared.delete(url); }, 2000); };
-  p.then(drop, drop);
-  return p;
-};
+declare const __APP_VERSION__: string;
 
 const toUnixSeconds = (value: any): number => {
   if (typeof value === "number") {
@@ -2514,9 +2499,13 @@ const getMarketAlignedCandleStart = (unixSeconds: number, timeframeMinutes: numb
   const elapsedFromOpen = Math.max(0, istSeconds - sessionStart);
   const bucketStartIst = sessionStart + Math.floor(elapsedFromOpen / duration) * duration;
 
-  // Prevent candle start from exceeding the last valid candle start of the daily session (ends 15:40 IST, CAS era)
+  // Prevent candle start from exceeding the last valid candle start of the daily session (ends 15:40 IST, CAS era).
+  // ON THE GRID (4 Dec 2026): the last start is the last 09:15-grid time before
+  // the end, not "the end less one candle" — that is off the grid for 3, 10, 15,
+  // 30, 60 and 240 minutes, and put the afternoon's prices on candles the broker
+  // does not have (11:40 on the 4-hour chart). See lastGridStart in lib/candleSync.
   const sessionEndIst = istMidnight + MARKET_CLOSE_SECONDS_IST;
-  const maxCandleStartIst = sessionEndIst - duration;
+  const maxCandleStartIst = lastGridStart(sessionStart, sessionEndIst, duration);
   const cappedBucketStartIst = Math.min(bucketStartIst, maxCandleStartIst);
 
   return Math.floor(cappedBucketStartIst - IST_OFFSET_SECONDS);
@@ -4692,6 +4681,17 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   const lastDesyncReseedRef = useRef<number>(0);
   // Cooldown for the closed-bar audit below, so a reseed can never loop.
   const lastTailReseedRef = useRef<number>(0);
+  // What the chart tells the server about itself once a minute (4 Dec 2026, see
+  // HOW THIS CHART IS DOING): candles the check rewrote, reloads of the history.
+  const chartHealthRef = useRef({ fixed: 0, fixedTotal: 0, reloads: 0, detail: '' });
+  // THE DRAWING LAYERS PAINT WHEN SOMETHING MOVED (4 Dec 2026, see ONLY WHEN
+  // SOMETHING MOVED): until when a finger or the mouse is busy on the page (paint
+  // every frame), until when something is animating, a counter bumped when the
+  // candles are rewritten or the box changes size, and how many paints there were.
+  const chartBusyUntilRef = useRef(0);
+  const chartAnimUntilRef = useRef(0);
+  const chartPaintBumpRef = useRef(0);
+  const overlayDrawsRef = useRef(0);
   // The holes a reload was last tried for (src/lib/candleGaps.ts): the same set is
   // never tried twice, so a candle the chart never draws cannot reload it for ever.
   const gapTriedRef = useRef('');
@@ -10638,11 +10638,11 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // signals, from NIFTY's candles, marked on the option's — and announced only
   // by the index chart (the alert below skips an option chart).
   const gdOn = showGiftDiv && underlying === 'NIFTY' && !!indexToken && (isOptionView ? optUnder === 'NIFTY' : paneRole !== 'option');
-  const ssFetch = (tf: number) => async () => {
-    const r = await fetch(`/api/ta?timeframe=${tf}&token=${indexToken}&symbol=${encodeURIComponent(indexLabel)}`);
-    if (!r.ok) throw new Error('swap-sweep candles');
-    return r.json();
-  };
+  // Every reader below goes through the phone's one copy of each list (lib/taStore,
+  // 4 Dec 2026): only today's candles travel, a copy another reader refreshed a
+  // moment ago is handed over without asking, and the server puts these behind
+  // the chart on screen ('bg').
+  const ssFetch = (tf: number) => () => loadTa(tf, indexToken, indexLabel, { pri: 'bg', maxAgeMs: 12000 });
   const { data: ss5Data } = useQuery({ queryKey: ['ss-conf-ta', 5, indexToken], queryFn: ssFetch(5), enabled: ssConfOn || gdOn, refetchInterval: 15000, staleTime: 10000, refetchOnWindowFocus: true });
   const { data: ss15Data } = useQuery({ queryKey: ['ss-conf-ta', 15, indexToken], queryFn: ssFetch(15), enabled: ssConfOn || gdOn, refetchInterval: 15000, staleTime: 10000, refetchOnWindowFocus: true });
   const ssConf = useMemo<SsConfluence[]>(() => {
@@ -10657,11 +10657,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // On an OPTION (premium) chart the 5m + 15m mode uses the option's OWN 5 and
   // 15-minute candles. Marks only — no alerts on option charts.
   const ssOptOn = showSwapSweep && ssMode === 'combined' && isOptionView && !!instrumentToken;
-  const ssOptFetch = (tf: number) => async () => {
-    const r = await fetch(`/api/ta?timeframe=${tf}&token=${instrumentToken}&symbol=${encodeURIComponent(selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel)}`);
-    if (!r.ok) throw new Error('swap-sweep option candles');
-    return r.json();
-  };
+  const ssOptFetch = (tf: number) => () => loadTa(tf, instrumentToken, selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel, { pri: 'bg', maxAgeMs: 12000 });
   const { data: ssOpt5 } = useQuery({ queryKey: ['ss-conf-ta', 5, instrumentToken], queryFn: ssOptFetch(5), enabled: ssOptOn, refetchInterval: 15000, staleTime: 10000, refetchOnWindowFocus: true });
   const { data: ssOpt15 } = useQuery({ queryKey: ['ss-conf-ta', 15, instrumentToken], queryFn: ssOptFetch(15), enabled: ssOptOn, refetchInterval: 15000, staleTime: 10000, refetchOnWindowFocus: true });
   ssOptConfRef.current = useMemo<SsConfluence[]>(() => {
@@ -10693,11 +10689,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   const xzScalpPhoneSpot = scalp && typeof window !== 'undefined' && window.innerWidth < 768;
   const xzOnIndex = !!xzSym && !isOptionView && !isReferenceChart && xzRoot === underlying && !xzScalpPhoneSpot;
   const xzOn = showExitZones && !!instrumentToken && (xzOnContract || xzOnIndex);
-  const xzFetch = (tf: number) => async () => {
-    const r = await fetch(`/api/ta?timeframe=${tf}&token=${instrumentToken}&symbol=${encodeURIComponent(selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel)}`);
-    if (!r.ok) throw new Error('exit-zone candles');
-    return r.json();
-  };
+  const xzFetch = (tf: number) => () => loadTa(tf, instrumentToken, selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel, { pri: 'bg', maxAgeMs: 12000 });
   const { data: xz5 } = useQuery({ queryKey: ['ss-conf-ta', 5, instrumentToken], queryFn: xzFetch(5), enabled: xzOn, refetchInterval: 15000, staleTime: 10000, refetchOnWindowFocus: true });
   const { data: xz15 } = useQuery({ queryKey: ['ss-conf-ta', 15, instrumentToken], queryFn: xzFetch(15), enabled: xzOn, refetchInterval: 15000, staleTime: 10000, refetchOnWindowFocus: true });
   xzRef.current = useMemo(() => {
@@ -10737,12 +10729,9 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   const blTfNow = parseInt(String(timeframe), 10) || 0;
   const blWants = (tf: number) => showBreakers && !!instrumentToken && blWantsOther(blOnly, tf, blTfNow, blSettings);
   const blOtherOn = blWants(1) || BL_OTHER_TFS.some((tf) => blWants(tf));
-  const blOtherFetch = (tf: number) => async () => {
-    const r = await fetch(`/api/ta?timeframe=${tf}&token=${instrumentToken}&symbol=${encodeURIComponent(selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel)}`);
-    if (!r.ok) throw new Error('breaker candles');
-    return r.json();
-  };
   const blOtherEvery: Record<number, number> = { 5: 15000, 15: 15000, 30: 30000, 60: 60000, 240: 120000, 1440: 300000 };
+  const blOtherFetch = (tf: number) => () => loadTa(tf, instrumentToken, selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel,
+    { pri: 'bg', maxAgeMs: Math.round((blOtherEvery[tf] || 15000) * 0.8) });
   // BL_OTHER_TFS is a fixed list, so this is the same six hooks in the same order on every render.
   const blOtherData = BL_OTHER_TFS.map((tf) => useQuery({ queryKey: ['ss-conf-ta', tf, instrumentToken], queryFn: blOtherFetch(tf), enabled: blWants(tf),
     refetchInterval: blOtherEvery[tf], staleTime: Math.round(blOtherEvery[tf] * 0.66), refetchOnWindowFocus: true }).data);
@@ -10802,11 +10791,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     enabled: gdOn, staleTime: Infinity, gcTime: Infinity, retry: 2,
   });
   const gdGiftToken = gdTokenData?.token ? String(gdTokenData.token) : null;
-  const gdFetch = (tf: number) => async () => {
-    const r = await fetch(`/api/ta?timeframe=${tf}&token=${gdGiftToken}&symbol=${encodeURIComponent('GIFT NIFTY')}`);
-    if (!r.ok) throw new Error('gift candles');
-    return r.json();
-  };
+  const gdFetch = (tf: number) => () => loadTa(tf, String(gdGiftToken), 'GIFT NIFTY', { pri: 'bg', maxAgeMs: 45000 });
   const { data: gd5Data } = useQuery({ queryKey: ['gd-gift-ta', 5, gdGiftToken], queryFn: gdFetch(5), enabled: gdOn && !!gdGiftToken, refetchInterval: 60000, staleTime: 20000, refetchOnWindowFocus: true });
   const { data: gd15Data } = useQuery({ queryKey: ['gd-gift-ta', 15, gdGiftToken], queryFn: gdFetch(15), enabled: gdOn && !!gdGiftToken, refetchInterval: 60000, staleTime: 20000, refetchOnWindowFocus: true });
   const giftDiv = useMemo<{ 5: GiftDiv[]; 15: GiftDiv[] }>(() => {
@@ -10903,16 +10888,20 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   const { data: taInfo, isLoading: isLoadingTa, isError: isTaError, error: taError, refetch: refetchTa, isFetching: isTaFetching, isPlaceholderData: isTaPlaceholder, dataUpdatedAt: taUpdatedAt } = useQuery({
     queryKey: ["ta-data-live-chart", timeframe, instrumentToken],
     queryFn: async () => {
-      // Shared with the "decision" query just below, which asks for the same
-      // address at the same moment: one download (see fetchTaShared).
-      const res = await fetchTaShared(`/api/ta?timeframe=${timeframe}&token=${instrumentToken}&symbol=${encodeURIComponent(selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel)}`);
-      if (!res.ok) {
-        if (res.status === 429) {
-          throw Object.assign(new Error("Rate Limit Exceeded"), { status: 429 });
-        }
-        throw new Error("Network error");
-      }
-      const data = JSON.parse(res.text);
+      // THROUGH THE PHONE'S ONE COPY (4 Dec 2026, lib/taStore). First in line at
+      // the server ('main'). A chart already held asks only for today's candles;
+      // a chart never seen gets its newest 1,500 at once (on the server, from a
+      // short fetch when nothing is held there either) and the whole history a
+      // moment later, put in place here without a request of its own. A failed
+      // request throws as before (a 429 with its status, for the toast below).
+      const tf = timeframe, tok = instrumentToken;
+      const data = await loadTa(tf, tok, selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel, {
+        pri: 'main', first: true, maxAgeMs: 4000,
+        onWhole: (whole) => {
+          try { queryClient.setQueryData(["ta-data-live-chart", tf, tok], whole); } catch (e) {}
+          writeTaSnapshot(String(tf), String(tok), whole);
+        },
+      });
       writeTaSnapshot(String(timeframe), String(instrumentToken), data);   // next first load paints from this
       return data;
     },
@@ -10935,8 +10924,18 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     // Refetch full history whenever the chart (re)mounts — returning from another
     // tab/timeframe within gcTime used to serve stale candles with no refetch,
     // leaving a hole between old history and the live bar until a manual refresh.
-    refetchOnMount: 'always',
-    staleTime: 10 * 1000,
+    //
+    // (4 Dec 2026) Now only when what is held is over 30 seconds old. Every
+    // refetch rebuilt the chart, so a switch to a timeframe or chart seen a
+    // moment before drew it twice: at once from memory, and again when the same
+    // candles came back from the server a second later — the "refresh" after
+    // the "load" Martin sees. The candles a switch finds are kept current in the
+    // background now (the timeframes he uses and the charts he has open, every
+    // 30 seconds while the market is open: see below), the chart's own check
+    // runs two seconds after a switch and every candle boundary, and it mends
+    // in place what has moved since. So a switch draws once.
+    refetchOnMount: true,
+    staleTime: 30 * 1000,
     gcTime: 10 * 60000,
     // Keep previous candles on screen while new ones load — but ONLY when the
     // instrument is the same (timeframe switches). When switching between the
@@ -10957,10 +10956,14 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
 
   const { data: liveTa } = useQuery({
     queryKey: ["ta-data-decision", timeframe, instrumentToken],
+    // The same list as the chart's, from the phone's one copy: the chart's own
+    // 15-second check keeps it fresh, so this is usually handed over without a
+    // request. Only on an index chart, the one place it is read (the master
+    // signal below returns nothing on an option chart) — on an option chart it
+    // was a second download of the whole list every 15 seconds for nothing.
     queryFn: async () => {
-      const res = await fetchTaShared(`/api/ta?timeframe=${timeframe}&token=${instrumentToken}&symbol=${encodeURIComponent(selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel)}`);
-      if (!res.ok) return null;
-      return JSON.parse(res.text);
+      try { return await loadTa(timeframe, instrumentToken, selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel, { pri: 'bg', maxAgeMs: 14000 }); }
+      catch (e) { return null; }
     },
     // 15s only while the market can actually move — this poll used to run all
     // evening and weekend for data that cannot change, and was one of the callers
@@ -10972,7 +10975,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       return (isReferenceChartRef.current ? refDataWindow(now) : isDataWindow(now)) ? 15000 : false;
     },
     staleTime: 8000,
-    enabled: Boolean(timeframe && instrumentToken)
+    enabled: Boolean(timeframe && instrumentToken) && !isOptionView
   });
 
   // Tell the server which contract this chart is showing so its ticks are actually
@@ -11059,11 +11062,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       for (const o of others) {
         queryClient.prefetchQuery({
           queryKey: ["ta-data-live-chart", timeframe, o.token],
-          queryFn: async () => {
-            const res = await fetch(`/api/ta?timeframe=${timeframe}&token=${o.token}&symbol=${encodeURIComponent(o.label)}`);
-            if (!res.ok) throw new Error('prefetch failed');
-            return res.json();
-          },
+          queryFn: () => loadTa(timeframe, o.token, o.label, { pri: 'bg' }),
           staleTime: Infinity,
         }).catch(() => {});
       }
@@ -11095,7 +11094,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   }, [timeframe]);
   useEffect(() => {
     if (!timeframe || !instrumentToken) return;
-    const REFRESH_MS = 3 * 60000;
+    // Every 30 seconds (it was three minutes): a refresh is now today's candles
+    // only, a few kilobytes, and a copy this fresh is one a switch can draw from
+    // without asking the server again (see the chart's staleTime above).
+    const REFRESH_MS = 30000;
     const symbol = selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel;
     let stopped = false;
     const run = () => {
@@ -11109,14 +11111,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       for (const tf of others) {
         queryClient.prefetchQuery({
           queryKey: ["ta-data-live-chart", tf, instrumentToken],
-          queryFn: async () => {
-            const res = await fetchTaShared(`/api/ta?timeframe=${tf}&token=${instrumentToken}&symbol=${encodeURIComponent(symbol)}`);
-            if (!res.ok) throw new Error('prefetch failed');
-            return JSON.parse(res.text);
-          },
+          queryFn: () => loadTa(tf, instrumentToken, symbol, { pri: 'bg' }),
           // Left alone if what is in memory is fresher than this — a timeframe
           // he was on a moment ago already is.
-          staleTime: REFRESH_MS - 20000,
+          staleTime: REFRESH_MS - 5000,
           gcTime: 10 * 60000,
         }).catch(() => {});
       }
@@ -11236,6 +11234,41 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     try { sessionStorage.setItem('openOptionCharts', JSON.stringify(openCharts)); } catch (e) {}
     saveOptionList(openCharts);              // and the lasting copy: see THE OPTION LIST IS REMEMBERED in lib/optionListStore
   }, [openCharts, isSpotPane]);
+
+  // THE OTHER OPEN CHARTS ARE KEPT CURRENT (4 Dec 2026). Martin: "the switch
+  // between charts and tf takes a lot time to load or refresh". A switch to
+  // another open chart drew what was held for it — up to ten minutes old — and
+  // then fetched it whole and drew it again. While the market is open, every 30
+  // seconds, the charts in his list (and the index, from an option chart) are
+  // brought up to date at the timeframe on screen, quietly and last in line at
+  // the server. Each is today's candles only, a few kilobytes. A switch to one
+  // of them then draws once, from candles at most half a minute old, and the
+  // chart's own check two seconds later mends what has moved since.
+  useEffect(() => {
+    if (!timeframe || isSpotPane) return;
+    let stopped = false;
+    const run = () => {
+      if (stopped || document.visibilityState !== 'visible') return;
+      const nowS = Math.floor(Date.now() / 1000) + serverTimeOffsetRef.current;
+      if (!isDataWindow(nowS)) return;
+      const want: { token: string; symbol: string }[] = [];
+      if (selectedInstrument && indexToken && !isOptionPane) want.push({ token: String(indexToken), symbol: indexLabel });
+      for (const c of openCharts) {
+        const tok = c && c.instrument_token != null ? String(c.instrument_token) : '';
+        if (tok && tok !== String(instrumentToken) && c.tradingsymbol && !want.some((w) => w.token === tok)) want.push({ token: tok, symbol: String(c.tradingsymbol) });
+      }
+      for (const w of want.slice(0, 5)) {
+        queryClient.prefetchQuery({
+          queryKey: ["ta-data-live-chart", timeframe, w.token],
+          queryFn: () => loadTa(timeframe, w.token, w.symbol, { pri: 'bg' }),
+          staleTime: 25000, gcTime: 10 * 60000,
+        }).catch(() => {});
+      }
+    };
+    const first = setTimeout(run, 5000);      // the chart on screen first
+    const iv = setInterval(run, 30000);
+    return () => { stopped = true; clearTimeout(first); clearInterval(iv); };
+  }, [timeframe, instrumentToken, openCharts, isSpotPane, isOptionPane, indexToken, indexLabel, !!selectedInstrument]);
 
   // THE OPTION TAB'S LIST IS THE INDEX'S OWN (18 Nov 2026). Martin: "show the
   // Sensex options added to the list when Sensex is selected as spot". The list
@@ -12002,22 +12035,14 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   const htfToken = '256265'; // NIFTY 50 index — overall market tide regardless of selected symbol
   const { data: htfHourly } = useQuery({
     queryKey: ["ta-htf-hourly", htfToken],
-    queryFn: async () => {
-      const res = await fetch(`/api/ta?timeframe=60&token=${htfToken}&symbol=${encodeURIComponent("NIFTY 50")}`);
-      if (!res.ok) throw new Error("htf hourly fetch failed");
-      return res.json();
-    },
+    queryFn: () => loadTa(60, htfToken, "NIFTY 50", { pri: 'bg', maxAgeMs: 60000 }),
     refetchInterval: () => document.visibilityState === 'visible' ? 5 * 60 * 1000 : false,
     staleTime: 4 * 60 * 1000,
     gcTime: 15 * 60000,
   });
   const { data: htfDaily } = useQuery({
     queryKey: ["ta-htf-daily", htfToken],
-    queryFn: async () => {
-      const res = await fetch(`/api/ta?timeframe=1440&token=${htfToken}&symbol=${encodeURIComponent("NIFTY 50")}`);
-      if (!res.ok) throw new Error("htf daily fetch failed");
-      return res.json();
-    },
+    queryFn: () => loadTa(1440, htfToken, "NIFTY 50", { pri: 'bg', maxAgeMs: 5 * 60000 }),
     refetchInterval: () => document.visibilityState === 'visible' ? 15 * 60 * 1000 : false,
     staleTime: 10 * 60 * 1000,
     gcTime: 30 * 60000,
@@ -12301,26 +12326,33 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               low: Math.min(seededLastCandle.low, msg.candle.close),
               close: msg.candle.close,
               rsi14: seededLastCandle.rsi14,
+              volume: seededLastCandle.volume,          // the server's, from the last check (ticks carry none)
             };
           } else {
-            const prevClose = seededLastCandle ? seededLastCandle.close : msg.candle.close;
+            // A NEW CANDLE OPENS AT ITS FIRST PRICE (4 Dec 2026). It opened at the
+            // previous candle's close, and counted that close in its high or low:
+            // a wick the broker's candle does not have, on every candle the chart
+            // drew itself — part of "the candlestick sometimes show odd when the
+            // chart is open for a long time". The broker's candle opens at the
+            // first price of its minute; so does this one now, and the chart's
+            // check takes the broker's own open as soon as the server has the
+            // candle (the check below, and lib/candleSync once it has closed).
+            const firstPx = msg.candle.close;
             updatedCandle = {
               time: updateTime,
-              open: prevClose,
-              high: Math.max(prevClose, msg.candle.close),
-              low: Math.min(prevClose, msg.candle.close),
-              close: msg.candle.close,
+              open: firstPx,
+              high: firstPx,
+              low: firstPx,
+              close: firstPx,
               rsi14: seededLastCandle ? seededLastCandle.rsi14 : undefined
             };
             lastCandleTimeRef.current = updateTime;
           }
           {
+            // The candle just finished goes into the archive in time order, once
+            // (lib/candleSync): a copy the server check has already put right is kept.
             const prevC = lastCandleDataRef.current;
-            if (prevC && prevC.time < updatedCandle.time) {
-              const arc = liveClosedCandlesRef.current;
-              if (!arc.length || arc[arc.length - 1].time < prevC.time) arc.push(prevC);
-              if (arc.length > 600) arc.splice(0, arc.length - 600);
-            }
+            if (prevC && prevC.time < updatedCandle.time) putClosed(liveClosedCandlesRef.current, prevC, 600, false);
           }
           lastCandleDataRef.current = updatedCandle;
           lastTickAtRef.current = Date.now();
@@ -12366,13 +12398,34 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
 
   // Bug 1 Fix: Background poll for historical REST data but inject it as updates 
   // instead of rebuilding the chart via chartData (use refetchInterval: false above).
+  //
+  // WHEN IT RUNS (4 Dec 2026): two and a half seconds after the chart appears (a
+  // switch draws what was held, up to half a minute old, and this brings it up to
+  // the second without drawing it again), then every 15 seconds — and three
+  // seconds after each candle closes, so a finished candle is the broker's within
+  // seconds, not up to fifteen later. It reads the phone's one copy of the list
+  // (lib/taStore): today's candles only travel.
   useEffect(() => {
     if (!currentSymbol || !instrumentToken || !timeframe) return;
     
     let isCancelled = false;
     const tfMin = parseInt(timeframe) || 5;
+    let timer: any = 0;
+    const schedule = (wait: number) => {
+      if (isCancelled) return;
+      timer = setTimeout(async () => {
+        try { await pollOnce(); } catch (e) { /* the next one tries again */ }
+        let next = 15000;
+        if (tfMin < 1440) {
+          const nowS = Math.floor(Date.now() / 1000) + serverTimeOffsetRef.current;
+          const toClose = (getNextMarketAlignedClose(nowS, tfMin, !isReferenceChartRef.current) + 3 - nowS) * 1000;
+          if (toClose > 400 && toClose < next) next = toClose;
+        }
+        schedule(next);
+      }, wait);
+    };
 
-    const interval = setInterval(async () => {
+    const pollOnce = async () => {
       // Skip background polling if market is closed
       const now = Math.floor(Date.now() / 1000) + serverTimeOffsetRef.current;
       if (!(isReferenceChartRef.current ? refDataWindow(now) : isDataWindow(now))) {
@@ -12380,9 +12433,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       }
 
       try {
-        const res = await fetch(`/api/ta?timeframe=${timeframe}&token=${instrumentToken}&symbol=${encodeURIComponent(currentSymbol)}`);
-        if (!res.ok) return;
-        const data = await res.json();
+        const data = await loadTa(timeframe, instrumentToken, currentSymbol, { pri: 'normal', maxAgeMs: 2500 });
         
         if (!isCancelled && data && data.candles && data.candles.length > 0 && mainSeriesRef.current) {
            const latestCandle = data.candles[data.candles.length - 1];
@@ -12411,11 +12462,9 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                color: c.close >= c.open ? hexToRgba(up, 0.4) : hexToRgba(dn, 0.4),
              })));
              if (keep && ts) ts.setVisibleLogicalRange(keep);
+             chartPaintBumpRef.current++;
              // record the corrections so the next audit sees them fixed
-             for (const b of bars) {
-               const i = liveClosedCandlesRef.current.findIndex((c: any) => toUnixSeconds(c.time) === b.time);
-               if (i >= 0) liveClosedCandlesRef.current[i] = b; else liveClosedCandlesRef.current.push(b);
-             }
+             for (const b of bars) putClosed(liveClosedCandlesRef.current, b, 600, true);
            };
 
            if (lastCandleTimeRef.current !== null && updateTime < lastCandleTimeRef.current) {
@@ -12471,6 +12520,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
              if (sinceLastReseed > 30000) {
                lastDesyncReseedRef.current = Date.now();
                console.warn('[chart] clock desync — chart bar ahead of server; reseeding history');
+               chartHealthRef.current.reloads++;
                try { refetchTa(); } catch (e) {}
              }
              return;
@@ -12498,6 +12548,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
              if (g.reload) {
                gapTriedRef.current = g.key; lastDesyncReseedRef.current = Date.now();
                console.warn(`[chart] ${gone.length} closed candle(s) missing from the chart — loading the history again`);
+               chartHealthRef.current.reloads++;
                try { refetchTa(); } catch (e) {}
                return;
              }
@@ -12508,6 +12559,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
            // update() would leave a hole of missing candles. Reseed the full history
            // through the normal chartData path instead.
            if (lastCandleTimeRef.current !== null && updateTime - lastCandleTimeRef.current >= 2 * tfMin * 60) {
+             chartHealthRef.current.reloads++;
              try { refetchTa(); } catch(e) {}
              return;
            }
@@ -12526,7 +12578,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
              const tol = Math.max(latestCandle.close * 0.001, 10); // ~0.1% or 10 pts
              updatedCandle = {
                time: updateTime,
-               open: live.open,
+               // The broker's open (4 Dec 2026): final from the candle's first
+               // price, and the live one may have missed that price.
+               open: latestCandle.open,
+               volume: latestCandle.volume,
                high: Math.min(Math.max(live.high, latestCandle.high), latestCandle.high + tol),
                low: Math.max(Math.min(live.low, latestCandle.low), latestCandle.low - tol),
                close: live.close,
@@ -12541,15 +12596,12 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                low: latestCandle.low,
                close: latestCandle.close,
                rsi14: latestCandle.rsi14,
+               volume: latestCandle.volume,
              };
            }
            {
              const prevC = lastCandleDataRef.current;
-             if (prevC && prevC.time < updatedCandle.time) {
-               const arc = liveClosedCandlesRef.current;
-               if (!arc.length || arc[arc.length - 1].time < prevC.time) arc.push(prevC);
-               if (arc.length > 600) arc.splice(0, arc.length - 600);
-             }
+             if (prevC && prevC.time < updatedCandle.time) putClosed(liveClosedCandlesRef.current, prevC, 600, false);
            }
            lastCandleTimeRef.current = updateTime;
            lastCandleDataRef.current = updatedCandle;
@@ -12575,66 +12627,37 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
            // lightweight-charts' update() refuses to touch a bar that is already behind
            // the last one. So a bar that closed WRONG — ticks missing through a proxy
            // blip, volume left at zero, a high or low never corrected — stays wrong for
-           // the rest of the session no matter how many times the poll runs. That is
-           // exactly the "the last two candles never update" symptom.
+           // the rest of the session no matter how many times the poll runs.
            //
-           // Fix: compare the server's recent CLOSED bars against the ones we hold and,
-           // when they disagree, reseed the whole series (the only way to rewrite a bar
-           // in place). Rate-limited to once a minute, and self-limiting: after one
-           // reseed our bars ARE the server's, so it stops firing on its own.
-           if (!isCancelled && Array.isArray(data.candles) && data.candles.length >= 4) {
-             const ours = new Map<number, any>();
-             for (const c of (chartDataRef.current?.candles || [])) ours.set(toUnixSeconds(c.time), c);
-             for (const c of liveClosedCandlesRef.current) ours.set(toUnixSeconds(c.time), c);
-             const serverClosed = data.candles.slice(-4, -1); // newest bar is handled above
-             let drift = '';
-             for (const sc of serverClosed) {
-               const t = getMarketAlignedCandleStart(toUnixSeconds(sc.time), tfMin, !isReferenceChartRef.current);
-               const oc = ours.get(t);
-               if (!oc) { drift = `bar ${t} missing from the chart`; break; }
-               // Tight but not zero. This was max(0.05% of price, 2) — about 11.5
-               // points at NIFTY 23,000 — so a closed candle whose wick was wrong by
-               // less than that was never corrected: a doji that should have been a
-               // hammer stayed a doji. The worry was cost, and the repair is now an
-               // in-place redraw rather than a rebuild, so it can afford to be exact.
-               // ~1 point on NIFTY, 0.1 on a premium.
-               const tol = Math.max((sc.close || 0) * 0.00005, 0.1);
-               if (
-                 Math.abs((oc.close ?? 0) - sc.close) > tol ||
-                 (oc.high ?? 0) < sc.high - tol ||
-                 (oc.low ?? Infinity) > sc.low + tol
-               ) { drift = `bar ${t} differs from the server`; break; }
-             }
-             if (drift && Date.now() - lastTailReseedRef.current > 60000) {
-               lastTailReseedRef.current = Date.now();
-               // REPAIR IN PLACE — do not rebuild. This used to call refetchTa(),
-               // which replaced chartData and TORE DOWN AND REBUILT the entire
-               // chart. With a 2-point tolerance, tick-built candles drift that far
-               // routinely, so during the session the whole chart rebuilt about
-               // once a minute: that is the freeze (no chart to zoom mid-rebuild),
-               // the view re-fitting "after a few minutes", and the slowness
-               // (5,000 candles re-processed and a 1.5s endpoint re-hit each time).
-               //
-               // The audit only ever inspects the last three closed candles, so the
-               // repair merges exactly those into the chart's full history and
-               // redraws the SAME series. History is never at risk, the view is
-               // kept, and the corrected bars go into liveClosedCandlesRef so the
-               // next audit sees them fixed and stays quiet.
-               //
-               // Any failure falls back to the old full reseed, so correctness can
-               // only improve, never regress.
-               try {
-                 const fixed: any[] = [];
-                 for (const sc of serverClosed) {
-                   const t = getMarketAlignedCandleStart(toUnixSeconds(sc.time), tfMin, !isReferenceChartRef.current);
-                   fixed.push({ ...sc, time: t });
-                 }
-                 writeBarsInPlace(fixed);
-                 console.warn(`[chart] closed-bar audit: ${drift} — repaired ${fixed.length} bar(s) in place`);
-               } catch (e) {
-                 console.warn(`[chart] closed-bar audit: in-place repair failed, full reseed`, e);
-                 try { refetchTa(); } catch (e2) {}
+           // EVERY CLOSED CANDLE, NOT THREE (4 Dec 2026, lib/candleSync). This looked
+           // at the newest three closed candles, once a minute, and only for a close
+           // that differed or a wick that was missing: a wrong open and a wick that
+           // should not be there were never put right, and nothing further back than
+           // three. Now the server's last 400 closed candles are compared with what
+           // is drawn — open, high, low, close and volume — on every check, and each
+           // one that differs is rewritten with the server's, in place (the view is
+           // kept: writeBarsInPlace). It writes only when something differs, so a
+           // chart that agrees costs nothing. A candle the chart has not got at all is
+           // a hole, mended by the hole check above.
+           if (!isCancelled && Array.isArray(data.candles) && data.candles.length >= 2) {
+             try {
+               const aligned = !isReferenceChartRef.current;
+               const srv = data.candles.slice(-401, -1).map((c: any) => ({ ...c, time: getMarketAlignedCandleStart(toUnixSeconds(c.time), tfMin, aligned) }));
+               const fromT = srv.length ? srv[0].time : Infinity;
+               const base = chartDataRef.current?.candles || [];
+               const ours = new Map<number, any>();
+               for (let k = base.length - 1; k >= 0 && base[k].time >= fromT; k--) ours.set(base[k].time, base[k]);
+               for (const c of liveClosedCandlesRef.current) if (c.time >= fromT) ours.set(c.time, c);
+               const sync = closedBarFixes(srv, ours, base.length ? base[0].time : Infinity);
+               if (sync.fixes.length) {
+                 writeBarsInPlace(sync.fixes);
+                 chartHealthRef.current.fixed += sync.fixes.length;
+                 chartHealthRef.current.detail = sync.detail;
+                 console.warn(`[chart] ${sync.fixes.length} finished candle(s) differed from the server's and were rewritten: ${sync.detail}`);
                }
+             } catch (e) {
+               console.warn(`[chart] closed-candle check failed, full reseed`, e);
+               if (Date.now() - lastTailReseedRef.current > 60000) { lastTailReseedRef.current = Date.now(); try { refetchTa(); } catch (e2) {} }
              }
            }
 
@@ -12654,11 +12677,12 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       } catch(e) {
         // ignore fetch error on background interval
       }
-    }, 15000); // 15s keeps real Kite OHLC fresh
+    };
+    schedule(2500);
 
     return () => {
       isCancelled = true;
-      clearInterval(interval);
+      clearTimeout(timer);
     };
   }, [currentSymbol, instrumentToken, timeframe]);
 
@@ -12679,6 +12703,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       if (!awayLongEnough(since, Date.now(), Date.now() - lastDesyncReseedRef.current)) return;
       lastDesyncReseedRef.current = Date.now();
       console.warn(`[chart] back after ${Math.round((Date.now() - since) / 1000)} s away — loading the candles again`);
+      chartHealthRef.current.reloads++;
       try { refetchTaRef.current(); } catch (e) {}
     };
     const onVis = () => {
@@ -14642,14 +14667,123 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); window.clearTimeout(t); };
   }, [switchCover, isTaFetching, isTaPlaceholder, taInfo, isTaError, timeframe, instrumentToken]);
 
+  // What the drawing layers show depends on: where the view is and how far it is
+  // zoomed, where the price scale is, the newest candle, and anything that
+  // rewrote candles or resized the box (the bump). Cheap to read; a frame whose
+  // answer is the same as the last painted one has nothing new to paint.
+  const chartViewSig = (): string => {
+    try {
+      const ch = mainChartRef.current, se = mainSeriesRef.current;
+      if (!ch || !se) return '';
+      const r = ch.timeScale().getVisibleLogicalRange();
+      const lc = lastCandleDataRef.current;
+      return `${r ? `${Math.round(r.from * 100)}:${Math.round(r.to * 100)}` : '-'}|${se.coordinateToPrice(0)}|${se.coordinateToPrice(100)}|${lc ? `${lc.time}:${lc.open}:${lc.high}:${lc.low}:${lc.close}` : '-'}|${chartPaintBumpRef.current}`;
+    } catch (e) { return String(Math.random()); }        // unreadable: paint, to be safe
+  };
+  // A finger or the mouse busy anywhere on the page: the layers paint every frame
+  // for the next 600 ms (a drag, a pinch, the crosshair). The box changing size or
+  // the phone turning counts as a change too.
+  useEffect(() => {
+    const busy = () => { chartBusyUntilRef.current = performance.now() + 600; };
+    const o: AddEventListenerOptions = { passive: true, capture: true };
+    const evs = ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchstart', 'touchmove', 'touchend', 'keydown'];
+    for (const e of evs) window.addEventListener(e, busy, o);
+    window.addEventListener('resize', busy);
+    let ro: ResizeObserver | null = null;
+    try { if (chartContainerRef.current) { ro = new ResizeObserver(() => { chartPaintBumpRef.current++; busy(); }); ro.observe(chartContainerRef.current); } } catch (e) {}
+    return () => { for (const e of evs) window.removeEventListener(e, busy, o); window.removeEventListener('resize', busy); try { ro?.disconnect(); } catch (e) {} };
+  }, []);
+
+  // HOW THIS CHART IS DOING, TOLD TO THE SERVER (4 Dec 2026, /api/diag/chart in
+  // server/latency_diag.ts). Martin: "the switch between charts and tf takes a
+  // lot time to load or refresh" — after a fix that measured well on the test
+  // copy. The test copy is not his phone, his line or his day, so his phone now
+  // reports it: each switch of chart or timeframe (how long until its candles
+  // were drawn, and whether they came from memory, as a first picture or from
+  // the server), and once a minute while the market is open, the line's silence,
+  // its replacements, the candles the check rewrote, reloads of the history,
+  // what was downloaded and how often the drawing layer painted. It changes
+  // nothing on the chart.
+  const diagDevice = useMemo(() => {
+    try { let d = localStorage.getItem('diagDevice'); if (!d) { d = Math.random().toString(36).slice(2, 8); localStorage.setItem('diagDevice', d); } return d; }
+    catch (e) { return ''; }
+  }, []);
+  const postChartDiag = (body: any) => {
+    try {
+      let version = '';
+      try { version = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : ''; } catch (e) {}
+      fetch('/api/diag/chart', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...body, device: diagDevice, version, visible: document.visibilityState === 'visible' }) }).catch(() => {});
+    } catch (e) {}
+  };
+  const chartDiagLabel = selectedInstrument ? String(selectedInstrument.tradingsymbol || '') : indexLabel;
+  const chartDiagLabelRef = useRef(chartDiagLabel);
+  chartDiagLabelRef.current = chartDiagLabel;
+  const chartDiagTfRef = useRef(timeframe);
+  chartDiagTfRef.current = timeframe;
+  const switchDiagKeyRef = useRef(`${timeframe}|${instrumentToken}`);
+  const switchDiagRef = useRef<{ key: string; t0: number; what: string; had: boolean; bytes: number } | null>(null);
+  useLayoutEffect(() => {
+    const key = `${timeframe}|${instrumentToken}`, prev = switchDiagKeyRef.current;
+    if (prev === key) return;
+    switchDiagKeyRef.current = key;
+    let had = false;
+    try { had = !!queryClient.getQueryData(["ta-data-live-chart", timeframe, instrumentToken]); } catch (e) {}
+    switchDiagRef.current = { key, t0: performance.now(), what: prev.split('|')[0] !== String(timeframe) ? 'tf' : 'chart', had, bytes: taStoreStats().bytes };
+  }, [timeframe, instrumentToken]);
+  useEffect(() => {
+    const p = switchDiagRef.current;
+    if (!p || !taInfo || isTaPlaceholder || !chartData) return;
+    if (p.key !== `${timeframe}|${instrumentToken}` || chartData.timeframe !== (parseInt(timeframe, 10) || 5)) return;
+    switchDiagRef.current = null;
+    postChartDiag({ kind: 'switch', what: p.what, chart: chartDiagLabel, tf: parseInt(timeframe, 10) || 0, ms: Math.round(performance.now() - p.t0),
+      from: p.had ? 'memory' : taInfo.partial ? 'first' : 'server', kb: Math.round((taStoreStats().bytes - p.bytes) / 1024) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chartData, taInfo, isTaPlaceholder, timeframe, instrumentToken]);
+  useEffect(() => {
+    let lastBytes = taStoreStats().bytes, lastRe = wsHealth().reconnects, lastDraws = overlayDrawsRef.current;
+    const iv = setInterval(() => {
+      const st = taStoreStats(), w = wsHealth(), h = chartHealthRef.current;
+      const report = document.visibilityState === 'visible'
+        && (isReferenceChartRef.current ? refDataWindow(Math.floor(Date.now() / 1000) + serverTimeOffsetRef.current) : isDataWindow(Math.floor(Date.now() / 1000) + serverTimeOffsetRef.current));
+      if (report) postChartDiag({ kind: 'health', chart: chartDiagLabelRef.current, tf: parseInt(String(chartDiagTfRef.current), 10) || 0,
+        wsQuietS: w.quietS, wsReconnects: w.reconnects - lastRe, fixed: h.fixed, fixedTotal: h.fixedTotal + h.fixed, reloads: h.reloads,
+        kbMin: Math.round((st.bytes - lastBytes) / 1024), drawsMin: overlayDrawsRef.current - lastDraws, detail: h.detail });
+      h.fixedTotal += h.fixed; h.fixed = 0; h.reloads = 0; h.detail = '';
+      lastBytes = st.bytes; lastRe = w.reconnects; lastDraws = overlayDrawsRef.current;
+    }, 60000);
+    return () => clearInterval(iv);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // The cut at midnight for "today's candles" (lib/taStore) by the server's clock.
+  useEffect(() => { setTaClock(() => Date.now() + serverTimeOffsetRef.current * 1000); }, []);
+  // For checking the candles drawn against the server's, on a test copy or a
+  // phone in question: with chartDebug=1 in this device's storage, the page
+  // answers window.__chartBars() with what the chart has drawn. Read only; off
+  // unless asked for.
+  useEffect(() => {
+    let on = false; try { on = localStorage.getItem('chartDebug') === '1'; } catch (e) {}
+    if (!on) return;
+    const w = window as any;
+    const prev = w.__chartBars;
+    w.__chartBars = () => { try { return { tf: parseInt(String(chartDiagTfRef.current), 10) || 0, chart: chartDiagLabelRef.current, bars: mainSeriesRef.current?.data?.() || [] }; } catch (e) { return null; } };
+    return () => { if (w.__chartBars && prev !== undefined) w.__chartBars = prev; };
+  }, []);
+
   // Dedicated R:R renderer. Mounted ONCE with no dependencies and reading only
   // refs, so it never rebuilds and never waits on the heavy overlay loop. Its
   // frame does one clear and one box, which is what makes the drag track the
   // finger instead of jumping between long frames.
   useEffect(() => {
     let raf = 0;
+    let lastSig = '', lastAt = 0;
     const drawRR = () => {
       raf = requestAnimationFrame(drawRR);
+      // Painted only when something moved, as the layer above (ONLY WHEN SOMETHING MOVED).
+      const now = performance.now();
+      const sig = chartViewSig();
+      if (sig === lastSig && now >= chartBusyUntilRef.current && now - lastAt < 333) return;
+      lastSig = sig; lastAt = now;
       const canvas = rrCanvasRef.current;
       const series = mainSeriesRef.current;
       if (!canvas || !canvas.parentElement || !series) return;
@@ -14946,7 +15080,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               
               // Call (Red) goes slightly above
               ctx.save();
-              if (callGlow) { ctx.shadowColor = oiCallColor; ctx.shadowBlur = glowBlur; }
+              if (callGlow) { ctx.shadowColor = oiCallColor; ctx.shadowBlur = glowBlur; chartAnimUntilRef.current = performance.now() + 150; }
               ctx.fillStyle = hexToRgba(oiCallColor, callGlow ? 0.95 : 0.75);
               ctx.beginPath();
               ctx.roundRect(rightEdge - callWidth, y - barHeight/2, callWidth, barHeight/2, [4, 0, 0, 4]);
@@ -14955,7 +15089,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               
               // Put (Green) goes slightly below
               ctx.save();
-              if (putGlow) { ctx.shadowColor = oiPutColor; ctx.shadowBlur = glowBlur; }
+              if (putGlow) { ctx.shadowColor = oiPutColor; ctx.shadowBlur = glowBlur; chartAnimUntilRef.current = performance.now() + 150; }
               ctx.fillStyle = hexToRgba(oiPutColor, putGlow ? 0.95 : 0.75);
               ctx.beginPath();
               ctx.roundRect(rightEdge - putWidth, y, putWidth, barHeight/2, [4, 0, 0, 4]);
@@ -16321,11 +16455,35 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       } catch (e) {
         // Suppress "Object is disposed" errors from lightweight-charts within this drawing frame
       }
-      
-      animationFrameId = requestAnimationFrame(draw);
     };
     
+    // ONLY WHEN SOMETHING MOVED (4 Dec 2026). This layer was painted afresh on
+    // every frame the screen showed — sixty times a second, all day, whether or
+    // not anything had changed. Measured on the built app at phone speed, a 1-Min
+    // chart sitting still kept the processor busy 11 seconds in every 30: the
+    // layout read at the top of the paint, the paint itself, and the drawing layer
+    // below doing the same. That is battery and heat on the phone, and it is time
+    // taken from everything else — a switch of chart or timeframe among them.
+    // Now it paints when what it shows can have changed: the view moved or was
+    // zoomed, the price scale moved, the newest candle changed (every tick), the
+    // candles were rewritten, the box changed size — or a finger or the mouse is
+    // busy on the page (then every frame, as before). Something animating (the
+    // pulse on an OI bar that has just grown) is painted 15 times a second, and
+    // with nothing at all moving three times a second, which keeps the clock on
+    // the price label running.
+    let lastSig = '', lastAt = 0;
+    const loop = () => {
+      animationFrameId = requestAnimationFrame(loop);
+      const now = performance.now();
+      const sig = chartViewSig();
+      const every = now < chartBusyUntilRef.current ? 0 : now < chartAnimUntilRef.current ? 66 : 333;
+      if (sig === lastSig && now - lastAt < every) return;
+      lastSig = sig; lastAt = now; overlayDrawsRef.current++;
+      draw();
+    };
     draw();
+    overlayDrawsRef.current++;
+    animationFrameId = requestAnimationFrame(loop);
     
     return () => cancelAnimationFrame(animationFrameId);
   }, [showOiBars, oiData, showBB, bbData, timeframe, chartData, bbColor, oiMaxBarWidth, oiCallColor, oiPutColor, oiBarGap, oiBarThickness, localAnalytics, showPdhPdl, pdhPdlData, pdhColor, pdlColor, pdhPdlStyle, pdhPdlWidth, showSnR, supportColor, resistanceColor, snrStyle, snrWidth, showFiftyPercentLevels, hLevels, fiftyPercentColor, showHLevels, hLevelsStyle, hLevelsWidth, taInfo, showOpeningRange, orHighColor, orLowColor, showDsZones, dsZoneOpacity, showFvg, fvgBullColor, fvgBearColor, fvgOpacity, showOrderBlocks, showStructure, showBos, structBullColor, structBearColor, showConfSignals, confData]);

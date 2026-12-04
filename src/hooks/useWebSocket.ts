@@ -79,95 +79,166 @@ export function addWsMessageListener(callback: (msg: any) => void) {
   };
 }
 
+// THE LIVE LINE, OWNED BY THE PAGE, NOT BY A SCREEN (4 Dec 2026).
+//
+// Martin: "The candlestick sometimes show odd when the chart is open for a long
+// time". The candles between the 15-second checks are drawn from the prices on
+// this line, so a line that has stopped carrying prices draws a flat, wrong
+// candle until the next check rewrites it. Two ways it could stop, both fixed:
+//
+// IT WAS OWNED BY WHICHEVER SCREEN OPENED IT. The line was opened by the first
+// component to use this hook (the header, in practice) and only that component
+// opened it again when it dropped — and not at all once that component had left
+// the screen. Now the page opens it, once, and always opens it again.
+//
+// A LINE CAN GO SILENT WITHOUT CLOSING. A phone that sleeps, or changes network
+// (Wi-Fi to mobile data in the showroom), can leave the line looking open with
+// nothing coming through it: the "closed" event comes minutes later, or never.
+// The server says something every 10 seconds (a heartbeat, beside the prices),
+// so 25 seconds of silence while the page is on screen means the line is dead:
+// it is closed and a new one opened at once. And when the page comes back on
+// screen it gets a second and a half to hear from the line; if it hears nothing
+// the line is replaced straight away, rather than after 25 seconds.
+//
+// The hook below is now only a window onto the line's state. It used to set the
+// time of the last heartbeat into the state of every component using it — the
+// app itself among them — so the whole app was drawn again every 30 seconds for
+// a clock nobody showed. Only a change of state is passed on now.
+
+const statusListeners = new Set<(s: WsStatus) => void>();
+let started = false, reconnectTimer: any = null, attempt = 0;
+let lastMsgAt = Date.now(), reconnects = 0, silentCloses = 0;
+const SILENT_MS = 25000;
+
+function setGlobalStatus(s: WsStatus) {
+  if (globalWsStatus === s) return;
+  globalWsStatus = s;
+  statusListeners.forEach((f) => { try { f(s); } catch { } });
+}
+
+function scheduleReconnect() {
+  if (reconnectTimer) return;
+  const backoff = Math.min(1000 * Math.pow(1.5, attempt), 30000);
+  attempt++;
+  reconnectTimer = setTimeout(() => { reconnectTimer = null; connect(); }, backoff);
+}
+
+function connect() {
+  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+  setGlobalStatus(attempt === 0 ? 'Connecting' : 'Reconnecting');
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  let ws: WebSocket;
+  try { ws = new WebSocket(`${protocol}//${window.location.host}/api/ws`); }
+  catch (e) { setGlobalStatus('Failed'); scheduleReconnect(); return; }
+  activeWs = ws;
+  lastMsgAt = Date.now();                       // the grace starts now
+
+  ws.onopen = () => {
+    if (activeWs !== ws) return;
+    attempt = 0;
+    lastMsgAt = Date.now();
+    setGlobalStatus('Connected');
+    // Re-subscribe to any active tracking symbol upon reconnection
+    if (pendingSubscription) {
+      ws.send(JSON.stringify({ type: 'subscribe', symbol: pendingSubscription }));
+      pendingSubscription = null;
+    } else {
+      const activeSubscriptions = performanceTracker.getWsSubscriptions();
+      if (activeSubscriptions.length > 0) {
+        ws.send(JSON.stringify({ type: 'subscribe', symbol: activeSubscriptions[0] }));
+      }
+    }
+  };
+
+  ws.onclose = () => {
+    if (activeWs !== ws) return;                // an old line, already replaced
+    setGlobalStatus('Failed');
+    scheduleReconnect();
+  };
+
+  ws.onerror = (err) => {
+    console.error("[WS Client] Error encountered:", err);
+  };
+
+  ws.onmessage = (event) => {
+    if (activeWs !== ws) return;
+    lastMsgAt = Date.now();
+    try {
+      const data = JSON.parse(event.data);
+      try { startLatencyProbe(); noteTickAge(data); } catch { }
+      setGlobalStatus('Connected');
+      // Distribute events to all active chart or option listeners
+      messageListeners.forEach((listener) => {
+        try {
+          listener(data);
+        } catch (err) {
+          console.error("[WS Listener Error]", err);
+        }
+      });
+    } catch (e) {
+      console.error("[WS JSON Error]", e);
+    }
+  };
+}
+
+/** Throw the line away and open a new one now. */
+function reconnectNow(why: string) {
+  const old = activeWs;
+  activeWs = null;
+  if (old) { try { old.onopen = null; old.onclose = null; old.onmessage = null; old.onerror = null; old.close(); } catch { } }
+  reconnects++;
+  console.warn(`[WS Client] new line: ${why}`);
+  attempt = 0;
+  connect();
+}
+
+function ensureStarted() {
+  if (started) return;
+  started = true;
+  connect();
+  setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    const ws = activeWs, quiet = Date.now() - lastMsgAt;
+    if (!ws) { if (!reconnectTimer) connect(); return; }
+    if (ws.readyState === WebSocket.OPEN && quiet > SILENT_MS) { silentCloses++; reconnectNow(`nothing heard for ${Math.round(quiet / 1000)} s`); }
+    else if (ws.readyState === WebSocket.CONNECTING && quiet > 15000) reconnectNow('still connecting after 15 s');
+  }, 5000);
+  const onBack = () => {
+    if (document.visibilityState !== 'visible') return;
+    const backAt = Date.now();
+    setTimeout(() => {
+      if (document.visibilityState !== 'visible') return;
+      const ws = activeWs;
+      if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) { reconnectNow('back on screen, line closed'); return; }
+      if (ws.readyState === WebSocket.OPEN && lastMsgAt < backAt && Date.now() - lastMsgAt > 12000) reconnectNow('back on screen, line silent');
+    }, 1500);
+  };
+  document.addEventListener('visibilitychange', onBack);
+  window.addEventListener('pageshow', onBack);
+  window.addEventListener('online', () => {
+    const ws = activeWs;
+    if (!ws || ws.readyState !== WebSocket.OPEN) reconnectNow('network back');
+  });
+}
+
+/** For the chart's health report: how long the line has been quiet, and how often it was replaced. */
+export function wsHealth() {
+  return { quietS: Math.round((Date.now() - lastMsgAt) / 1000), reconnects, silentCloses, status: globalWsStatus };
+}
+
 export function useGlobalWebSocket() {
   const [status, setStatus] = useState<WsStatus>(globalWsStatus);
   const [lastUpdate, setLastUpdate] = useState<string>('');
 
   useEffect(() => {
-    let reconnectTimer: NodeJS.Timeout | null = null;
-    let attempt = 0;
-    const maxBackoff = 30000;
-    let isUnmounted = false;
-
-    const connect = () => {
-      if (isUnmounted) return;
-
-      const updateStatus = (s: WsStatus) => {
-        globalWsStatus = s;
-        setStatus(s);
-      };
-
-      if (attempt === 0) updateStatus('Connecting');
-      else updateStatus('Reconnecting');
-
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const ws = new WebSocket(`${protocol}//${window.location.host}/api/ws`);
-      activeWs = ws;
-
-      ws.onopen = () => {
-        attempt = 0;
-        updateStatus('Connected');
-        
-        // Re-subscribe to any active tracking symbol upon reconnection
-        if (pendingSubscription) {
-          ws.send(JSON.stringify({ type: 'subscribe', symbol: pendingSubscription }));
-          pendingSubscription = null;
-        } else {
-          const activeSubscriptions = performanceTracker.getWsSubscriptions();
-          if (activeSubscriptions.length > 0) {
-            ws.send(JSON.stringify({ type: 'subscribe', symbol: activeSubscriptions[0] }));
-          }
-        }
-      };
-
-      ws.onclose = () => {
-        updateStatus('Failed');
-        if (!isUnmounted) {
-          const backoff = Math.min(1000 * Math.pow(1.5, attempt), maxBackoff);
-          attempt++;
-          reconnectTimer = setTimeout(connect, backoff);
-        }
-      };
-
-      ws.onerror = (err) => {
-        console.error("[WS Client] Error encountered:", err);
-      };
-
-      ws.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          try { startLatencyProbe(); noteTickAge(data); } catch { }
-          
-          if (data.type === 'heartbeat' || data.type === 'connected' || data.type === 'subscribed') {
-            updateStatus('Connected');
-            setLastUpdate(new Date().toLocaleTimeString());
-          }
-
-          // Distribute events to all active chart or option listeners
-          messageListeners.forEach((listener) => {
-            try {
-              listener(data);
-            } catch (err) {
-              console.error("[WS Listener Error]", err);
-            }
-          });
-        } catch (e) {
-          console.error("[WS JSON Error]", e);
-        }
-      };
+    ensureStarted();
+    const onStatus = (s: WsStatus) => {
+      setStatus(s);
+      if (s === 'Connected') setLastUpdate(new Date().toLocaleTimeString());
     };
-
-    if (!activeWs || activeWs.readyState === WebSocket.CLOSED) {
-      connect();
-    } else {
-      // Sync local component state with pre-existing global status
-      setStatus(globalWsStatus);
-    }
-
-    return () => {
-      isUnmounted = true;
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-    };
+    statusListeners.add(onStatus);
+    setStatus(globalWsStatus);
+    return () => { statusListeners.delete(onStatus); };
   }, []);
 
   return { status, lastUpdate };

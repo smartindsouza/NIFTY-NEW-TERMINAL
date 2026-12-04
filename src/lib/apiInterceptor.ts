@@ -18,6 +18,9 @@ function readServerMs(h: string | null | undefined): number | undefined {
 // behind them). High frequency here cannot cause broker 429s, so they are
 // exempt from the broker-block warning (stats are still tracked).
 const LOCAL_ONLY_ENDPOINTS = new Set([
+  // The phone's chart timings and health, once a minute and on each switch
+  // (server/latency_diag.ts). Kept in the server's memory; never reaches Zerodha.
+  '/api/diag/chart',
   '/api/exit-rules',
   '/api/delta',
   '/api/market-context',
