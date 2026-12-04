@@ -34,7 +34,7 @@ import { RangeIcon, IndicatorsIcon, DrawingsIcon, SettingsIcon, StrategyIcon } f
 import { BiasButton } from "../components/BiasCheck";
 import MarketContext from "../components/MarketContext";
 import BounceConviction from "../components/BounceConviction";
-import { DownloadCloud, Globe, ListPlus } from 'lucide-react';
+import { DownloadCloud, Globe, ListPlus, Layers } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { setChartBusy, halfCopyStorageName, syncNote } from '../lib/indicatorSync';
 import { Instrument } from "../hooks/useSymbolSearch";
@@ -5074,7 +5074,11 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     window.addEventListener('terminal:breaker-tf', on as any);
     return () => window.removeEventListener('terminal:breaker-tf', on as any);
   }, []);
-  const blOnly: BlTfFilter = typeof window !== 'undefined' && window.innerWidth >= 768 ? blTfFilter : 'all';
+  // (4 Dec 2026) The phone has the same list now, in the index chart's Settings —
+  // Martin: "I need the breaker blocks drop down list selection that's there in
+  // the desktop version in the mobile version too" — so the choice applies there too.
+  const blOnly: BlTfFilter = blTfFilter;
+  const [blTfPhoneOpen, setBlTfPhoneOpen] = useState(false);
   const [blTfMenu, setBlTfMenu] = useState(false);
   const blTfMenuRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -10683,7 +10687,11 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   const xzSym = String(slActivePos?.symbol || '');
   const xzRoot = (/^(BANKNIFTY|NIFTY|SENSEX)\d/.exec(xzSym.toUpperCase()) || [])[1] || null;
   const xzOnContract = !!xzSym && isOptionView && selectedInstrument?.tradingsymbol === xzSym;
-  const xzOnIndex = !!xzSym && !isOptionView && !isReferenceChart && xzRoot === underlying;
+  // NOT ON SCALPERX'S INDEX CHART ON THE PHONE (4 Dec 2026). Martin: "remove the
+  // yellow target zones in the spot chart in scalperX of mobile app". The option
+  // chart below it keeps them, and so do the chart page and the desktop.
+  const xzScalpPhoneSpot = scalp && typeof window !== 'undefined' && window.innerWidth < 768;
+  const xzOnIndex = !!xzSym && !isOptionView && !isReferenceChart && xzRoot === underlying && !xzScalpPhoneSpot;
   const xzOn = showExitZones && !!instrumentToken && (xzOnContract || xzOnIndex);
   const xzFetch = (tf: number) => async () => {
     const r = await fetch(`/api/ta?timeframe=${tf}&token=${instrumentToken}&symbol=${encodeURIComponent(selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel)}`);
@@ -19353,6 +19361,40 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
              <Zap size={18} className={quickTradeEnabled ? 'text-primary' : 'text-muted-foreground'} />
           </div>
           )}
+            {/* BREAKER BLOCKS: WHICH TIMEFRAMES, ON THE PHONE (4 Dec 2026). Martin: "I
+                need the breaker blocks drop down list selection that's there in the
+                desktop version in the mobile version too. Place it in the settings of
+                the spot charts in both screens". A row in the index chart's Settings
+                — on the chart page and in ScalperX — naming what is ticked; tapped,
+                it opens the same tick boxes as the desktop's list, in place. The
+                same saved choice as the desktop's, on this phone. Only while Breaker
+                Blocks is on, as on the desktop. */}
+            {!isOptionView && !isReferenceChart && showBreakers ? (
+              <div data-settings="breaker-tf" className="md:hidden w-full flex flex-col">
+                <button type="button" aria-expanded={blTfPhoneOpen} onClick={() => setBlTfPhoneOpen((v) => !v)}
+                  className="flex items-center h-11 w-full justify-start gap-3 px-2.5 rounded-md text-muted-foreground">
+                  <Layers size={17} />
+                  <span className="text-left text-[13px] font-medium text-foreground">Breaker blocks</span>
+                  <span className={`ml-auto text-[12px] font-semibold truncate max-w-[55%] ${blTfFilter === 'all' ? 'text-muted-foreground' : 'text-primary'}`}>{blFilterLabel(blTfFilter)}</span>
+                  <ChevronDown size={15} className={`shrink-0 transition-transform ${blTfPhoneOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {blTfPhoneOpen ? (
+                  <div className="ml-9 mb-1 flex flex-col">
+                    {[{ k: 'all' as const, label: 'All timeframes' }, ...BL_FILTER_TFS.map((tf) => ({ k: tf, label: tfWords(tf) }))].map((o) => {
+                      const on = o.k === 'all' ? blTfFilter === 'all' : blTfFilter !== 'all' && blTfFilter.includes(o.k);
+                      return (
+                        <button key={String(o.k)} type="button" role="checkbox" aria-checked={on} data-breaker-tf-phone={String(o.k)}
+                          onClick={() => setBlTfFilter((cur) => (o.k === 'all' ? 'all' : blToggleTf(cur, o.k)))}
+                          className="flex items-center gap-3 h-10 w-full px-2 text-left">
+                          <span className={`flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-[4px] border ${on ? 'bg-primary border-primary text-primary-foreground' : 'border-foreground/40'}`}>{on ? <Check size={13} strokeWidth={3} /> : null}</span>
+                          <span className={`text-[13px] ${on ? 'text-foreground font-medium' : 'text-foreground/80'}`}>{o.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
             {/* SL & TP: a row in the phone's Settings, as before; on the desktop
                 (17 Nov 2026) a button on the tool bar, since the Indicators list's
                 TP & SL row it was reached by there is gone. Once, in the split. */}
