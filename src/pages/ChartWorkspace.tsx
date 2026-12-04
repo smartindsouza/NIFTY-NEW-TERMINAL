@@ -357,6 +357,29 @@ export function ChartWorkspace() {
     window.addEventListener('terminal:scalp', onScalp as any);
     return () => window.removeEventListener('terminal:scalp', onScalp as any);
   }, []);
+  // THE SWIPE BACK FROM THE EDGE GOES TO THE CHART SCREEN (4 Dec 2026). Martin:
+  // "Also the left swipe from the screen edges on scalperX screens must get me
+  // to the chart screen. It sometimes goes to home and sometimes to the journal
+  // currently. No idea how it works". The swipe in from the screen's left edge
+  // is the phone's own "back": it steps back one page in the app's history.
+  // ScalperX is drawn over the chart page without a page of its own in that
+  // history, so the step back went to whatever page came before the chart —
+  // the home screen or the journal, depending on where he had been. Now opening
+  // ScalperX adds a step to the history (the same address, marked), so the
+  // swipe back takes that step: ScalperX closes and the chart screen is left.
+  // Closed any other way (its own arrow), the step is taken back out, so the
+  // next swipe back from the chart page goes where it always did.
+  useEffect(() => {
+    if (isDesktop || !scalp) return;
+    try { if (!(window.history.state && window.history.state.scalpX)) window.history.pushState({ ...(window.history.state || {}), scalpX: true }, ''); } catch (e) {}
+    const onPop = () => { if (!(window.history.state && window.history.state.scalpX)) closeScalp(); };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      try { if (window.history.state && window.history.state.scalpX) window.history.back(); } catch (e) {}
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scalp, isDesktop]);
   // Announced, not just set: the app's bottom bar listens too (it steps aside
   // while this screen is up) and must hear that it has closed.
   const closeScalp = () => {

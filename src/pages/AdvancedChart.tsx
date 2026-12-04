@@ -17295,9 +17295,28 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
         }
       } catch (e) {}
     };
-    fit();
-    const iv = setInterval(fit, 400);
-    return () => clearInterval(iv);
+    // EVERY FRAME THE CHART CHANGES SIZE, NOT FIVE TIMES A SECOND (4 Dec 2026).
+    // Martin, with a recording of the strip between the charts being dragged:
+    // "The TF doesn't stay fixed when resizing the chart windows for both spot
+    // and option. It move around and jumps." The label is placed from the
+    // chart's own bottom edge, and that was looked at every 400 ms: while the
+    // charts were being resized the chart moved every frame and the label
+    // caught up with it in jumps, sitting over the candles or below the time
+    // axis in between. Now it is placed again whenever the chart's box changes
+    // size — in the same frame, before it is painted — so it moves with the
+    // axis. (The 400 ms look stays, for the axis's width as prices change.)
+    let ro: ResizeObserver | null = null, seen: Element | null = null;
+    const watch = () => {
+      const root = mainChartRef.current?.chartElement?.() || null;
+      if (!ro || root === seen) return;
+      if (seen) ro.unobserve(seen);
+      seen = root;
+      if (root) ro.observe(root);
+    };
+    try { ro = new ResizeObserver(() => { fit(); }); if (chartContainerRef.current) ro.observe(chartContainerRef.current); } catch (e) {}
+    fit(); watch();
+    const iv = setInterval(() => { watch(); fit(); }, 400);
+    return () => { clearInterval(iv); try { ro?.disconnect(); } catch (e) {} };
   }, [scalp]);
   // WHICH SIDE OF THE LIVE PRICE THE LINE IS ON — that is what names the two
   // buttons. The live price is not in React state (it would re-render this page
