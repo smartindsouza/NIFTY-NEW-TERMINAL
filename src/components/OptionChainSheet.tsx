@@ -248,8 +248,30 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
     return () => { unsub(); };
   }, []);
 
+  // THE INDEX, LIVE (4 Dec 2026). Martin: "In the option chain the spot price does
+  // not update live." The pill took the index from the chain's own answer, read
+  // every five seconds, so it sat still between reads and lagged the header (his
+  // screenshot: 25,596.40 in the pill, 25,588.95 at the top). The index's own
+  // ticks — the same 'tick' messages the chart and the header run on — now move
+  // it as they come. A tick from the last 15 seconds always wins: the chain's own
+  // figure is the server's reading from a moment before it answered, and letting
+  // it in whenever a read landed made the pill jump back for a beat. If the live
+  // feed goes quiet for 15 seconds, the chain's reading takes over again.
+  const [liveSpot, setLiveSpot] = useState<{ p: number; at: number } | null>(null);
+  useEffect(() => {
+    let last = 0, pending: { p: number; at: number } | null = null, timer: any = null;
+    const unsub = addWsMessageListener((msg: any) => {
+      if (!msg || msg.type !== 'tick' || msg.symbol !== under.ta || !(Number(msg.price) > 0)) return;
+      pending = { p: Number(msg.price), at: Date.now() };
+      // at most four repaints a second: the chain is a big table
+      const wait = Math.max(0, 250 - (Date.now() - last));
+      if (!timer) timer = setTimeout(() => { timer = null; last = Date.now(); if (pending) setLiveSpot(pending); }, wait);
+    });
+    return () => { unsub(); if (timer) clearTimeout(timer); };
+  }, [under.ta]);
+
   const strikes = useMemo(() => [...(chain?.strikes || [])].sort((a, b) => a - b), [chain?.strikes]);
-  const spot = Number(chain?.spot) || 0;
+  const spot = liveSpot && Date.now() - liveSpot.at < 15000 ? liveSpot.p : (Number(chain?.spot) || 0);
   const below = strikes.filter((k) => k <= spot).length;           // rows above the pill
   const ltpOf = (leg?: Leg) => (leg ? (ticks.current.get(String(leg.instrument_token)) ?? Number(leg.ltp)) || 0 : 0);
   const years = chain?.expiryDate ? yearsToExpiry(chain.expiryDate, Date.now()) : NaN;
