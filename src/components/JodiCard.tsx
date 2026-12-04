@@ -92,17 +92,22 @@ function JodiSetup({ ce, pe, onClose, onSaved }: { ce: BasketLeg; pe: BasketLeg;
   const [slOwn, setSlOwn] = useState<string | null>(null);
   const [targetOwn, setTargetOwn] = useState<string | null>(null);
   const combined = combinedOwn ?? (Number.isFinite(sum) ? sum.toFixed(2) : '');
-  const d = jodiDefaults(num(combined));
-  const sl = slOwn ?? (Number.isFinite(d.sl) ? String(d.sl) : ''), target = targetOwn ?? (Number.isFinite(d.target) ? String(d.target) : '');
   const [lots, setLots] = useState(1);
+  const lot = Number(ce.lot_size) || Number(pe.lot_size) || 0, qty = lot * lots;
+  const d = jodiDefaults(num(combined));
+  // The SL box starts no lower than where the loss would be ₹2,500 (5 Dec 2026).
+  const slStart = qty > 0 && Number.isFinite(d.sl) ? Math.max(d.sl, Math.ceil(num(combined) - 2500 / qty)) : d.sl;
+  const sl = slOwn ?? (Number.isFinite(slStart) ? String(slStart) : ''), target = targetOwn ?? (Number.isFinite(d.target) ? String(d.target) : '');
   const [practice, setPractice] = useState(false);
   const [busy, setBusy] = useState(false);
-  const lot = Number(ce.lot_size) || Number(pe.lot_size) || 0, qty = lot * lots;
   const c = num(combined), s = num(sl), t = num(target);
   const problem = !(num(ceEntry) > 0) || !(num(peEntry) > 0) ? 'Type an entry price for each option.'
     : !(c > 0) ? 'Type the combined premium.'
     : !(s >= 0 && s < c) ? 'The SL must be below the combined premium.'
-    : !(t > c) ? 'The target must be above the combined premium.' : null;
+    : !(t > c) ? 'The target must be above the combined premium.'
+    // Most a Jodi may lose (5 Dec 2026, server/jodi.ts JODI_MAX_LOSS): the server refuses it too.
+    : qty > 0 && (c - s) * qty > 2550 ? `At the SL this would lose ${inr((c - s) * qty)} — more than ₹2,500. Put the SL at ${(Math.ceil((c - 2500 / qty) * 20) / 20).toFixed(2)} or higher${lots > 1 ? ', or use fewer lots' : ''}.`
+    : null;
   const nowSum = ceNow + peNow;
   const save = async () => {
     if (problem || busy) return;
@@ -114,7 +119,7 @@ function JodiSetup({ ce, pe, onClose, onSaved }: { ce: BasketLeg; pe: BasketLeg;
         lots, ceEntry: num(ceEntry), peEntry: num(peEntry), combined: c, sl: s, target: t, practice }) });
       const j = await r.json().catch(() => null);
       if (!r.ok || !j?.ok) { toast.error(j?.error || 'The Jodi could not be saved.', { duration: 7000 }); return; }
-      toast.success(practice ? 'Jodi saved (practice): no real order will be sent.' : `Jodi saved. Both are bought when the two prices together are at or below ${c.toFixed(2)}.`, { duration: 6000 });
+      toast.success(practice ? 'Jodi saved (practice): no real order will be sent.' : `Jodi saved. Both are bought when each is within 2 points of its entry price and the two together are at or below ${c.toFixed(2)}.`, { duration: 6000 });
       onSaved();
     } catch (e) { toast.error('The Jodi could not be saved: no answer from the server.'); }
     finally { setBusy(false); }
@@ -149,7 +154,7 @@ function JodiSetup({ ce, pe, onClose, onSaved }: { ce: BasketLeg; pe: BasketLeg;
           </div>
         ))}
         <Field label="Combined premium (both are bought at or below this)" name="combined" value={combined} onChange={setCombinedOwn}
-          hint={nowSum > 0 ? `The two together are ${nowSum.toFixed(2)} now${c > 0 ? (nowSum <= c ? ' — at or below this, so both would be bought as soon as you save.' : ' — both are bought when that falls to this.') : '.'}` : undefined} />
+          hint={nowSum > 0 ? `The two together are ${nowSum.toFixed(2)} now${c > 0 ? (nowSum <= c ? ' — at or below this. Both are bought once each is also within 2 points of its entry price.' : ' — both are bought when that falls to this and each is within 2 points of its entry price.') : '.'}` : undefined} />
         <div className="grid grid-cols-2 gap-3">
           <Field label="SL (combined value)" name="sl" value={sl} onChange={setSlOwn} />
           <Field label="Target (combined value)" name="target" value={target} onChange={setTargetOwn} />

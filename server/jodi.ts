@@ -71,6 +71,17 @@ import { isNseHoliday } from './calendar_service';
 const IST_MS = 5.5 * 3600 * 1000;
 export const JODI_OPEN_MIN = 9 * 60 + 15, JODI_EXIT_MIN = 15 * 60 + 20;      // 9:15 AM, 3:20 PM IST
 export const JODI_CUT = 0.5;
+// TWO RULES HE SET ON 5 DEC 2026, 1:03 AM:
+//   * "keep the difference 3-4 points. 5 would make it more out of range" — and,
+//     asked which difference: "If entry 114Call/110put. Buy if call is 112-116
+//     and put is 108-112". So each option is bought only within 2 points of its
+//     own entry price, as well as the two together at or below the combined
+//     premium (his rule from the start).
+//   * "remember the max loss borne will be 2500 give or take a few up or down .
+//     Not more than that." — and, asked how: "Block saving above it". A Jodi
+//     whose loss at the SL ((combined - SL) x quantity) is above ₹2,500 is not
+//     saved; the little over he allowed is ₹50 (JODI_LOSS_SLACK).
+export const JODI_BAND = 2, JODI_MAX_LOSS = 2500, JODI_LOSS_SLACK = 50;
 const LIVE = ['PENDING', 'ENTERING', 'ACTIVE', 'EXITING'];
 
 export type JodiStatus = 'PENDING' | 'ENTERING' | 'ACTIVE' | 'EXITING' | 'DONE' | 'CANCELLED' | 'FAILED' | 'ERROR';
@@ -106,12 +117,18 @@ export function validateJodi(b: any): string | null {
   if (!(comb > 0)) return 'Type the combined premium.';
   if (!(sl >= 0) || !(sl < comb)) return 'The SL must be below the combined premium.';
   if (!(tg > comb)) return 'The target must be above the combined premium.';
+  const loss = (comb - sl) * lots * lot;
+  if (loss > JODI_MAX_LOSS + JODI_LOSS_SLACK) {
+    const fit = Math.ceil((comb - JODI_MAX_LOSS / (lots * lot)) * 20) / 20;
+    return `At the SL this Jodi would lose ₹${Math.round(loss).toLocaleString('en-IN')} — more than ₹2,500. Put the SL at ${fit.toFixed(2)} or higher${lots > 1 ? ', or use fewer lots' : ''}.`;
+  }
   return null;
 }
 
 export interface JodiView {
   status: string; combined: number; sl: number; target: number;
   ce_held: number; pe_held: number; ce_buy: number | null; pe_buy: number | null; ce_sold: number | null; pe_sold: number | null;
+  ce_entry?: number | null; pe_entry?: number | null;
 }
 
 /** The combined value now: money from a leg already sold + the live price of each leg still held. */
@@ -129,6 +146,9 @@ export function decide(r: JodiView, ltpCe: number, ltpPe: number, minuteOfDay: n
     if (late) return 'EXPIRE';
     if (minuteOfDay < JODI_OPEN_MIN) return null;
     if (!(ltpCe > 0) || !(ltpPe > 0)) return null;                    // both prices, or it is not judged
+    // Each within JODI_BAND of its own entry price (5 Dec 2026), and the two together at or below the combined premium.
+    const near = (ltp: number, e: any) => !(Number(e) > 0) || Math.abs(ltp - Number(e)) <= JODI_BAND + 1e-9;
+    if (!near(ltpCe, r.ce_entry) || !near(ltpPe, r.pe_entry)) return null;
     return ltpCe + ltpPe <= r.combined ? 'ENTER' : null;
   }
   if (r.status !== 'ACTIVE') return null;

@@ -39,17 +39,30 @@ await ok('what may be saved', () => {
   assert.match(J.validateJodi({ ...ASK, sl: 224 })!, /SL must be below/); assert.match(J.validateJodi({ ...ASK, target: 224 })!, /target must be above/);
   assert.match(J.validateJodi({ ...ASK, ceEntry: 0 })!, /entry price/);
   assert.equal(J.validateJodi({ ...ASK, ceEntry: 118, peEntry: 106 }), null, 'the two prices need not be the same');
+  // the most a Jodi may lose (5 Dec 2026): ₹2,500, a little over allowed
+  assert.equal(J.validateJodi(ASK), null, '(224 - 100) x 20 = 2,480');
+  assert.equal(J.validateJodi({ ...ASK, sl: 97.5 }), null, '2,530: within the little over');
+  assert.match(J.validateJodi({ ...ASK, sl: 90 })!, /lose ₹2,680 — more than ₹2,500\. Put the SL at 99\.00 or higher\.$/);
+  assert.match(J.validateJodi({ ...ASK, lots: 2 })!, /lose ₹4,960.*SL at 161\.50 or higher, or use fewer lots/);
+  const N = { ...ASK, ce: { ...CE, tradingsymbol: 'NIFTY26D0825800CE', lot_size: 65 }, pe: { ...PE, tradingsymbol: 'NIFTY26D0825600PE', lot_size: 65 } };
+  assert.match(J.validateJodi(N)!, /lose ₹8,060.*SL at 185\.55 or higher/);
+  assert.equal(J.validateJodi({ ...N, sl: 185.55 }), null);
 });
 const AT = (h: number, m: number) => h * 60 + m;
-const pend = { status: 'PENDING', combined: 224, sl: 100, target: 305, ce_held: 0, pe_held: 0, ce_buy: null, pe_buy: null, ce_sold: null, pe_sold: null };
+const pend = { status: 'PENDING', combined: 224, sl: 100, target: 305, ce_held: 0, pe_held: 0, ce_buy: null, pe_buy: null, ce_sold: null, pe_sold: null, ce_entry: 114, pe_entry: 110 };
 const act = { ...pend, status: 'ACTIVE', ce_held: 1, pe_held: 1, ce_buy: 114, pe_buy: 110 };
 await ok('when it is entered', () => {
   assert.equal(J.decide(pend, 116, 110, AT(10, 0)), null, '226 is above 224');
   assert.equal(J.decide(pend, 114, 110, AT(10, 0)), 'ENTER', 'exactly the combined premium');
-  assert.equal(J.decide(pend, 118, 105, AT(10, 0)), 'ENTER', '223: the legs differ, the total is what counts');
+  assert.equal(J.decide(pend, 118, 105, AT(10, 0)), null, '223, but 118 is 4 above 114: out of his 2-point band (5 Dec 2026)');
+  assert.equal(J.decide(pend, 116, 108, AT(10, 0)), 'ENTER', '116 / 108: both at the edge of the band, 224 in total');
+  assert.equal(J.decide(pend, 112, 112, AT(10, 0)), 'ENTER', '112 / 112: both inside');
+  assert.equal(J.decide(pend, 113, 107.9, AT(10, 0)), null, 'the Put 2.1 below its entry');
+  assert.equal(J.decide(pend, 116, 112, AT(10, 0)), null, 'both inside the band, but 228 is above 224');
+  assert.equal(J.decide({ ...pend, ce_entry: null, pe_entry: null }, 118, 105, AT(10, 0)), 'ENTER', 'a Jodi saved before the band: by the total, as it was saved');
   assert.equal(J.decide(pend, 0, 110, AT(10, 0)), null, 'one price missing: not judged');
   assert.equal(J.decide(pend, 100, 100, AT(9, 10)), null, 'before the open');
-  assert.equal(J.decide(pend, 100, 100, AT(9, 15)), 'ENTER');
+  assert.equal(J.decide(pend, 113, 110, AT(9, 15)), 'ENTER');
   assert.equal(J.decide(pend, 100, 100, AT(15, 20)), 'EXPIRE', 'never entered after 3:20 PM');
 });
 await ok('when it is exited, and the half-price cut', () => {
