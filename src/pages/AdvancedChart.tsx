@@ -12420,11 +12420,27 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     let isCancelled = false;
     const tfMin = parseInt(timeframe) || 5;
     let timer: any = 0;
+    // THE CANDLE JUST FINISHED, PUT RIGHT IN SECONDS (7 Dec 2026). Martin, with a
+    // screenshot at 12:38:19 after a spell away: "The chart after some time of
+    // inactivity shows gaps between candlesticks. It's not fixed imyet". Every
+    // candle on it matched Zerodha's to the paisa but one: the 12:37 candle,
+    // finished 19 seconds before, still had the close the live prices had left
+    // it with while the phone was away (25766.80; Zerodha's 25769.05), so the
+    // 12:38 candle opened 3.2 points above it — the gap. The check ran three
+    // seconds after the close, found the server not yet holding the 12:38 candle
+    // (Zerodha a few seconds behind), could only mend that candle's wicks, and
+    // waited 15 seconds to look again. Now, while the server is a candle behind,
+    // it looks again every 3 seconds; and when the page comes back on screen it
+    // looks at once (after 1.5 s for the live line to wake) instead of at its next
+    // turn, up to 15 seconds later.
+    let lagged = false;
     const schedule = (wait: number) => {
       if (isCancelled) return;
+      clearTimeout(timer);
       timer = setTimeout(async () => {
+        lagged = false;
         try { await pollOnce(); } catch (e) { /* the next one tries again */ }
-        let next = 15000;
+        let next = lagged ? 3000 : 15000;
         if (tfMin < 1440) {
           const nowS = Math.floor(Date.now() / 1000) + serverTimeOffsetRef.current;
           const toClose = (getNextMarketAlignedClose(nowS, tfMin, !isReferenceChartRef.current) + 3 - nowS) * 1000;
@@ -12521,6 +12537,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                      }
                    }
                  } catch (e) { /* display repair only; the next poll tries again */ }
+                 lagged = true;
                  return;
                }
              }
@@ -12688,10 +12705,13 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       }
     };
     schedule(2500);
+    const onBack = () => { if (document.visibilityState === 'visible') schedule(1500); };
+    document.addEventListener('visibilitychange', onBack);
 
     return () => {
       isCancelled = true;
       clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onBack);
     };
   }, [currentSymbol, instrumentToken, timeframe]);
 
