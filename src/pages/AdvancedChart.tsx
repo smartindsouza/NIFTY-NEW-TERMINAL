@@ -4570,7 +4570,7 @@ function PinnedQuote({ priceEl, changeEl }: { priceEl: React.RefObject<HTMLSpanE
   );
 }
 
-export function AdvancedChart({ paneRole, split = false, spotHidden = false, onClosePane, onShowSpot, scalp = false, scalpAt, onScalpAt, scalpShared }: {
+export function AdvancedChart({ paneRole, split = false, spotHidden = false, onClosePane, onShowSpot, scalp = false, scalpAt, onScalpAt, scalpShared, deskScalp = false, onDeskScalp }: {
   paneRole?: 'spot' | 'option';
   /** PHONE ONLY: this pane is one of the two charts of the ScalpPro screen (see
    *  ScalpScreen in ChartWorkspace.tsx and THE SCALPPRO SCREEN below). The pane
@@ -4581,6 +4581,12 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   scalpAt?: ScalpAt;
   onScalpAt?: (update: (a: ScalpAt) => ScalpAt) => void;
   scalpShared?: React.MutableRefObject<ScalpShared>;
+  /** DESKTOP: the ScalperX bar is switched on (the tool bar's ScalperX button; see
+   *  SCALPERX ON THE DESKTOP in ChartWorkspace.tsx). Only the trading half of
+   *  ScalperX: the bar under the option chart, its Limit/Trigger line and order
+   *  rows, and SL/TP chips that move — not the phone screen's layout. */
+  deskScalp?: boolean;
+  onDeskScalp?: () => void;
   /** Both panes are on screen side by side. The toolbar is then shown ONCE (on the
    *  option pane, at the right end of the row) and drives both charts. */
   split?: boolean;
@@ -4591,6 +4597,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
 } = {}) {
   const isSpotPane = paneRole === 'spot';
   const isOptionPane = paneRole === 'option';
+  // ScalperX's trading parts are on: the phone's ScalperX screen, or the desktop's bar.
+  const scalpTrade = scalp || deskScalp;
+  const scalpTradeRef = useRef(scalpTrade);
+  scalpTradeRef.current = scalpTrade;
   const isPane = paneRole === 'spot' || paneRole === 'option';
   // See THE STORAGE A CHART SAVES ITS SETTINGS TO, above indGet's neighbours:
   // from here to the end of this component `localStorage` is this, on purpose.
@@ -7732,7 +7742,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     // On the ScalpPro screen the chips always move, as they do in Lemonn: that
     // screen has no Quick Trade button, and it is a trading screen, not one a
     // thumb scrolls past on the way to something else.
-    if (!quickTradeEnabledRef.current && !scalp) {
+    if (!quickTradeEnabledRef.current && !scalpTradeRef.current) {
       // A phone has no ⚡ button to point at (see THE PHONE HAS NO QUICK TRADE
       // BUTTON), so there the press names the screen where the chips do move.
       try {
@@ -16694,7 +16704,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // move where they always have without the switch, on ScalpPro, and a press on
   // one here says so. The desktop's tool bar keeps its button and nothing there
   // changes.
-  const chipsMove = quickTradeEnabled || scalp;
+  const chipsMove = quickTradeEnabled || scalpTrade;
 
   // ===== THE SCALPPRO SCREEN (16 Nov 2026) =====
   // Martin, with two recordings of Lemonn's ScalpPro: the spot chart on top, the
@@ -16987,7 +16997,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   };
 
   // ----- THE BUY / SELL BAR (the option pane of the ScalpPro screen) -----
-  const scalpBarOn = scalp && isOptionPane;
+  const scalpBarOn = scalpTrade && isOptionPane;
   const scalpSym = scalpBarOn ? String(selectedInstrument?.tradingsymbol || '').toUpperCase() : '';
   const [scalpLots, setScalpLots] = useState<number>(() => {
     try { const v = parseInt(localStorage.getItem('scalpLots') || '1', 10); return v >= 1 && v <= 25 ? v : 1; } catch (e) { return 1; }
@@ -17148,7 +17158,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // its rules — kept on the server, fired once, market hours only,
   // gone at the close, sized again to the funds at that moment, the trade
   // guard asked when it is armed and again when it fires.
-  const atOn = !!(scalp && scalpAt?.on);
+  const atOn = !!(scalpTrade && scalpAt?.on);
   const atMine: 'option' | 'spot' = isOptionPane ? 'option' : 'spot';
   const atKey: 'optPx' | 'spotPx' = atMine === 'option' ? 'optPx' : 'spotPx';
   const atPx: number | null = atOn ? (scalpAt as ScalpAt)[atKey] : null;
@@ -17163,7 +17173,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   const atOff = () => onScalpAt?.(() => ({ on: false, src: 'option', optPx: null, spotPx: null }));
   // The spot chart tells the bar (on the option chart) what the index is doing.
   useEffect(() => {
-    if (!scalp || !scalpShared) return;
+    if (!scalpTrade || !scalpShared) return;
     if (isSpotPane) {
       const w = () => { const sh = scalpShared.current; sh.spotNow = Number(lastCandleDataRef.current?.close) || 0; sh.spotToken = indexToken; sh.spotName = indexLabel; sh.spotTf = String(timeframe); };
       w();
@@ -17172,7 +17182,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     }
     const w = prettyOptionName(String(selectedInstrument?.tradingsymbol || '')).split(' ');       // "NIFTY 25200 CE 17 NOV"
     scalpShared.current.optShort = w.length >= 3 ? `${w[1]} ${w[2]}` : '';
-  }, [scalp, isSpotPane, indexToken, indexLabel, selectedInstrument?.tradingsymbol]);
+  }, [scalpTrade, isSpotPane, indexToken, indexLabel, selectedInstrument?.tradingsymbol]);
   // The line starts at the live price of its own chart — on it, or on the
   // tick just above when the price is between two: Lemonn's line starts as a
   // "Buy Trg | Sell Lmt", which is what a line AT the price is called.
@@ -17234,7 +17244,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   };
   // The orders waiting on THIS chart: in the option's premium on the option
   // chart, in the index's level on the spot chart.
-  const scalpOrders: any[] = !scalp ? [] : armedTriggers.filter((t: any) => (isOptionPane
+  const scalpOrders: any[] = !scalpTrade ? [] : armedTriggers.filter((t: any) => (isOptionPane
     ? !(Number(t.watch_token) > 0) && String(t.tradingsymbol || '').toUpperCase() === String(selectedInstrument?.tradingsymbol || '').toUpperCase()
     : Number(t.watch_token) > 0 && String(t.watch_token) === String(indexToken)));
   const scalpOrderEls = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -17250,7 +17260,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // Every line here is placed each frame from its price, so it stays on its
   // price through a pan, a pinch and every tick — and is held at the edge of
   // the plot, not lost, when its price is off the screen.
-  const scalpRowsOn = scalp && (atOn || scalpOrders.length > 0);
+  const scalpRowsOn = scalpTrade && (atOn || scalpOrders.length > 0);
   useEffect(() => {
     if (!scalpRowsOn) return;
     let raf = 0, stopped = false;
@@ -19573,13 +19583,17 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             <TradeGuardButton className="md:order-2 max-md:h-11 max-md:w-full max-md:justify-start max-md:gap-3 max-md:px-2.5 max-md:!bg-transparent" label
               onClosed={() => { setPhoneSettingsOpen(false); setScalpMenu(null); }} />
           )}
-          {(
-          <div className={`ml-auto md:ml-0 ${isReferenceChart || scalp ? 'hidden' : isPane ? 'flex' : 'max-md:hidden flex'} ${sharedHidden} items-center justify-center gap-2 h-9 w-9 shrink-0 md:order-2 cursor-pointer rounded-md border border-0 transition-colors ${quickTradeEnabled ? "bg-primary/20" : "bg-muted/40"}`} onClick={() => toggleQuickTrade()} title="Quick Trade — switches itself off 1 minute after it is turned on">
-             {/* Icon on both platforms now; the desktop label and toggle are gone.
-                 Colour carries the state, as it already did on mobile. */}
-             <Zap size={18} className={quickTradeEnabled ? 'text-primary' : 'text-muted-foreground'} />
-          </div>
-          )}
+          {/* SCALPERX, WHERE THE QUICK TRADE BUTTON WAS (desktop, 8 Dec 2026; see
+              SCALPERX ON THE DESKTOP in ChartWorkspace.tsx). Quick Trade itself —
+              the strike menu on the index chart's price axis, a click on the
+              option chart opening an order ticket — is no longer switched on from
+              anywhere: "Remove the option of selecting option strike price from
+              the Y axis of the nifty chart like before." */}
+          <button type="button" data-desk="scalperx" aria-pressed={deskScalp} onClick={() => onDeskScalp?.()}
+            className={`ml-auto md:ml-0 ${isReferenceChart || scalp || !isPane || !onDeskScalp ? 'hidden' : 'flex'} ${sharedHidden} items-center justify-center gap-1.5 h-9 px-3 shrink-0 md:order-2 rounded-md text-[13px] font-semibold transition-colors ${deskScalp ? 'bg-primary text-primary-foreground' : 'bg-muted/40 text-foreground/80 hover:bg-muted'}`}
+            title={deskScalp ? 'Hide the ScalperX bar' : 'Show the ScalperX bar under the option chart'}>
+            <CandlestickChart size={15} /> ScalperX
+          </button>
             {/* BREAKER BLOCKS: WHICH TIMEFRAMES, ON THE PHONE (4 Dec 2026). Martin: "I
                 need the breaker blocks drop down list selection that's there in the
                 desktop version in the mobile version too. Place it in the settings of
@@ -20531,7 +20545,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                 the chart whose line is the one in use, grey on the other; the
                 line 4pt on, 4pt off; the price in a 20pt box that runs off the
                 screen's edge. */}
-            {scalp && atOn && (
+            {scalpTrade && atOn && (
               <div ref={atRowRef} data-at-row={atMine} data-at-lit={atLit ? '1' : '0'} className="absolute inset-x-0 top-0 h-0 z-[43] pointer-events-none" style={{ display: 'none' }}>
                 <div className="absolute left-0 right-[var(--axw,56px)] h-px -translate-y-1/2 text-foreground/65" style={SCALP_DASH} />
                 <div data-at-chip="" onPointerDown={startAtDrag} style={{ touchAction: 'none' }}
@@ -20543,7 +20557,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                 <span ref={atAxisRef} data-at-axis="" className={`absolute right-0 -translate-y-1/2 w-[var(--axw,56px)] h-5 flex items-center justify-center rounded-l-[4px] border border-r-0 bg-background text-[10px] leading-none font-medium ${atLit ? 'border-foreground/60 text-foreground' : 'border-foreground/25 text-foreground/60'}`} />
               </div>
             )}
-            {scalp && scalpOrders.map((t: any) => (
+            {scalpTrade && scalpOrders.map((t: any) => (
               <div key={t.id} data-order-row={t.id} ref={(el) => { if (el) scalpOrderEls.current.set(String(t.id), el); else scalpOrderEls.current.delete(String(t.id)); }}
                 className="absolute inset-x-0 top-0 h-0 z-[42] pointer-events-none" style={{ display: 'none' }}>
                 <div className={`absolute left-0 right-[var(--axw,56px)] h-px -translate-y-1/2 ${t.side === 'BUY' ? 'text-primary/80' : 'text-rose-400/80'}`} style={SCALP_DASH} />
@@ -20724,7 +20738,12 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               colours — it is the same in every theme. The greys are the theme's
               own, at the strengths that land on Lemonn's in the dark theme. */}
           {scalpBarOn && (
-            <div data-scalp-bar="" className="shrink-0 border-t border-border dark:border-t-0 bg-background px-1 pt-1 pb-[calc(4.5px+env(safe-area-inset-bottom))] select-none">
+            // On the desktop (deskScalp) the bar is the phone's, at the phone's sizes,
+            // in a 520px column in the middle of the option chart's width — a mouse
+            // needs no bigger target, and buttons stretched across a half-screen pane
+            // would put Buy and Sell a hand's width apart. A line above it and a
+            // little more room under it, where there is no home indicator.
+            <div data-scalp-bar="" className="shrink-0 border-t border-border dark:border-t-0 bg-background px-1 pt-1 pb-[calc(4.5px+env(safe-area-inset-bottom))] select-none md:border-t md:dark:border-t md:border-white/10 md:pt-2 md:pb-2.5 md:pr-14 md:[&>*]:max-w-[520px] md:[&>*]:mx-auto">
               {/* MARKET | LIMIT/TRIGGER (see LIMIT / TRIGGER). On the second, the
                   two buttons place an order that waits at the At Price line. Each
                   half is pressed over the switch's whole height, not only its

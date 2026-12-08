@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { ArrowLeft } from 'lucide-react';
 import { lockPageScroll } from '../lib/scrollLock';
 import { AdvancedChart, type ScalpAt, type ScalpShared } from './AdvancedChart';
+import { toast } from 'sonner';
 import { startIndicatorSync, indicatorEpoch, onIndicatorEpoch, anyChartBusy, adoptSpotHalfCopy, noteStorageOnce } from '../lib/indicatorSync';
 
 // THE INDEX CHART IS PUT ON THE PAGE AGAIN WHEN ITS INDICATORS CHANGE ELSEWHERE.
@@ -419,6 +420,27 @@ export function ChartWorkspace() {
     const stop = startIndicatorSync(() => Date.now() - last > 4000 && !anyChartBusy() && !document.hidden);
     return () => { stop(); evs.forEach((e) => window.removeEventListener(e, touched, { capture: true } as any)); };
   }, []);
+  // SCALPERX ON THE DESKTOP (8 Dec 2026). Martin: "In the desktop app rename the
+  // quick trade icon to scalperX like in the mobile app and when I click on that,
+  // the above option as shown in the screenshot should appear in option chart
+  // for trade. Remove the option of selecting option strike price from the Y axis
+  // of the nifty chart like before." The tool bar's button switches the phone's
+  // ScalperX bar (NRML | MIS, Market | Limit/Trigger, Buy · lots · Sell, Req,
+  // Funds) on under the option chart. Kept here, above both halves, because the
+  // button is on the tool bar of one and the bar under the other, and the
+  // Limit/Trigger line can be set on either chart — as the phone's ScalperX
+  // screen keeps them (ScalpScreen above). Remembered on this computer.
+  const [deskScalp, setDeskScalp] = useState<boolean>(() => { try { return window.localStorage.getItem('deskScalperX') === '1'; } catch (e) { return false; } });
+  useEffect(() => { try { window.localStorage.setItem('deskScalperX', deskScalp ? '1' : '0'); } catch (e) {} }, [deskScalp]);
+  const [deskAt, setDeskAt] = useState<ScalpAt>({ on: false, src: 'option', optPx: null, spotPx: null });
+  const deskShared = useRef<ScalpShared>({ spotNow: 0, spotToken: null, spotName: '', optShort: '' });
+  useEffect(() => { if (!deskScalp) setDeskAt((a) => (a.on ? { ...a, on: false } : a)); }, [deskScalp]);
+  const toggleDeskScalp = () => setDeskScalp((v) => {
+    if (!v && !hasOption) { try { toast.info('Open an option chart first', { id: 'desk-scalp', description: 'The ScalperX bar sits under the option chart.' }); } catch (e) {} }
+    return !v;
+  });
+  const deskProps = { deskScalp, onDeskScalp: toggleDeskScalp, scalpAt: deskAt, onScalpAt: setDeskAt, scalpShared: deskShared };
+
   // Phone and tablet: the original component, unchanged and unaware of panes —
   // or, while ScalpPro is open, the two-chart screen in its place.
   if (!isDesktop) return scalp ? <ScalpScreen onClose={closeScalp} /> : <AdvancedChart key={`one-${indEpoch}`} />;
@@ -445,7 +467,7 @@ export function ChartWorkspace() {
           its indicators changing on another device (indEpoch, above) — and
           then only at a quiet moment, never with a position box on it. */}
       <div className={`${hasOption && spotHidden ? 'hidden' : split ? 'w-1/2 border-r border-white/10' : 'w-full'} h-full min-w-0 min-h-0`}>
-        <AdvancedChart key={`pane-spot-${indEpoch}`} paneRole="spot" split={split} onClosePane={() => setSpotHidden(true)} />
+        <AdvancedChart key={`pane-spot-${indEpoch}`} paneRole="spot" split={split} onClosePane={() => setSpotHidden(true)} {...deskProps} />
       </div>
 
       {/* RIGHT — option charts in the tab strip they already use. Mounted only
@@ -453,7 +475,7 @@ export function ChartWorkspace() {
       {hasOption && (
         <div className={`${spotHidden ? 'w-full' : 'w-1/2'} h-full min-w-0 min-h-0`}>
           <AdvancedChart key="pane-option" paneRole="option" split={split} spotHidden={spotHidden}
-            onShowSpot={() => setSpotHidden(false)} />
+            onShowSpot={() => setSpotHidden(false)} {...deskProps} />
         </div>
       )}
     </div>
