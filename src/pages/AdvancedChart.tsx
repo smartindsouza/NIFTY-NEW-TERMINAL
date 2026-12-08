@@ -19,7 +19,6 @@ import { usePageScrollLock, lockPageScroll } from "../lib/scrollLock";
 import { saveOptionList } from "../lib/optionListStore";
 import { loadTa, setTaClock, taStoreStats } from "../lib/taStore";
 import { putClosed, closedBarFixes, lastGridStart } from "../lib/candleSync";
-import { patternWatch, type PwSignal } from "../indicators/patternWatch";
 import { FolderTabFeet } from "../components/FolderTabFeet";
 import { getDivergences } from "../lib/divergence";
 import { evaluateBreakout } from "../lib/breakoutQuality";
@@ -4921,26 +4920,6 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   useEffect(() => { try { indSet('showSwapSweep', optKindRef.current, String(showSwapSweep)); } catch (e) {} }, [showSwapSweep]);
   const showSwapSweepRef = useRef(showSwapSweep);
   showSwapSweepRef.current = showSwapSweep;
-  // PATTERN WATCH (8 Dec 2026, src/indicators/patternWatch.ts): the cheat-sheet
-  // patterns, looked for every 10 minutes in market hours on the 1 and/or 5-minute
-  // candles he picks, shown as a plain buy or sell arrow — no words. Off by default.
-  const [showPatternWatch, setShowPatternWatch] = useState<boolean>(() => {
-    try { return indGet('showPatternWatch', optKindRef.current) === 'true'; } catch (e) { return false; }
-  });
-  useEffect(() => { try { indSet('showPatternWatch', optKindRef.current, String(showPatternWatch)); } catch (e) {} }, [showPatternWatch]);
-  const showPatternWatchRef = useRef(showPatternWatch);
-  showPatternWatchRef.current = showPatternWatch;
-  const [pwTfs, setPwTfs] = useState<number[]>(() => {
-    try { const v = JSON.parse(localStorage.getItem('patternWatchTfs') || '[1,5]'); const ok = Array.isArray(v) ? v.filter((x: any) => x === 1 || x === 5) : []; return ok.length ? ok : [1, 5]; }
-    catch (e) { return [1, 5]; }
-  });
-  useEffect(() => { try { localStorage.setItem('patternWatchTfs', JSON.stringify(pwTfs)); } catch (e) {} }, [pwTfs]);
-  const pwTfsRef = useRef(pwTfs);
-  pwTfsRef.current = pwTfs;
-  const [pwSettingsOpen, setPwSettingsOpen] = useState(false);
-  // the other timeframe's candles (when the chart is on neither or on the other one), and the computed signals by key
-  const pwDataRef = useRef<Record<number, any>>({});
-  const pwCacheRef = useRef<Record<number, { key: string; sig: PwSignal[] }>>({});
   // Swap-Sweep marks that passed the 5-min + 15-min agreement test. Written by the
   // memo further down (it needs the index token), read by the canvas loop.
   const ssConfRef = useRef<SsConfluence[]>([]);
@@ -10622,7 +10601,6 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     setShowConfSignals(on('showConfSignals', false));
     setShowPinBars(on('showPinBars', false));
     setShowSwapSweep(on('showSwapSweep', false));
-    setShowPatternWatch(on('showPatternWatch', false));
     setShowGiftDiv(on('showGiftDivergence', true));
     setShowBos(on('showBos', true));
     setShowStructure(on('showStructure', true));
@@ -10777,14 +10755,6 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...blOtherData, blOneMinData, blOneMinOn, blOtherOn, blTfNow, blSettings, blFilterKey(blOnly), showBreakers, instrumentToken]);
-
-  // Pattern Watch: the 1 and 5-minute candles it reads when the chart is not on that
-  // timeframe itself (shared with the breaker readers' copy: same key, one download).
-  const pwChartTf = parseInt(String(timeframe), 10) || 0;
-  const pwWants = (tf: number) => showPatternWatch && pwTfs.includes(tf) && !isReferenceChart && pwChartTf >= 1 && pwChartTf <= 15 && pwChartTf !== tf;
-  const pwData = [1, 5].map((tf) => useQuery({ queryKey: ['ss-conf-ta', tf, instrumentToken], queryFn: blOtherFetch(tf), enabled: pwWants(tf),
-    refetchInterval: 60000, staleTime: 30000, refetchOnWindowFocus: true }).data);
-  pwDataRef.current = { 1: pwData[0], 5: pwData[1] };
 
   // Alert ONCE per signal (index + direction + the 15-min candle), remembered across
   // reloads. A signal is known when its 15-min C3 closes; one older than 10 minutes
@@ -11747,7 +11717,6 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     showConfSignals: [showConfSignals, setShowConfSignals], structDays: [structDays, setStructDays],
     showPinBars: [showPinBars, setShowPinBars], showSwapSweep: [showSwapSweep, setShowSwapSweep], ssMode: [ssMode, setSsMode],
     showGiftDiv: [showGiftDiv, setShowGiftDiv], sessionBreak: [sessionBreak, setSessionBreak],
-    showPatternWatch: [showPatternWatch, setShowPatternWatch], pwTfs: [pwTfs, setPwTfs],
     structBullColor: [structBullColor, setStructBullColor], structBearColor: [structBearColor, setStructBearColor],
     showBos: [showBos, setShowBos], favIndicators: [favIndicators, setFavIndicators],
     showStructure: [showStructure, setShowStructure], showOrderBlocks: [showOrderBlocks, setShowOrderBlocks],
@@ -15455,50 +15424,6 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                 } catch (e) { /* an indicator must never break the frame */ }
               }
 
-              // PATTERN WATCH: a plain arrow, no words — up under the candle for a buy,
-              // down over it for a sell; the 5-minute watch's a little larger than the
-              // 1-minute's. On a chart of 1 to 15 minutes; a signal from the other
-              // timeframe goes on this chart's candle that holds its close. Shown only
-              // once the 10-minute look that reports it has come.
-              if (showPatternWatchRef.current && mainSeriesRef.current && !isReferenceChartRef.current) {
-                try {
-                  const tfC = parseInt(String(timeframe), 10) || 0;
-                  if (tfC >= 1 && tfC <= 15) {
-                    const nowS = Math.floor(Date.now() / 1000) + serverTimeOffsetRef.current;
-                    const mine = mergedCandles();
-                    const byTime = new Map<number, any>();
-                    for (const k of mine) byTime.set(toUnixSeconds(k.time), k);
-                    const upC = settingsRef.current.candleUpColor, dnC = settingsRef.current.candleDownColor;
-                    for (const tf of pwTfsRef.current) {
-                      const src: any[] = tf === tfC ? mine : (pwDataRef.current[tf]?.candles || []);
-                      if (!src.length) continue;
-                      const last = src[src.length - 1];
-                      const scanBucket = Math.floor((nowS + 19800) / 600);
-                      const key = `${instrumentToken}|${tf}|${src.length}|${toUnixSeconds(last.time)}|${last.close}|${tf === tfC ? arcFingerprint() : ''}|${scanBucket}`;
-                      if (pwCacheRef.current[tf]?.key !== key) {
-                        const bars = src.map((k: any) => ({ time: toUnixSeconds(k.time), open: +k.open, high: +k.high, low: +k.low, close: +k.close }))
-                          .filter((k: any) => k.time + tf * 60 <= nowS);                 // closed candles only
-                        pwCacheRef.current[tf] = { key, sig: patternWatch(bars, tf).filter((g) => g.scanAt <= nowS) };
-                      }
-                      const size = tf === 5 ? 6 : 4.5;
-                      for (const g of pwCacheRef.current[tf].sig) {
-                        const t = tf === tfC ? g.time : getMarketAlignedCandleStart(g.time + tf * 60 - 1, tfC, true);
-                        const bar = byTime.get(t);
-                        if (!bar) continue;
-                        const x = mainChartRef.current?.timeScale()?.timeToCoordinate(t as any);
-                        if (x === null || x === undefined || x < 0 || x > textAlignX) continue;
-                        const buy = g.side === 'buy';
-                        const y = mainSeriesRef.current.priceToCoordinate(buy ? bar.low : bar.high);
-                        if (y === null) continue;
-                        const tip = buy ? y + 5 : y - 5, base = buy ? tip + size * 1.6 : tip - size * 1.6;
-                        ctx.fillStyle = buy ? upC : dnC;
-                        ctx.beginPath(); ctx.moveTo(x, tip); ctx.lineTo(x - size, base); ctx.lineTo(x + size, base); ctx.closePath(); ctx.fill();
-                      }
-                    }
-                  }
-                } catch (e) { /* an indicator must never break the frame */ }
-              }
-
               // GIFT DIVERGENCE: on the NIFTY 5 or 15-min chart, a triangle on the
               // candle where GIFT broke its swing but NIFTY did not, and a dashed
               // line on NIFTY from its swing to that candle (the missing higher high /
@@ -19150,54 +19075,6 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                           {label}
                         </button>
                       ))}
-                    </div>
-                  )}
-                  <div className={`flex items-center justify-between pl-3 pr-9 md:pr-3 hover:bg-muted transition-colors group ${rowOrder('PatternWatch', showPatternWatch)}`}>
-                      <div className="flex items-center gap-2 py-2 text-sm text-foreground/80 flex-grow min-w-0">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setShowPatternWatch(!showPatternWatch); }}
-                          aria-label="Toggle Pattern Watch"
-                          className="w-4 flex items-center justify-center shrink-0"
-                        >
-                          <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center transition-colors ${(showPatternWatch) ? "bg-emerald-500 border-emerald-500" : "border-muted-foreground/40"}`}>{(showPatternWatch) && <Check size={9} className="text-black" strokeWidth={3.5} />}</span>
-                        </button>
-                        <span className="truncate select-none" title="Chart patterns, candle confirmations, supply/demand and Quasimodo, looked for every 10 minutes in market hours on the 1 and/or 5-minute candles. A buy or sell arrow; shown on 1 to 15-minute charts.">{`Pattern Watch (${pwTfs.slice().sort((a, b) => a - b).map((t) => `${t}m`).join(' + ')})`}</span>
-                      </div>
-                    {showPatternWatch ? (
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setPwSettingsOpen((v) => !v); }}
-                        className="p-1 text-muted-foreground hover:text-foreground transition-colors"
-                        title="Pattern Watch Settings"
-                      >
-                        <Settings size={14} />
-                      </button>
-                    ) : (
-                      <span className="p-1 w-[22px] shrink-0" aria-hidden="true" />
-                    )}
-                    <button
-                      onClick={(e) => { e.stopPropagation(); toggleFav('PatternWatch'); }}
-                      title={isFav('PatternWatch') ? 'Remove from favourites' : 'Mark as favourite'}
-                      aria-label="Toggle favourite"
-                      className={`p-1 transition-colors ${isFav('PatternWatch') ? 'text-primary' : 'text-muted-foreground/40 hover:text-muted-foreground'}`}
-                    >
-                      <Star size={14} fill={isFav('PatternWatch') ? 'currentColor' : 'none'} />
-                    </button>
-                  </div>
-                  {showPatternWatch && pwSettingsOpen && (
-                    <div data-pw-settings="" className={`pl-9 pr-3 pb-2 space-y-1 text-xs ${rowOrder('PatternWatch', showPatternWatch)}`} onClick={(e) => e.stopPropagation()}>
-                      <div className="text-muted-foreground pb-0.5">Timeframe</div>
-                      {([1, 5] as const).map((tf) => {
-                        const on = pwTfs.includes(tf);
-                        return (
-                          <button key={tf} data-pw-tf={tf} onClick={() => setPwTfs((cur) => cur.includes(tf) ? (cur.length > 1 ? cur.filter((x) => x !== tf) : cur) : [...cur, tf].sort((a, b) => a - b))}
-                            className="flex items-center gap-2 w-full text-left py-1 text-foreground/80 hover:text-foreground">
-                            <span className={`w-3 h-3 rounded-sm border flex items-center justify-center ${on ? 'bg-emerald-500 border-emerald-500' : 'border-muted-foreground/40'}`}>
-                              {on && <Check size={8} className="text-black" strokeWidth={3.5} />}
-                            </span>
-                            {tf === 1 ? '1 min' : '5 min'}
-                          </button>
-                        );
-                      })}
                     </div>
                   )}
                   <div className={`flex items-center justify-between pl-3 pr-9 md:pr-3 hover:bg-muted transition-colors group ${rowOrder('GiftDivergence', showGiftDiv)}`}>
