@@ -18071,7 +18071,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               {/* The NAME switches straight to this chart; only the chevron opens
                   the list. Going back to the spot chart used to mean opening a
                   menu and picking the index that was already selected. */}
-              <div data-head-tab={!selectedInstrument ? 'on' : 'off'} className={`flex items-stretch rounded-md border overflow-hidden transition-colors ${
+              <div data-head-tab={!selectedInstrument ? 'on' : 'off'} className={`flex items-stretch rounded-md md:rounded-full border overflow-hidden transition-colors ${
                   !selectedInstrument ? `border-primary/50 bg-primary/15 ${PHONE_TAB_ON}` : `border-border/60 bg-card ${PHONE_TAB_OFF}`}`}>
                 {!selectedInstrument && <PhoneTabFeet />}
                 <button
@@ -18141,7 +18141,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                  up over the phone's chart (see NO OPTIONS TAB OVER THE CHAIN in
                  OptionChainSheet). */
               <div data-head="option-tab" className="relative min-w-0 flex-1 basis-0 md:flex-none md:basis-auto">
-                <div data-head-tab={selectedInstrument ? 'on' : 'off'} className={`flex items-stretch rounded-md border overflow-hidden transition-colors ${
+                <div data-head-tab={selectedInstrument ? 'on' : 'off'} className={`flex items-stretch rounded-md md:rounded-full border overflow-hidden transition-colors ${
                     selectedInstrument ? `border-primary/50 bg-primary/15 ${PHONE_TAB_ON}` : `border-border/60 bg-card ${PHONE_TAB_OFF}`}`}>
                   {selectedInstrument && <PhoneTabFeet />}
                   {/* Strike and side only — "24500CE". The full contract name never
@@ -18539,7 +18539,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               value={timeframe}
               onChange={(e) => setTimeframe(e.target.value)}
               aria-label="Interval"
-              className="appearance-none text-center bg-muted/40 text-foreground border border-0 text-xs md:text-sm rounded-md px-3 focus:outline-none focus:ring-1 focus:ring-primary h-9 [&::-ms-expand]:hidden shrink-0 max-md:hidden max-md:absolute max-md:inset-0 max-md:h-full max-md:w-full max-md:opacity-0"
+              className="appearance-none text-center bg-muted/40 text-foreground border border-0 text-xs md:text-sm rounded-md md:rounded-full px-3 focus:outline-none focus:ring-1 focus:ring-primary h-9 [&::-ms-expand]:hidden shrink-0 max-md:hidden max-md:absolute max-md:inset-0 max-md:h-full max-md:w-full max-md:opacity-0"
             >
               <option value="1">1m</option>
               <option value="3">3m</option>
@@ -19589,12 +19589,17 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               option chart opening an order ticket — is no longer switched on from
               anywhere: "Remove the option of selecting option strike price from
               the Y axis of the nifty chart like before." */}
+          {/* PILLS ON THE DESKTOP (8 Dec 2026). Martin: "Also change the drop down
+              lists and scalper X shapes to pill shaped". This button, the index
+              and option drop-downs at the left of the tool bar and the timeframe
+              list are round-ended on the desktop (md:rounded-full); the phone's
+              tabs keep their folder shape. */}
           {/* On the option chart's tool bar only (8 Dec 2026, Martin: "Show the
               scalper X button only in option premium chart"): the bar it shows is
               the option chart's, and the index chart alone has nothing to show it
               under. */}
           <button type="button" data-desk="scalperx" aria-pressed={deskScalp} onClick={() => onDeskScalp?.()}
-            className={`ml-auto md:ml-0 ${isReferenceChart || scalp || !isOptionPane || !onDeskScalp ? 'hidden' : 'flex'} items-center justify-center gap-1.5 h-9 px-3 shrink-0 md:order-2 rounded-md text-[13px] font-semibold transition-colors ${deskScalp ? 'bg-primary text-primary-foreground' : 'bg-muted/40 text-foreground/80 hover:bg-muted'}`}
+            className={`ml-auto md:ml-0 ${isReferenceChart || scalp || !isOptionPane || !onDeskScalp ? 'hidden' : 'flex'} items-center justify-center gap-1.5 h-9 px-3.5 shrink-0 md:order-2 rounded-full text-[13px] font-semibold transition-colors ${deskScalp ? 'bg-primary text-primary-foreground' : 'bg-muted/40 text-foreground/80 hover:bg-muted'}`}
             title={deskScalp ? 'Hide the ScalperX bar' : 'Show the ScalperX bar under the option chart'}>
             <CandlestickChart size={15} /> ScalperX
           </button>
@@ -20764,14 +20769,18 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                   lit pill filling its half — and every word in capitals. The
                   second still places a limit or a trigger order at the line, as
                   before; only its name is shorter. */}
+              {/* WIDER (8 Dec 2026). Martin: "Widen the NRML/MIS and MARKET/LIMIT
+                  pills shapes a little so that MARKET sits comfortably inside it".
+                  132px left MARKET touching its highlight's ends; 156px gives each
+                  half room, the same for both switches. */}
               <div className="flex justify-center items-center gap-2 mb-0.5">
-                <div data-scalp="product" className="grid grid-cols-2 items-center w-[132px] h-[34px] rounded-full border border-foreground/15 bg-card p-1 text-[12px] leading-none font-bold">
+                <div data-scalp="product" className="grid grid-cols-2 items-center w-[156px] h-[34px] rounded-full border border-foreground/15 bg-card p-1 text-[12px] leading-none font-bold">
                   {(['NRML', 'MIS'] as const).map((p) => (
                     <button key={p} type="button" data-product={p} aria-pressed={scalpProduct === p} onClick={() => { if (scalpProduct !== p) setScalpProduct(p); }}
                       className={`relative h-6 w-full rounded-full after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] ${scalpProduct === p ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>{p}</button>
                   ))}
                 </div>
-                <div data-scalp="mode" className="grid grid-cols-2 items-center w-[132px] h-[34px] rounded-full border border-foreground/15 bg-card p-1 text-[12px] leading-none font-bold">
+                <div data-scalp="mode" className="grid grid-cols-2 items-center w-[156px] h-[34px] rounded-full border border-foreground/15 bg-card p-1 text-[12px] leading-none font-bold">
                   <button type="button" data-mode="market" aria-pressed={!atOn} onClick={() => { if (atOn) atOff(); }}
                     className={`relative h-6 w-full rounded-full after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] ${!atOn ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>MARKET</button>
                   <button type="button" data-mode="at" aria-pressed={atOn} onClick={() => { if (!atOn) onScalpAt?.(() => ({ on: true, src: 'option', optPx: null, spotPx: null })); }}
