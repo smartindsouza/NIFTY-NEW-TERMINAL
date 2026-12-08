@@ -20753,18 +20753,25 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                   on the one chosen. It is the product of the NEXT order from these
                   buttons (and of the "Req" figure); a position already open keeps the
                   product it was bought as, and its exit sells that. */}
+              {/* THE TWO SWITCHES ALIKE (8 Dec 2026). Martin: "Keep the outline and
+                  shape of NRML/MIS and Market/Limit the same for both. Change
+                  Limit/Trigger to just Limit and in caps. Like MARKET/LIMIT". The
+                  two are one size now — 132px, each half the same width, the
+                  lit pill filling its half — and every word in capitals. The
+                  second still places a limit or a trigger order at the line, as
+                  before; only its name is shorter. */}
               <div className="flex justify-center items-center gap-2 mb-0.5">
-                <div data-scalp="product" className="inline-flex items-center h-[34px] rounded-full border border-foreground/15 bg-card p-1 text-[12px] leading-none font-bold">
+                <div data-scalp="product" className="grid grid-cols-2 items-center w-[132px] h-[34px] rounded-full border border-foreground/15 bg-card p-1 text-[12px] leading-none font-bold">
                   {(['NRML', 'MIS'] as const).map((p) => (
                     <button key={p} type="button" data-product={p} aria-pressed={scalpProduct === p} onClick={() => { if (scalpProduct !== p) setScalpProduct(p); }}
-                      className={`relative h-6 px-[9px] rounded-full after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] ${scalpProduct === p ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>{p}</button>
+                      className={`relative h-6 w-full rounded-full after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] ${scalpProduct === p ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>{p}</button>
                   ))}
                 </div>
-                <div data-scalp="mode" className="inline-flex items-center h-[34px] rounded-full border border-foreground/15 bg-card p-1 text-[12px] leading-none font-bold">
+                <div data-scalp="mode" className="grid grid-cols-2 items-center w-[132px] h-[34px] rounded-full border border-foreground/15 bg-card p-1 text-[12px] leading-none font-bold">
                   <button type="button" data-mode="market" aria-pressed={!atOn} onClick={() => { if (atOn) atOff(); }}
-                    className={`relative h-6 px-[9px] rounded-full after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] ${!atOn ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>Market</button>
+                    className={`relative h-6 w-full rounded-full after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] ${!atOn ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>MARKET</button>
                   <button type="button" data-mode="at" aria-pressed={atOn} onClick={() => { if (!atOn) onScalpAt?.(() => ({ on: true, src: 'option', optPx: null, spotPx: null })); }}
-                    className={`relative h-6 px-[9px] rounded-full after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] ${atOn ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>Limit/Trigger</button>
+                    className={`relative h-6 w-full rounded-full after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] ${atOn ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>LIMIT</button>
                 </div>
               </div>
               <div className="flex items-center h-9">
