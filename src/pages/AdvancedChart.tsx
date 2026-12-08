@@ -19589,8 +19589,12 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               option chart opening an order ticket — is no longer switched on from
               anywhere: "Remove the option of selecting option strike price from
               the Y axis of the nifty chart like before." */}
+          {/* On the option chart's tool bar only (8 Dec 2026, Martin: "Show the
+              scalper X button only in option premium chart"): the bar it shows is
+              the option chart's, and the index chart alone has nothing to show it
+              under. */}
           <button type="button" data-desk="scalperx" aria-pressed={deskScalp} onClick={() => onDeskScalp?.()}
-            className={`ml-auto md:ml-0 ${isReferenceChart || scalp || !isPane || !onDeskScalp ? 'hidden' : 'flex'} ${sharedHidden} items-center justify-center gap-1.5 h-9 px-3 shrink-0 md:order-2 rounded-md text-[13px] font-semibold transition-colors ${deskScalp ? 'bg-primary text-primary-foreground' : 'bg-muted/40 text-foreground/80 hover:bg-muted'}`}
+            className={`ml-auto md:ml-0 ${isReferenceChart || scalp || !isOptionPane || !onDeskScalp ? 'hidden' : 'flex'} items-center justify-center gap-1.5 h-9 px-3 shrink-0 md:order-2 rounded-md text-[13px] font-semibold transition-colors ${deskScalp ? 'bg-primary text-primary-foreground' : 'bg-muted/40 text-foreground/80 hover:bg-muted'}`}
             title={deskScalp ? 'Hide the ScalperX bar' : 'Show the ScalperX bar under the option chart'}>
             <CandlestickChart size={15} /> ScalperX
           </button>
