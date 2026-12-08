@@ -56,6 +56,10 @@ export function ActivePositions() {
   // rules themselves are untouched on the server; the chart still reads them
   // for the stop it draws on the index chart, and cancels that one from there.
   const [exitingIds, setExitingIds] = useState<Set<string>>(new Set());
+  // The Overall P&L line's Exit (see EXIT ON THE LINE): armed by the first tap for three seconds.
+  const [exitArmed, setExitArmed] = useState(false);
+  const exitArmTimer = useRef<any>(null);
+  useEffect(() => () => { if (exitArmTimer.current) clearTimeout(exitArmTimer.current); }, []);
   const [lastPrices, setLastPrices] = useState<Record<string, { price: number; dir: "up" | "down" | "flat" }>>({});
   const lastPricesRef = useRef<Record<string, { price: number; dir: "up" | "down" | "flat" }>>({});
   useEffect(() => { lastPricesRef.current = lastPrices; }, [lastPrices]);
@@ -639,14 +643,42 @@ export function ActivePositions() {
     return sum + (live !== null ? live : (!pos.testMode && typeof pos.kitePnl === 'number') ? pos.kitePnl : computed);
   }, 0);
   const overall = netPnl !== null ? netPnl : openPnl;
+  // EXIT ON THE LINE (8 Dec 2026). Martin, with a picture of this line: "Add a
+  // small exit button on this P&L banner." It closes every open position, as the
+  // chart's Exit does (EXIT ON THE CHART CLOSES EVERYTHING THAT IS OPEN, above),
+  // through the same one exit path. Real positions if there are any, otherwise
+  // the practice ones — never the two mixed, as on the chart. The line sits at
+  // the very top of the screen where a thumb lands by accident, so the first tap
+  // only turns the button into "Exit all?" for three seconds and the second tap
+  // exits.
+  const exitTargets = positions.some((p) => !p.testMode) ? positions.filter((p) => !p.testMode) : positions;
+  const exitBusy = exitTargets.some((p) => exitingIds.has(p.id));
+  const tapExit = () => {
+    if (exitBusy || !exitTargets.length) return;
+    if (!exitArmed) {
+      setExitArmed(true);
+      if (exitArmTimer.current) clearTimeout(exitArmTimer.current);
+      exitArmTimer.current = setTimeout(() => setExitArmed(false), 3000);
+      return;
+    }
+    if (exitArmTimer.current) clearTimeout(exitArmTimer.current);
+    setExitArmed(false);
+    exitTargets.forEach((p) => handleExitPosition(p));
+  };
   return (
     <div
       data-positions-line=""
       className="w-full mb-1 px-3 sm:px-4 py-1 flex items-center justify-between gap-3 border border-emerald-500/20 md:border-x-0 md:rounded-none rounded-xl bg-emerald-500/5 select-none"
     >
       <span className="text-xs font-semibold text-foreground/65 whitespace-nowrap">Overall P&amp;L</span>
-      <span data-positions-pnl="" className={`text-sm font-bold font-mono whitespace-nowrap ${overall >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-        {overall >= 0 ? '+' : ''}{new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(overall)}
+      <span className="flex items-center gap-2.5">
+        <span data-positions-pnl="" className={`text-sm font-bold font-mono whitespace-nowrap ${overall >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+          {overall >= 0 ? '+' : ''}{new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(overall)}
+        </span>
+        <button type="button" data-positions-exit="" onClick={() => tapExit()} disabled={exitBusy}
+          className={`shrink-0 h-6 px-2.5 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors disabled:opacity-60 ${exitArmed ? 'bg-rose-500 text-white' : 'bg-rose-500/15 text-rose-400 hover:bg-rose-500/25'}`}>
+          {exitBusy ? 'Exiting…' : exitArmed ? 'Exit all?' : 'Exit'}
+        </button>
       </span>
     </div>
   );
