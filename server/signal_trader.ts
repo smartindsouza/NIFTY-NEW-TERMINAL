@@ -376,8 +376,18 @@ async function skip(id: number, reason: string, quiet = false) {
 }
 
 // The day's cap is on the CHANNEL's calls; Martin's own orders do not use it up.
+// A TRADE THAT REACHED TP1 IS NOT COUNTED (9 Dec 2026). Martin: "The telegram
+// auto trade should take maximum 3 trades provided the stoploss is hit below the
+// entry. If the SL is hit at entry after TP1 is hit then don't count them as
+// under max trade taken for the day." Once TP1 is reached the ladder's SL sits
+// at entry or higher, so that trade can no longer close below its entry: it
+// leaves the count the moment TP1 is hit (ladder stage >= 1). What still counts
+// is a trade that never reached TP1: one closed at its SL below entry, or one
+// still open. That morning a SENSEX trade hit TP1, came back to entry and closed
+// at -Rs19, and it used one of the three, so the fourth call (1:05 PM) was skipped.
 const tradesToday = () => (D.db.prepare(`SELECT COUNT(*) AS n FROM signal_trades t JOIN signal_calls c ON c.id = t.call_id
-  WHERE t.day = ? AND t.mode = ? AND COALESCE(c.source, 'telegram') = 'telegram'`).get(istParts().date, settings.mode) as any).n as number;
+  WHERE t.day = ? AND t.mode = ? AND COALESCE(c.source, 'telegram') = 'telegram'
+    AND COALESCE(json_extract(t.ladder, '$.stage'), 0) < 1`).get(istParts().date, settings.mode) as any).n as number;
 
 async function completeCall(callId: number, lv: ParsedLevels, levelsMsgId: number) {
   D.db.prepare('UPDATE signal_calls SET sl=?, tp1=?, tp2=?, tp3=?, levels_msg_id=?, updated_at=? WHERE id=?')
