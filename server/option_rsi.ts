@@ -1,4 +1,4 @@
-import { getKiteClient } from './kite_service';
+import { getKiteClient, listOld } from './kite_service';
 import { runRsiBacktest } from './rsi_backtest';
 
 // Wilder's RSI (same as the index engine / the chart)
@@ -30,7 +30,7 @@ const dayGap = (a: string, b: string) => Math.round((new Date(a).getTime() - new
 let nfoCache: any[] | null = null; let nfoAt = 0;
 async function getNfo(kc: any): Promise<any[]> {
   const now = Date.now();
-  if (!nfoCache || now - nfoAt > 6 * 60 * 60 * 1000) { nfoCache = await kc.getInstruments('NFO'); nfoAt = now; }
+  if (!nfoCache || now - nfoAt > 6 * 60 * 60 * 1000 || listOld(nfoAt, now)) { nfoCache = await kc.getInstruments('NFO'); nfoAt = now; }
   return nfoCache || [];
 }
 

@@ -154,13 +154,29 @@ export async function generateSession(requestToken: string) {
 let allInstrumentsCache: any[] | null = null;
 let lastAllInstrumentsFetch = 0;
 
+/** True when an instrument list fetched at `at` must be fetched again.
+ *  THE LIST WAS KEPT FOR 24 HOURS FROM WHEN IT WAS FETCHED, NOT PER DAY (9 Dec
+ *  2026). Martin: "I'm not receiving OI data in my chart. The option chain also
+ *  looks empty." v473 went live at 2:41 PM on Tue 8 Dec, Tuesday being NIFTY's
+ *  expiry. The NFO list fetched then still held the 8 Dec contracts, and it was
+ *  kept until 2:41 PM on the 9th, so all morning the chain took 8 Dec (expired)
+ *  as its nearest expiry, Zerodha returned no quotes for those contracts, and
+ *  the chain and the chart's OI came back empty. Zerodha publishes the new
+ *  list around 8 AM IST, so a list counts as old once an 8 AM IST has passed
+ *  since it was fetched (and never lives past 24 hours). */
+export function listOld(at: number, now = Date.now()): boolean {
+  if (!at) return true;
+  const dayKey = (ms: number) => Math.floor((ms + (5.5 - 8) * 3600 * 1000) / 86400000);
+  return dayKey(at) !== dayKey(now) || now - at > 24 * 60 * 60 * 1000;
+}
+
 // Find an instrument in Zerodha's FULL dump, any exchange (11 Nov 2026). The
 // order search above deliberately keeps to NSE/NFO/BSE/BFO; this is for
 // reference charts such as US30, which Kite lists under its global indices.
 export async function filterInstrumentsAnyExchange(pred: (i: any) => boolean): Promise<any[]> {
   const kc = getKiteClient();
   if (!kc) return [];
-  if (!allInstrumentsCache || (Date.now() - lastAllInstrumentsFetch > 24 * 60 * 60 * 1000)) {
+  if (!allInstrumentsCache || listOld(lastAllInstrumentsFetch)) {
     allInstrumentsCache = await kc.getInstruments();
     lastAllInstrumentsFetch = Date.now();
   }
@@ -170,7 +186,7 @@ export async function filterInstrumentsAnyExchange(pred: (i: any) => boolean): P
 export async function findInstrumentAnyExchange(pred: (i: any) => boolean): Promise<any | null> {
   const kc = getKiteClient();
   if (!kc) return null;
-  if (!allInstrumentsCache || (Date.now() - lastAllInstrumentsFetch > 24 * 60 * 60 * 1000)) {
+  if (!allInstrumentsCache || listOld(lastAllInstrumentsFetch)) {
     allInstrumentsCache = await kc.getInstruments();
     lastAllInstrumentsFetch = Date.now();
   }
@@ -187,7 +203,7 @@ export async function searchInstruments(query: string, spots: Partial<Record<Maj
   try {
     const now = Date.now();
     // Cache for 1 day
-    if (!allInstrumentsCache || (now - lastAllInstrumentsFetch > 24 * 60 * 60 * 1000)) {
+    if (!allInstrumentsCache || listOld(lastAllInstrumentsFetch)) {
       if (kc) {
         allInstrumentsCache = await kc.getInstruments();
         lastAllInstrumentsFetch = now;
@@ -228,7 +244,7 @@ let lastBfoInstrumentsFetch = 0;
  *  (read-only; used by /api/market-snapshot for the nearest-expiry OI). */
 export async function getNfoInstruments(): Promise<any[]> {
   const now = Date.now();
-  if (nfoInstrumentsCache && now - lastInstrumentsFetch < 24 * 60 * 60 * 1000) return nfoInstrumentsCache;
+  if (nfoInstrumentsCache && !listOld(lastInstrumentsFetch)) return nfoInstrumentsCache;
   const kc = getKiteClient();
   // @ts-ignore
   if (!kc || !kc.access_token) return nfoInstrumentsCache || [];
@@ -258,11 +274,11 @@ export async function getIndexFuturesTokens(name: string = 'NIFTY'): Promise<{ t
   // volume to borrow at all.
   const isBse = name === 'SENSEX' || name === 'BANKEX';
   if (isBse) {
-    if (!bfoInstrumentsCache || (now - lastBfoInstrumentsFetch > 24 * 60 * 60 * 1000)) {
+    if (!bfoInstrumentsCache || listOld(lastBfoInstrumentsFetch)) {
       bfoInstrumentsCache = await kc.getInstruments('BFO');
       lastBfoInstrumentsFetch = now;
     }
-  } else if (!nfoInstrumentsCache || (now - lastInstrumentsFetch > 24 * 60 * 60 * 1000)) {
+  } else if (!nfoInstrumentsCache || listOld(lastInstrumentsFetch)) {
     nfoInstrumentsCache = await kc.getInstruments('NFO');
     lastInstrumentsFetch = now;
   }
@@ -362,11 +378,11 @@ export async function getOptionToken(exchange: string, tradingsymbol: string): P
     const isBfo = String(exchange || '').toUpperCase() === 'BFO';
     const now = Date.now();
     if (isBfo) {
-      if (!bfoInstrumentsCache || (now - lastBfoInstrumentsFetch > 24 * 60 * 60 * 1000)) {
+      if (!bfoInstrumentsCache || listOld(lastBfoInstrumentsFetch)) {
         bfoInstrumentsCache = await kc.getInstruments('BFO');
         lastBfoInstrumentsFetch = now;
       }
-    } else if (!nfoInstrumentsCache || (now - lastInstrumentsFetch > 24 * 60 * 60 * 1000)) {
+    } else if (!nfoInstrumentsCache || listOld(lastInstrumentsFetch)) {
       nfoInstrumentsCache = await kc.getInstruments('NFO');
       lastInstrumentsFetch = now;
     }
@@ -393,11 +409,11 @@ export async function resolveOptionContract(
     const isBse = name === 'SENSEX' || name === 'BANKEX';
     const now = Date.now();
     if (isBse) {
-      if (!bfoInstrumentsCache || (now - lastBfoInstrumentsFetch > 24 * 60 * 60 * 1000)) {
+      if (!bfoInstrumentsCache || listOld(lastBfoInstrumentsFetch)) {
         bfoInstrumentsCache = await kc.getInstruments('BFO');
         lastBfoInstrumentsFetch = now;
       }
-    } else if (!nfoInstrumentsCache || (now - lastInstrumentsFetch > 24 * 60 * 60 * 1000)) {
+    } else if (!nfoInstrumentsCache || listOld(lastInstrumentsFetch)) {
       nfoInstrumentsCache = await kc.getInstruments('NFO');
       lastInstrumentsFetch = now;
     }
@@ -434,11 +450,11 @@ export async function findNearestExpiryOption(
   const isBse = underlying === 'SENSEX';
   const now = Date.now();
   if (isBse) {
-    if (!bfoInstrumentsCache || (now - lastBfoInstrumentsFetch > 24 * 60 * 60 * 1000)) {
+    if (!bfoInstrumentsCache || listOld(lastBfoInstrumentsFetch)) {
       bfoInstrumentsCache = await kc.getInstruments('BFO');
       lastBfoInstrumentsFetch = now;
     }
-  } else if (!nfoInstrumentsCache || (now - lastInstrumentsFetch > 24 * 60 * 60 * 1000)) {
+  } else if (!nfoInstrumentsCache || listOld(lastInstrumentsFetch)) {
     nfoInstrumentsCache = await kc.getInstruments('NFO');
     lastInstrumentsFetch = now;
   }
@@ -511,13 +527,13 @@ export async function getContractInfo(tradingsymbol: string): Promise<any | null
     // @ts-ignore
     if (!kc || !kc.access_token) return null;
     const now = Date.now();
-    if (!nfoInstrumentsCache || (now - lastInstrumentsFetch > 24 * 60 * 60 * 1000)) {
+    if (!nfoInstrumentsCache || listOld(lastInstrumentsFetch)) {
       nfoInstrumentsCache = await kc.getInstruments('NFO');
       lastInstrumentsFetch = now;
     }
     let hit = (nfoInstrumentsCache || []).find((i: any) => i.tradingsymbol === tradingsymbol);
     if (!hit) {
-      if (!bfoInstrumentsCache || (now - lastBfoInstrumentsFetch > 24 * 60 * 60 * 1000)) {
+      if (!bfoInstrumentsCache || listOld(lastBfoInstrumentsFetch)) {
         bfoInstrumentsCache = await kc.getInstruments('BFO');
         lastBfoInstrumentsFetch = now;
       }
@@ -702,11 +718,11 @@ async function buildLiveOptionChain(spotSymbol = 'NSE:NIFTY 50', forcedSpot?: nu
     const isBse = spotSymbol.startsWith('BSE:') || spotSymbol.includes('SENSEX') || spotSymbol.includes('BANKEX');
     const optExchange = isBse ? 'BFO' : 'NFO';
     if (isBse) {
-      if (!bfoInstrumentsCache || (now - lastBfoInstrumentsFetch > 24 * 60 * 60 * 1000)) {
+      if (!bfoInstrumentsCache || listOld(lastBfoInstrumentsFetch)) {
         bfoInstrumentsCache = await kc.getInstruments('BFO');
         lastBfoInstrumentsFetch = now;
       }
-    } else if (!nfoInstrumentsCache || (now - lastInstrumentsFetch > 24 * 60 * 60 * 1000)) {
+    } else if (!nfoInstrumentsCache || listOld(lastInstrumentsFetch)) {
         nfoInstrumentsCache = await kc.getInstruments('NFO');
         lastInstrumentsFetch = now;
     }
@@ -730,7 +746,11 @@ async function buildLiveOptionChain(spotSymbol = 'NSE:NIFTY 50', forcedSpot?: nu
     const toDateStr = (d: any): string => d instanceof Date ? d.toISOString().split('T')[0] : String(d).split('T')[0];
 
     // Sort expiries
-    const expiries = Array.from(new Set(niftyInstruments.map((i: any) => toDateStr(i.expiry)))).sort() as string[];
+    // Expired contracts are left out even if the list still holds them (see listOld):
+    // an expired nearest expiry is what left the chain empty on 9 Dec 2026.
+    const chainTodayIst = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().split('T')[0];
+    const expiries = (Array.from(new Set(niftyInstruments.map((i: any) => toDateStr(i.expiry)))).sort() as string[])
+      .filter((d) => d >= chainTodayIst);
     if (expiries.length === 0) throw new Error(`No expiries found for ${nameFilter}`);
     
     let targetExpiry = expiries[0];
