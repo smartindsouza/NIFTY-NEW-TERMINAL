@@ -154,6 +154,30 @@ export async function generateSession(requestToken: string) {
 let allInstrumentsCache: any[] | null = null;
 let lastAllInstrumentsFetch = 0;
 
+// ONE INSTRUMENT LIST IN MEMORY (10 Dec 2026). Martin: "The railway bill has
+// increased. Pls check the usage and help me reduce the bill in future."
+// Memory is most of the Railway bill (Nov-Dec: $5.97 of $12.72), and this server
+// held Zerodha's contract list several times over: the full dump (127k rows,
+// about 50 MB as objects), a separate NFO download (about 60 MB), a BFO one and
+// option_rsi's own NFO copy, each refreshed on its own. Now Zerodha's full dump
+// is downloaded once a day (listOld) and every exchange's list is a filter of
+// it, sharing the same row objects. On Dhan the adapter already does this.
+let dumpRows: any[] | null = null; let dumpAt = 0; let dumpLoading: Promise<any[]> | null = null;
+let dumpByEx: Record<string, any[]> = {};
+export async function sharedInstruments(kc: any, exchange?: string): Promise<any[]> {
+  if (activeBroker() === 'dhan') return kc.getInstruments(exchange);
+  if (!dumpRows || listOld(dumpAt)) {
+    if (!dumpLoading) dumpLoading = (async () => {
+      try { const rows = await kc.getInstruments(); dumpRows = rows; dumpAt = Date.now(); dumpByEx = {}; return rows; }
+      finally { dumpLoading = null; }
+    })();
+    await dumpLoading;
+  }
+  const all = dumpRows || [];
+  if (!exchange) return all;
+  return dumpByEx[exchange] || (dumpByEx[exchange] = all.filter((r: any) => r.exchange === exchange));
+}
+
 /** True when an instrument list fetched at `at` must be fetched again.
  *  THE LIST WAS KEPT FOR 24 HOURS FROM WHEN IT WAS FETCHED, NOT PER DAY (9 Dec
  *  2026). Martin: "I'm not receiving OI data in my chart. The option chain also
@@ -177,7 +201,7 @@ export async function filterInstrumentsAnyExchange(pred: (i: any) => boolean): P
   const kc = getKiteClient();
   if (!kc) return [];
   if (!allInstrumentsCache || listOld(lastAllInstrumentsFetch)) {
-    allInstrumentsCache = await kc.getInstruments();
+    allInstrumentsCache = await sharedInstruments(kc);
     lastAllInstrumentsFetch = Date.now();
   }
   return (allInstrumentsCache || []).filter(pred);
@@ -187,7 +211,7 @@ export async function findInstrumentAnyExchange(pred: (i: any) => boolean): Prom
   const kc = getKiteClient();
   if (!kc) return null;
   if (!allInstrumentsCache || listOld(lastAllInstrumentsFetch)) {
-    allInstrumentsCache = await kc.getInstruments();
+    allInstrumentsCache = await sharedInstruments(kc);
     lastAllInstrumentsFetch = Date.now();
   }
   return (allInstrumentsCache || []).find(pred) || null;
@@ -205,7 +229,7 @@ export async function searchInstruments(query: string, spots: Partial<Record<Maj
     // Cache for 1 day
     if (!allInstrumentsCache || listOld(lastAllInstrumentsFetch)) {
       if (kc) {
-        allInstrumentsCache = await kc.getInstruments();
+        allInstrumentsCache = await sharedInstruments(kc);
         lastAllInstrumentsFetch = now;
       } else {
         return simulatedInstrumentsFallback(q);
@@ -248,7 +272,7 @@ export async function getNfoInstruments(): Promise<any[]> {
   const kc = getKiteClient();
   // @ts-ignore
   if (!kc || !kc.access_token) return nfoInstrumentsCache || [];
-  nfoInstrumentsCache = await kc.getInstruments('NFO');
+  nfoInstrumentsCache = await sharedInstruments(kc, 'NFO');
   lastInstrumentsFetch = now;
   return nfoInstrumentsCache || [];
 }
@@ -275,11 +299,11 @@ export async function getIndexFuturesTokens(name: string = 'NIFTY'): Promise<{ t
   const isBse = name === 'SENSEX' || name === 'BANKEX';
   if (isBse) {
     if (!bfoInstrumentsCache || listOld(lastBfoInstrumentsFetch)) {
-      bfoInstrumentsCache = await kc.getInstruments('BFO');
+      bfoInstrumentsCache = await sharedInstruments(kc, 'BFO');
       lastBfoInstrumentsFetch = now;
     }
   } else if (!nfoInstrumentsCache || listOld(lastInstrumentsFetch)) {
-    nfoInstrumentsCache = await kc.getInstruments('NFO');
+    nfoInstrumentsCache = await sharedInstruments(kc, 'NFO');
     lastInstrumentsFetch = now;
   }
   const pool = (isBse ? bfoInstrumentsCache : nfoInstrumentsCache) || [];
@@ -314,7 +338,7 @@ export async function getBseIndexToken(name: string): Promise<number | null> {
     const kc = getKiteClient();
     // @ts-ignore
     if (!kc || !kc.access_token) return bseIndicesCache ? (bseIndicesCache[key] ?? null) : null;
-    const dump = await kc.getInstruments('BSE');
+    const dump = await sharedInstruments(kc, 'BSE');
     const next: Record<string, number> = {};
     for (const i of dump || []) {
       if (String(i.segment || '').toUpperCase().includes('INDICES')) {
@@ -346,7 +370,7 @@ export async function getGiftNiftyInstrument(): Promise<{ token: number; symbol:
   if (!kc || !kc.access_token) return nseixCache;
   let dump: any[] = [];
   try {
-    dump = await kc.getInstruments('NSEIX');
+    dump = await sharedInstruments(kc, 'NSEIX');
   } catch (e) {
     // NSE IX is a separate segment and the account may not have it enabled.
     // Returning null lets the caller show "unavailable" instead of wrong candles.
@@ -379,11 +403,11 @@ export async function getOptionToken(exchange: string, tradingsymbol: string): P
     const now = Date.now();
     if (isBfo) {
       if (!bfoInstrumentsCache || listOld(lastBfoInstrumentsFetch)) {
-        bfoInstrumentsCache = await kc.getInstruments('BFO');
+        bfoInstrumentsCache = await sharedInstruments(kc, 'BFO');
         lastBfoInstrumentsFetch = now;
       }
     } else if (!nfoInstrumentsCache || listOld(lastInstrumentsFetch)) {
-      nfoInstrumentsCache = await kc.getInstruments('NFO');
+      nfoInstrumentsCache = await sharedInstruments(kc, 'NFO');
       lastInstrumentsFetch = now;
     }
     const pool = (isBfo ? bfoInstrumentsCache : nfoInstrumentsCache) || [];
@@ -410,11 +434,11 @@ export async function resolveOptionContract(
     const now = Date.now();
     if (isBse) {
       if (!bfoInstrumentsCache || listOld(lastBfoInstrumentsFetch)) {
-        bfoInstrumentsCache = await kc.getInstruments('BFO');
+        bfoInstrumentsCache = await sharedInstruments(kc, 'BFO');
         lastBfoInstrumentsFetch = now;
       }
     } else if (!nfoInstrumentsCache || listOld(lastInstrumentsFetch)) {
-      nfoInstrumentsCache = await kc.getInstruments('NFO');
+      nfoInstrumentsCache = await sharedInstruments(kc, 'NFO');
       lastInstrumentsFetch = now;
     }
     const pool = (isBse ? bfoInstrumentsCache : nfoInstrumentsCache) || [];
@@ -451,11 +475,11 @@ export async function findNearestExpiryOption(
   const now = Date.now();
   if (isBse) {
     if (!bfoInstrumentsCache || listOld(lastBfoInstrumentsFetch)) {
-      bfoInstrumentsCache = await kc.getInstruments('BFO');
+      bfoInstrumentsCache = await sharedInstruments(kc, 'BFO');
       lastBfoInstrumentsFetch = now;
     }
   } else if (!nfoInstrumentsCache || listOld(lastInstrumentsFetch)) {
-    nfoInstrumentsCache = await kc.getInstruments('NFO');
+    nfoInstrumentsCache = await sharedInstruments(kc, 'NFO');
     lastInstrumentsFetch = now;
   }
   const pool = (isBse ? bfoInstrumentsCache : nfoInstrumentsCache) || [];
@@ -528,13 +552,13 @@ export async function getContractInfo(tradingsymbol: string): Promise<any | null
     if (!kc || !kc.access_token) return null;
     const now = Date.now();
     if (!nfoInstrumentsCache || listOld(lastInstrumentsFetch)) {
-      nfoInstrumentsCache = await kc.getInstruments('NFO');
+      nfoInstrumentsCache = await sharedInstruments(kc, 'NFO');
       lastInstrumentsFetch = now;
     }
     let hit = (nfoInstrumentsCache || []).find((i: any) => i.tradingsymbol === tradingsymbol);
     if (!hit) {
       if (!bfoInstrumentsCache || listOld(lastBfoInstrumentsFetch)) {
-        bfoInstrumentsCache = await kc.getInstruments('BFO');
+        bfoInstrumentsCache = await sharedInstruments(kc, 'BFO');
         lastBfoInstrumentsFetch = now;
       }
       hit = (bfoInstrumentsCache || []).find((i: any) => i.tradingsymbol === tradingsymbol);
@@ -719,11 +743,11 @@ async function buildLiveOptionChain(spotSymbol = 'NSE:NIFTY 50', forcedSpot?: nu
     const optExchange = isBse ? 'BFO' : 'NFO';
     if (isBse) {
       if (!bfoInstrumentsCache || listOld(lastBfoInstrumentsFetch)) {
-        bfoInstrumentsCache = await kc.getInstruments('BFO');
+        bfoInstrumentsCache = await sharedInstruments(kc, 'BFO');
         lastBfoInstrumentsFetch = now;
       }
     } else if (!nfoInstrumentsCache || listOld(lastInstrumentsFetch)) {
-        nfoInstrumentsCache = await kc.getInstruments('NFO');
+        nfoInstrumentsCache = await sharedInstruments(kc, 'NFO');
         lastInstrumentsFetch = now;
     }
     const instrumentPool = (isBse ? bfoInstrumentsCache : nfoInstrumentsCache) || [];
