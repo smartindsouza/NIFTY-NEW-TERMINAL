@@ -518,9 +518,20 @@ export default function TradeJournal() {
     const eq = funds?.live ? funds?.margins?.equity : null;
     const av = eq?.available || {}, ut = eq?.utilised || {};
     const num = (v: any) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
+    // TODAY'S CHARGES TAKEN OFF (10 Dec 2026). Martin: "Why don't you include the
+    // total charges in the available margin screen as well. So that I get a final
+    // figure available". Zerodha's figure (equity.net) does not take the day's
+    // brokerage, STT, exchange fees, stamp and GST off until the contract note at
+    // the end of the day, so the big figure is now Zerodha's minus today's charges
+    // from the journal (Zerodha's own where known, estimated otherwise), with
+    // Zerodha's figure and the charges shown beneath it.
+    const todayCharges = Math.round((sumDays(byDay, today, today).charges || 0) * 100) / 100;
+    const zNet = eq ? num(eq.net) : null;
+    const finalNet = zNet === null ? null : zNet - todayCharges;
     const rows: [string, number | null][] = [
       ['Opening balance', num(av.opening_balance)], ['Available cash', num(av.cash)], ['Payin', num(av.intraday_payin)], ['Payout', num(ut.payout)],
       ['Option premium', num(ut.option_premium)], ['SPAN', num(ut.span)], ['Exposure', num(ut.exposure)], ['Collateral', num(av.collateral)],
+      ["Today's charges", eq ? todayCharges : null], ['Available (Zerodha)', zNet],
     ];
     return (
       <div data-journal-page="funds" className="w-full md:max-w-[560px] lg:max-w-[880px] mx-auto min-h-screen lg:pt-6">
@@ -529,7 +540,12 @@ export default function TradeJournal() {
           <button type="button" data-journal="back" aria-label="Back" onClick={() => navigate('/journal')} className="absolute left-[14px] top-[22px] h-10 w-10 flex items-center justify-center active:opacity-60"><ArrowLeft size={24} strokeWidth={1.8} /></button>
           {data?.accountId && <span data-funds="account" className={cn('absolute right-4 top-[36px] text-[12px] leading-none font-semibold', LINK)}>{data.accountId}</span>}
           <div className="absolute inset-x-0 top-[82px] text-[12px] leading-none font-semibold">Available Margin</div>
-          <div data-funds="balance" className="absolute inset-x-0 top-[110px] text-[32px] leading-none font-bold">{eq ? inr2(num(eq.net)) : fundsLoading ? '…' : '—'}</div>
+          <div data-funds="balance" className="absolute inset-x-0 top-[104px] text-[32px] leading-none font-bold">{eq ? inr2(finalNet) : fundsLoading ? '…' : '—'}</div>
+          {eq && todayCharges > 0 && (
+            <div data-funds="after-charges" className="absolute inset-x-0 top-[143px] text-[11px] leading-none font-medium text-muted-foreground">
+              Zerodha {inr2(zNet)} − today's charges {inr2(todayCharges)}
+            </div>
+          )}
           <div data-funds="used" className="absolute inset-x-0 top-[166px] text-[12px] leading-none font-bold">{eq ? `Used Margin ${inr2(num(ut.debits))}` : funds && !funds.live ? 'Log in to Zerodha' : ''}</div>
           {eq && (
             <button type="button" data-funds="more" onClick={() => setFundsMore((m) => !m)} className="absolute left-1/2 -translate-x-1/2 top-[178px] h-7 px-3 text-[12px] leading-none font-medium text-primary">
