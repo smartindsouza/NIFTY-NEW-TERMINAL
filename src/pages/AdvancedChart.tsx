@@ -9046,7 +9046,14 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     {
       const m = /^(BANKNIFTY|NIFTY|SENSEX)\d/.exec(String(sym).toUpperCase());
       const root = m ? (m[1] as 'NIFTY' | 'BANKNIFTY' | 'SENSEX') : null;
-      if (root && !isOptionPane && root !== underlying && (underlying === 'NIFTY' || underlying === 'BANKNIFTY' || underlying === 'SENSEX')) setUnderlying(root);
+      // NOT ON THE DESKTOP SPLIT'S INDEX HALF (10 Dec 2026). Martin: "when nifty
+      // spot is open on the left tab and sensex options on the right. When I
+      // switch to sensex option tab, the left tab automatically switches to sensex
+      // from nifty. I don't want that to happen." With two halves the option of
+      // the trade is already on the right; the left keeps the index he put there.
+      // The phone's single chart and ScalperX's upper chart still follow the trade.
+      const deskSplitSpot = isSpotPane && !scalp;
+      if (root && !isOptionPane && !deskSplitSpot && root !== underlying && (underlying === 'NIFTY' || underlying === 'BANKNIFTY' || underlying === 'SENSEX')) setUnderlying(root);
     }
     // Closed on purpose: still resolve the contract (the trade tab, the exit
     // button and the premium rule all need it) but do NOT reopen the chart.
