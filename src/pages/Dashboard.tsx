@@ -14,7 +14,8 @@ import { FuturesHeatmap } from '../components/FuturesHeatmap';
 export function Dashboard() {
   const [timeframe, setTimeframe] = useState(() => {
     try {
-      return localStorage.getItem('timeframe') || "15";
+      const t = localStorage.getItem('timeframe');
+      return (t === '3' ? '5' : t) || "15"; // 3m removed (10 Dec 2026)
     } catch(e) {
       return "15";
     }

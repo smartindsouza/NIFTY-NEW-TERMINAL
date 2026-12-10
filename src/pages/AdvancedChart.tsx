@@ -2990,7 +2990,9 @@ function deriveZoneFvgs(zones: { top: number; bottom: number; time: number; endT
 // intraday timeframe, as before — a saved setting without it means that.
 type SbSettings = { on: boolean; color: string; opacity: number; thickness: number; lineStyle: number; maxTf: number };
 const SB_DEFAULTS: SbSettings = { on: false, color: '#94a3b8', opacity: 55, thickness: 1, lineStyle: 0, maxTf: 240 };
-const SB_TF_CHOICES: [number, string][] = [[1, '1m'], [3, '3m'], [5, '5m'], [15, '15m'], [60, '1h'], [240, '4h']];
+/** A saved 3-minute timeframe becomes 5 minutes: 3m was removed (10 Dec 2026). */
+export const noThreeMin = (tf: string | null | undefined): string | undefined => (tf == null ? undefined : String(tf) === '3' ? '5' : tf);
+const SB_TF_CHOICES: [number, string][] = [[1, '1m'], [5, '5m'], [15, '15m'], [60, '1h'], [240, '4h']];
 function deriveSessionBreaks(candles: any[]): { prevTime: number; time: number }[] {
   const out: { prevTime: number; time: number }[] = [];
   let prevDay = -1, prevTime = 0;
@@ -4810,9 +4812,12 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   const rrCanvasRef = useRef<HTMLCanvasElement>(null);
   const serverTimeOffsetRef = useRef<number>(0);
   
+  // NO 3-MINUTE CHARTS (10 Dec 2026). Martin: "Remove the 3min time frame from
+  // every chart. I don't use it ever". It is gone from every list; a chart saved
+  // on 3m opens on 5m instead of a timeframe no list can show (noThreeMin).
   const [timeframe, setTimeframe] = useState(() => {
     try {
-      return localStorage.getItem('timeframe') || "15";
+      return noThreeMin(localStorage.getItem('timeframe')) || "15";
     } catch(e) {}
     return "15";
   });
@@ -6091,6 +6096,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     const saved = readTfMap()[chartKey];
     let next = saved;
     if (!next) { try { next = localStorage.getItem('timeframe') || undefined; } catch (e) {} }
+    next = noThreeMin(next);
     if (next && next !== timeframe) setTimeframe(next);
   }, [chartKey]);
 
@@ -11116,7 +11122,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       let others: string[] = [];
       try {
         const saved = JSON.parse(localStorage.getItem('timeframesRecent') || '[]');
-        others = (Array.isArray(saved) ? saved : []).map(String).filter((t: string) => t !== String(timeframe) && /^\d+$/.test(t)).slice(0, 2);
+        others = (Array.isArray(saved) ? saved : []).map(String).filter((t: string) => t !== String(timeframe) && t !== '3' && /^\d+$/.test(t)).slice(0, 2);
       } catch (e) {}
       for (const tf of others) {
         queryClient.prefetchQuery({
@@ -18526,7 +18532,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               <>
                 <div className="touch-none md:hidden fixed inset-0 z-[88]" aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); sheetClosedAtRef.current = Date.now(); setTfOpen(false); }} />
                 <div data-interval-sheet="" className="md:hidden fixed inset-x-2 bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] z-[90] bg-card border border-foreground/15 dark:border-white/10 rounded-xl shadow-2xl overflow-hidden">
-                  {([['1', '1m'], ['3', '3m'], ['5', '5m'], ['15', '15m'], ['60', '1h'], ['240', '4h'], ['1440', '1D'], ['10080', '1W'], ['43200', '1M']] as const).map(([k, label]) => (
+                  {([['1', '1m'], ['5', '5m'], ['15', '15m'], ['60', '1h'], ['240', '4h'], ['1440', '1D'], ['10080', '1W'], ['43200', '1M']] as const).map(([k, label]) => (
                     <button key={k} type="button" data-interval-pick={k} onClick={() => { setTimeframe(k); setTfOpen(false); }}
                       className={`w-full flex items-center justify-between px-3 py-2.5 text-left text-[13px] font-medium active:bg-muted ${String(timeframe) === k ? 'text-primary' : 'text-foreground'}`}>
                       <span>{label}</span>{String(timeframe) === k && <Check size={15} />}
@@ -18542,7 +18548,6 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               className="appearance-none text-center bg-muted/40 text-foreground border border-0 text-xs md:text-sm rounded-md md:rounded-full px-3 focus:outline-none focus:ring-1 focus:ring-primary h-9 [&::-ms-expand]:hidden shrink-0 max-md:hidden max-md:absolute max-md:inset-0 max-md:h-full max-md:w-full max-md:opacity-0"
             >
               <option value="1">1m</option>
-              <option value="3">3m</option>
               <option value="5">5m</option>
               <option value="15">15m</option>
               <option value="60">1h</option>
@@ -20630,7 +20635,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                     const pos = r ? { right: Math.max(4, window.innerWidth - r.right + 4), bottom: window.innerHeight - r.top + 2, maxHeight: Math.max(120, r.top - 2 - ceil) } : { right: 4, bottom: 32 };
                     return (
                   <div data-interval-sheet="" style={pos} className="fixed z-[90] min-w-[96px] bg-card border border-white/10 rounded-xl shadow-2xl overflow-y-auto overscroll-contain">
-                    {([['1', '1m'], ['3', '3m'], ['5', '5m'], ['15', '15m'], ['60', '1h'], ['240', '4h'], ['1440', '1D']] as const).map(([k, label]) => (
+                    {([['1', '1m'], ['5', '5m'], ['15', '15m'], ['60', '1h'], ['240', '4h'], ['1440', '1D']] as const).map(([k, label]) => (
                       <button key={k} type="button" data-interval-pick={k} onClick={() => { setTimeframe(k); setTfOpen(false); }}
                         className={`w-full flex items-center justify-between gap-3 px-3 py-2 text-left text-[13px] font-medium active:bg-muted ${String(timeframe) === k ? 'text-primary' : 'text-foreground'}`}>
                         <span>{label}</span>{String(timeframe) === k && <Check size={14} />}
