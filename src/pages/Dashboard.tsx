@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { LoadingBars } from '@/components/ui/loading-bars';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { TrendingUp, Activity, ArrowRight, ArrowDownRight, TrendingDown, AlignLeft } from 'lucide-react';
@@ -6,7 +7,6 @@ import { cn } from '@/lib/utils';
 import { Progress } from '@/components/ui/progress';
 import { computeMasterSignal } from '@/lib/decisionEngine';
 import { motion } from 'motion/react';
-import { Skeleton } from '@/components/ui/skeleton';
 import { FolderCard } from '@/components/ui/card';
 import { notificationService } from '../lib/notificationService';
 import { TodaysBiasCard } from '../components/TodaysBiasCard';
@@ -238,10 +238,10 @@ export function Dashboard() {
   // the same with it or without it, now as before.
   if (!chain || !analytics || !taData) {
     return (
-      <div className="p-8 space-y-6">
-        <Skeleton className="h-12 w-64 bg-card/50 backdrop-blur-md rounded-xl" />
-        <Skeleton className="h-[200px] w-full bg-card/50 backdrop-blur-md rounded-xl" />
-        <Skeleton className="h-[600px] w-full bg-card/50 backdrop-blur-md rounded-xl" />
+      <div className="px-4 py-4 md:p-8 space-y-4">
+        <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="figures" rows={3} /></div>
+        <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="chart" className="h-40" /></div>
+        <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="list" rows={4} /></div>
       </div>
     );
   }

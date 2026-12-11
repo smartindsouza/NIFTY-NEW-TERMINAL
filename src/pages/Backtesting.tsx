@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { LoadingBars } from '@/components/ui/loading-bars';
 import { PageHeader } from '@/components/ui/card';
-import { Play, TrendingUp, Calendar, AlertTriangle, CheckCircle2, LineChart, Settings2 } from "lucide-react";
+import { Play, Calendar, AlertTriangle, CheckCircle2, LineChart, Settings2 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
@@ -162,10 +163,7 @@ export default function Backtesting() {
         <div className="md:col-span-2">
           {running ? (
             <div className="h-full min-h-[250px] flex flex-col items-center justify-center bg-card/40 border border-0 rounded-xl p-8 text-center space-y-4">
-              <div className="relative">
-                <div className="w-12 h-12 rounded-full border-4 border-primary/20 border-t-primary animate-spin"></div>
-                <TrendingUp className="w-5 h-5 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-              </div>
+              <LoadingBars variant="chart" className="w-full h-32" />
               <div className="space-y-1">
                 <p className="text-sm font-semibold text-foreground/90">Processing Historical Tick Stream</p>
                 <p className="text-xs text-muted-foreground">Loading historical option chains and simulating premium decay...</p>

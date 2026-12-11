@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { LoadingBars } from '@/components/ui/loading-bars';
 import { FolderCard } from '@/components/ui/card';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
@@ -107,7 +108,7 @@ export default function GammaBlast() {
           <div className="flex items-center gap-1 text-[11px] text-muted-foreground mb-1.5"><Clock className="w-3 h-3" /> {data.expiry.minutesToClose} min to close</div>
         )}
         <div className={cn('text-sm leading-relaxed', lvl === 'SETUP' ? 'text-foreground' : 'text-foreground/90')}>
-          {ok ? data.verdict : (data?.error || 'Loading…')}
+          {ok ? data.verdict : (data?.error || <LoadingBars variant="line" className="py-1" />)}
         </div>
       </FolderCard>
 

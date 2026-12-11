@@ -4,6 +4,7 @@
  */
 
 import { lazy, Suspense, useState, useEffect, type ComponentType } from 'react';
+import { LoadingBars } from '@/components/ui/loading-bars';
 import { Redirect, Route, Switch, useLocation } from 'wouter';
 import { OptionChainHost } from './components/OptionChainSheet';
 import { JodiHost } from './components/JodiCard';
@@ -102,11 +103,9 @@ const queryClient = new QueryClient({
 
 function TerminalLoader() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-4">
-      <div className="relative">
-        <div className="w-10 h-10 rounded-full border-2 border-primary/20 border-t-primary animate-spin"></div>
-      </div>
-      <p className="text-xs text-muted-foreground font-mono">Lazy-loading terminal module...</p>
+    <div className="px-4 py-4 md:p-8 space-y-4">
+      <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="figures" rows={3} label="Loading the screen" /></div>
+      <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="list" rows={4} label="Loading the screen" /></div>
     </div>
   );
 }

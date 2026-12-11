@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { LoadingBars } from '@/components/ui/loading-bars';
 import { Compass, ChevronDown, TrendingUp, TrendingDown, MoveHorizontal, Bell, BellRing, BellOff, TriangleAlert, History, Clock } from 'lucide-react';
 import { FolderCard } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -120,7 +121,7 @@ function PastBiasesList() {
   const rows = data?.records || [];
   return (
     <div className="rounded-lg border border-border divide-y divide-border/60 max-h-72 overflow-y-auto">
-      {isLoading && <div className="px-3 py-2 text-xs text-muted-foreground">Loading…</div>}
+      {isLoading && <LoadingBars variant="list" rows={3} className="px-3 py-2" />}
       {!isLoading && rows.length === 0 && <div className="px-3 py-2 text-xs text-muted-foreground">No biases recorded yet.</div>}
       {rows.map((r) => (
         <div key={r.date} className="flex items-center gap-2 px-3 py-2 text-xs">
@@ -207,7 +208,7 @@ export function TodaysBiasCard() {
 
   // Header line, whatever the state.
   let title: React.ReactNode, sub: React.ReactNode = null;
-  if (isLoading) title = <span className="text-muted-foreground">Loading today's bias…</span>;
+  if (isLoading) title = <LoadingBars variant="line" label="Loading today's bias" />;
   else if (isError) title = <span className="text-muted-foreground">Bias unavailable — could not reach the terminal.</span>;
   else if (!rec) title = <span className="text-muted-foreground">Awaiting 9:32 bias…</span>;
   else if (rev) title = <span data-bias-reversed="" className="font-semibold">Reversed to {rev.to} at {time12IST(rev.at)} — NIFTY's 15-min candle closed {fmtLevel(rev.close)}, {rev.to === 'bullish' ? 'above' : 'below'} the morning's invalidation level {fmtLevel(rev.level)}.</span>;

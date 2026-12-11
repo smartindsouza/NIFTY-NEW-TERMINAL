@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
+import { LoadingBars } from '@/components/ui/loading-bars';
 import axios from 'axios';
 import { Card, CardChip, CardHeader, CardTitle, PageHeader } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowRight, ArrowDownRight, TrendingUp, TrendingDown, Building, Briefcase, Activity, AlertCircle, Banknote, Landmark, Scale } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -50,8 +50,8 @@ export function FiiDii() {
   if (isLoading || !fiiDiiData) {
     return (
       <div className="p-4 md:p-8 space-y-6">
-        <Skeleton className="h-12 w-64 bg-card/50 backdrop-blur-md rounded-xl" />
-        <Skeleton className="h-[200px] w-full bg-card/50 backdrop-blur-md rounded-xl" />
+        <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="figures" rows={3} /></div>
+        <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="chart" className="h-48" /></div>
       </div>
     );
   }

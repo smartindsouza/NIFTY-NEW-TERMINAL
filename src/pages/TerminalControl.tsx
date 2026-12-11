@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { LoadingBars } from '@/components/ui/loading-bars';
 import { PageHeader } from '@/components/ui/card';
 import { useLocation } from "wouter";
 import { 
@@ -211,7 +212,7 @@ export default function TerminalControl() {
                 <div className="flex items-center justify-between gap-2 overflow-hidden">
                   <div className="font-mono text-sm font-bold text-primary bg-background/65 px-3 py-2.5 rounded-lg border border-border/10 flex-1 truncate select-all flex items-center justify-between">
                     {loadingIp ? (
-                      <span className="text-muted-foreground animate-pulse text-xs">Fetching Outbound IP...</span>
+                      <LoadingBars variant="line" label="Fetching the outbound IP" />
                     ) : (
                       serverIp || "Not fetched"
                     )}

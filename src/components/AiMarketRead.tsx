@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LoadingBars } from '@/components/ui/loading-bars';
 
 interface Props {
   taInfo?: any;
@@ -194,7 +195,7 @@ export default function AiMarketRead({
 
       {error && <div className="text-rose-400">{error}</div>}
 
-      {loading && !read && <div className="text-muted-foreground">Reading the tape…</div>}
+      {loading && !read && <LoadingBars variant="list" rows={3} label="Reading the tape" />}
 
       {read && (
         <div className="flex flex-col gap-2">

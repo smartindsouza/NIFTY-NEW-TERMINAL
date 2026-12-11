@@ -1,7 +1,8 @@
 import { useRef } from "react";
+import { LoadingBars } from '@/components/ui/loading-bars';
 import { FolderCard, PageHeader } from '@/components/ui/card';
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, RefreshCw, Building2, Landmark } from "lucide-react";
+import { RefreshCw, Building2, Landmark } from "lucide-react";
 
 // ============================================================================
 // INSTITUTIONAL FLOW — the latest published FII/FPI and DII cash-market day,
@@ -106,13 +107,13 @@ export function InstitutionalFlow() {
           net flow card with the above tab. So that the empty area below the tabs
           is removed"): once the day is in, the combined net flow is this card's
           body (below); until then the header stands alone. */}
-      {!latest && <PageHeader icon={<Landmark className="w-4 h-4" />} title="Institutional Flow" />}
-
-      {isLoading && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground py-10 justify-center">
-          <Loader2 className="w-4 h-4 animate-spin" /> Fetching the latest report…
-        </div>
-      )}
+      {/* While the report loads, the loading bars are the header card's body, so
+          the tab does not sit over an empty strip with the bars in a card below. */}
+      {isLoading ? (
+        <FolderCard icon={<Landmark className="w-4 h-4" />} title="Institutional Flow" className="px-5 pb-5">
+          <LoadingBars variant="figures" rows={3} label="Fetching the latest report" />
+        </FolderCard>
+      ) : !latest && <PageHeader icon={<Landmark className="w-4 h-4" />} title="Institutional Flow" />}
 
       {unavailable && (
         <div className="bg-card px-5 py-8 text-center space-y-2 fcard-plain">

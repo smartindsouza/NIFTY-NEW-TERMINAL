@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { LoadingBars } from '@/components/ui/loading-bars';
 import { FolderCard } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { FlaskConical, Play, AlertTriangle, TrendingUp, TrendingDown, Info, CheckCircle2, XCircle, BarChart3, Bell, Filter, List } from 'lucide-react';
@@ -203,7 +204,12 @@ export default function RsiBacktest() {
         </button>
       </div>
 
-      {loading && <div className="text-center text-muted-foreground py-10 text-sm">Pulling history from Kite and crunching trades… this can take a few seconds.</div>}
+      {loading && (
+        <div className="py-6 space-y-5">
+          <LoadingBars variant="figures" rows={3} />
+          <p className="text-center text-muted-foreground text-xs">Pulling history from Kite and crunching trades… this can take a few seconds.</p>
+        </div>
+      )}
       {error && (
         <div className="flex items-center gap-2 text-sm text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-3">
           <AlertTriangle className="w-4 h-4 shrink-0" /> {error}

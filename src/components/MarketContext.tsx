@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
+import { LoadingBars } from '@/components/ui/loading-bars';
 import { lockPageScroll } from '../lib/scrollLock';
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -748,7 +749,7 @@ export default function MarketContext({ tabHidden = false }: { tabHidden?: boole
             <div className="pl-3 pr-[78px] py-3 text-right text-xs text-slate-500">
               {data && (data as any).success === false
                 ? <span className="text-primary/80 font-mono text-[10px]">server error: {String((data as any).error || 'unknown').slice(0, 90)}</span>
-                : data ? 'no rows returned' : 'Loading…'}
+                : data ? 'no rows returned' : <LoadingBars variant="list" rows={3} className="text-left" />}
             </div>
           )}
           {!collapsed.us && us.map((m) => (
@@ -767,7 +768,7 @@ export default function MarketContext({ tabHidden = false }: { tabHidden?: boole
             open={status.uk}
           />
           {!collapsed.uk && uk.length === 0 && (
-            <div className="pl-3 pr-[78px] py-3 text-right text-xs text-slate-500">Loading…</div>
+            <div className="pl-3 pr-[78px] py-3"><LoadingBars variant="list" rows={2} /></div>
           )}
           {!collapsed.uk && uk.map((m) => (
             <WheelRow key={m.key} m={m} onOpen={openChart(m)} />
@@ -785,7 +786,7 @@ export default function MarketContext({ tabHidden = false }: { tabHidden?: boole
             open={globalMkts.length ? globalMkts.some((m) => m.open === true) : undefined}
           />
           {!collapsed.global && globalMkts.length === 0 && (
-            <div className="pl-3 pr-[78px] py-3 text-right text-xs text-slate-500">Loading…</div>
+            <div className="pl-3 pr-[78px] py-3"><LoadingBars variant="list" rows={3} /></div>
           )}
           {!collapsed.global && globalMkts.map((m) => (
             <WheelRow key={m.key} m={m} onOpen={openChart(m)} />

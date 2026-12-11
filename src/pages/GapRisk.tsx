@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { LoadingBars } from '@/components/ui/loading-bars';
 import { PageHeader, FolderCard } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
@@ -159,7 +160,7 @@ export default function GapRisk() {
         <p className="mt-2 opacity-70">Educational tool, not investment advice. When risk reads high, the safe play is managing exposure — not guessing direction.</p>
       </FolderCard>
 
-      {isLoading && <div className="text-center text-muted-foreground py-6 text-sm">Loading…</div>}
+      {isLoading && <LoadingBars variant="figures" className="py-6 px-2" />}
     </div>
   );
 }

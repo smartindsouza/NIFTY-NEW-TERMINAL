@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { LoadingBars } from '@/components/ui/loading-bars';
 import { FolderCard } from '@/components/ui/card';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
@@ -51,7 +52,7 @@ export default function PremiumPulse() {
       </FolderCard>
 
       {!ok ? (
-        <div className="bg-card p-5 text-sm text-muted-foreground fcard-plain">{data?.error || 'Loading…'}</div>
+        <div className="bg-card p-5 text-sm text-muted-foreground fcard-plain">{data?.error || <LoadingBars variant="figures" />}</div>
       ) : (
         <>
           {/* Verdict */}

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { LoadingBars } from '@/components/ui/loading-bars';
 import { cn } from '@/lib/utils';
 import { FlaskConical, CheckCircle2, XCircle, Clock, AlertTriangle } from 'lucide-react';
 
@@ -256,7 +257,7 @@ export default function Research() {
         )}
       </div>
 
-      {loading && <div className="text-xs text-muted-foreground font-mono animate-pulse">Loading results…</div>}
+      {loading && <LoadingBars variant="list" rows={4} label="Loading results" />}
 
       <div className="space-y-4">
         {cards.map(c => {

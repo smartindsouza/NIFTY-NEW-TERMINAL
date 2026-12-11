@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState, useEffect, useLayoutEffect } from "react";
+import { LoadingBars } from '@/components/ui/loading-bars';
 import { useTodayBias, isRecord as isBiasRecord, istToday as biasIstToday, BIAS_LINES_KEY } from "../lib/bias";
 import { useQuery, keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import { Loader2, X, Plus, ChevronDown, Check, Eye, Settings, Edit2, Zap, SlidersHorizontal, RefreshCw, Cpu, ChevronsUp, ChevronsDown, ChevronRight, Copy, Trash2, Search, PencilRuler, Minus, Slash, RectangleHorizontal, AlignJustify, TrendingDown, Type as TypeIcon, Move as MoveIcon, ArrowLeft, CalendarRange, ChartNoAxesCombined, TrendingUp, Star, Bell, Link2, CandlestickChart, GripVertical, RotateCw } from "lucide-react";
@@ -18056,8 +18057,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
 
 
       {isLoading && (!chartData || chartData.candles.length === 0) ? (
-        <div className="flex items-center justify-center flex-grow">
-          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        <div className="flex flex-col flex-grow min-h-0 justify-end">
+          <LoadingBars variant="chart" className="flex-grow h-full" label="Loading the chart" />
         </div>
       ) : (
       <div className="flex flex-col flex-grow gap-0 md:gap-2 min-h-0">

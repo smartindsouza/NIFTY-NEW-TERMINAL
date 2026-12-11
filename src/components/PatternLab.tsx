@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LoadingBars } from '@/components/ui/loading-bars';
 import { useQuery } from "@tanstack/react-query";
 import { ChartCandlestick, Loader2, Plus, Trash2 } from "lucide-react";
 import { Card, CardChip, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -192,7 +193,7 @@ export default function PatternLab() {
           <b> approved rules</b> catch each one — and if not, which check failed. The 2-year test of those rules is further down.
         </p>
 
-        {isLoading && <div className="flex items-center gap-2 text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Fetching exact candles from Zerodha…</div>}
+        {isLoading && <LoadingBars variant="chart" className="h-40" label="Fetching exact candles" />}
         {data?.error && <div className="text-red-500 text-xs">Could not fetch candles: {data.error}</div>}
 
         {data && (

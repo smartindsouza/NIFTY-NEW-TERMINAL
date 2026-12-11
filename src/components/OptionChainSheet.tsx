@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { LoadingBars } from '@/components/ui/loading-bars';
 import { lockPageScroll } from '../lib/scrollLock';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -559,7 +560,7 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
             up and down is the browser's: what its parent says stops at it. */}
         <div ref={listRef} data-chain="list" className="flex-1 min-h-0 overflow-y-auto overscroll-contain" style={{ touchAction: 'pan-y', paddingBottom: !wide && onClose ? (basket.on ? 62 : 'calc(64px + env(safe-area-inset-bottom))') : undefined }}>
           {!strikes.length
-            ? <div className="h-40 flex items-center justify-center text-[12px] text-foreground/50">Loading…</div>
+            ? <LoadingBars variant="list" rows={8} className="px-4 py-4" label="Loading the option chain" />
             : (
               <div className="relative flex" style={{ height: total }}>
                 {side(false)}
