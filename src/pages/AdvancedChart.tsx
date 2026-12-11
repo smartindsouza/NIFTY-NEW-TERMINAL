@@ -18333,7 +18333,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                   </button>
                 </div>
                 {optionMenuOpen && (
-                  <div className="absolute left-0 top-full mt-1 z-[60] min-w-[190px] max-h-[50vh] overflow-y-auto bg-card border border-white/10 rounded-md shadow-2xl">
+                  <div data-opt-menu className="absolute left-0 top-full mt-1 z-[60] min-w-[190px] max-h-[50vh] overflow-y-auto bg-card border border-white/10 rounded-md shadow-2xl">
                     {tabCharts
                       .map((c) => {
                       const active = selectedInstrument?.tradingsymbol === c.tradingsymbol;
@@ -18342,7 +18342,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                           className={`flex items-center justify-between gap-2 px-3 py-2 transition-colors ${active ? 'bg-primary/15' : 'hover:bg-muted'}`}>
                           <button
                             onClick={() => { setSelectedInstrument(c); setOptionMenuOpen(false); }}
-                            className={`text-xs font-mono font-bold text-left truncate ${active ? 'text-primary' : 'text-foreground/80'}`}>
+                            className={`text-xs font-mono font-bold text-left truncate max-md:whitespace-normal max-md:break-words max-md:leading-snug ${active ? 'text-primary' : 'text-foreground/80'}`}>
+                            {/* On a phone the list is only as wide as the accent tab
+                                (THE LISTS HANG FROM THEIR TABS, src/index.css), so the
+                                name wraps rather than losing its expiry to an ellipsis. */}
                             {prettyOptionName(c.tradingsymbol,
                               contractExpiry?.symbol === c.tradingsymbol ? contractExpiry.expiry : null)}
                           </button>

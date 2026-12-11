@@ -541,10 +541,16 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     [data-chart-head] [data-ctab-wrap='spot'] {
         flex: 0 1 auto;
         max-width: calc(100% - var(--fc-slope) - 96px);
-        z-index: 2;
     }
+    /* The tabs, not their boxes, carry the layering (11 Dec 2026; THE LISTS HANG
+       FROM THEIR TABS). A box with a z-index of its own walls in everything in it,
+       the list that opens from the tab included, and the body's strip (z 3)
+       then lay across the top of the list. With the order on the tabs, the
+       index's tab is still over the accent one and the strip over both, and the
+       lists (z 60) come in front of the strip. */
     [data-chart-head] [data-ctab='spot'] {
         position: relative;
+        z-index: 2;
         height: 100%;
         overflow: visible;
         gap: 8px;
@@ -575,9 +581,10 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
         flex: 1 1 0;
         min-width: 96px;
         margin-top: 24px;
-        z-index: 1;
     }
     [data-chart-head] [data-ctab='opt'] {
+        position: relative;
+        z-index: 1;
         height: 100%;
         overflow: hidden;
         align-items: center;
@@ -608,6 +615,37 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     [data-chart-head] [data-ctab] > button:last-child:not(:first-child) { margin-left: 4px; }
     [data-chart-head] [data-ctab][data-head-tab='off'] > button { opacity: 0.6; }
 
+    /* THE LISTS HANG FROM THEIR TABS (11 Dec 2026). Martin: "Move the spot chart
+       list upwards to stay just below the nifty tab and keep it centered to the
+       tab. Also keep the width of the list same as the width of the nifty tab.
+       Do the same for the options tab and its list as well". Each tab's box runs
+       on below the tab by the tuck (--fc-tuck, where the body comes in front of
+       it), so the lists opened that far below the tab's foot. Now each opens just
+       under the foot. The two tabs share the S-curve between them, and the eye
+       reads its middle as their meeting point, so the index's list runs from the
+       tab's left edge to half-way across the curve, and the options list from
+       half-way across it to its tab's right edge: each as wide as its tab looks,
+       centred under it, and the two lists end where the tabs meet. */
+    [data-chart-head] [data-index-menu],
+    [data-chart-head] [data-opt-menu] {
+        top: calc(100% - var(--fc-tuck) + 6px);
+        margin-top: 0;
+        min-width: 0;
+        border-radius: 16px;
+    }
+    /* The accent tab's box clips (BEHIND THE CHART, NOT OVER IT below), and a
+       clip walls in its contents as a z-index does; its list is never open while
+       searching, which is all the clip is for, so it is let go while the list is up. */
+    [data-chart-head] [data-ctab-wrap='opt']:has([data-opt-menu]) { clip-path: none; transition: none; }
+    [data-chart-head] [data-index-menu] {
+        left: 0;
+        right: calc(var(--fc-slope) / -2);
+    }
+    [data-chart-head] [data-opt-menu] {
+        left: calc(var(--fc-slope) / 2);
+        right: 0;
+    }
+
     /* SEARCHING (11 Dec 2026; SEARCH TYPES IN THE TAB ITSELF in
        AdvancedChart.tsx). The index's tab holds only the field and runs on to
        where its S-curve meets the page's edge; it comes in front of the body's
@@ -618,9 +656,9 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     [data-chart-head] [data-layout='selector'][data-searching] [data-ctab-wrap='spot'] {
         flex: 1 1 auto;
         max-width: calc(100% - var(--fc-slope) + 1px);
-        z-index: 4;
     }
     [data-chart-head] [data-layout='selector'][data-searching] [data-ctab='spot'] {
+        z-index: 4;
         padding: 0 4px var(--fc-tuck) 8px;
     }
     /* What is typed stands in the middle of the tab, as its name does. */
