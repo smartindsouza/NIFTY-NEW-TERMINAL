@@ -213,6 +213,13 @@
     margin: 0 !important;
     justify-content: center !important;
     text-align: center !important;
+    /* The card's own curve, not a pill (11 Dec 2026; Martin: "The corners of the
+       notification banner is too much rounded. Match the corner roundness with
+       the card behind it"). The card behind it is rounded 34px and the toast
+       sits 8px inside it (see the mobileOffset in App.tsx), so 34 - 8 = 26px
+       keeps the two curves parallel, the gap even all round the corner. A
+       one-line toast is shorter than 52px, so it still comes out a pill. */
+    border-radius: 26px !important;
   }
 }
 
