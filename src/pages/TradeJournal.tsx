@@ -569,7 +569,15 @@ export default function TradeJournal() {
   // the end of the day, so the big figure is now Zerodha's minus today's charges
   // from the journal (Zerodha's own where known, estimated otherwise), with
   // Zerodha's figure and the charges shown beneath it.
-  const todayCharges = Math.round((sumDays(byDay, today, today).charges || 0) * 100) / 100;
+  // THE SESSION'S CHARGES, NOT THE CALENDAR DAY'S (11 Dec 2026). Martin, with the
+  // margin statement at 1:24 AM in Dubai showing "Today's charges ₹0.00" after a
+  // day of trades: "Why is Today charges missing here?" This summed `today`, the
+  // date in India, which had turned over at midnight IST to a day with no trades,
+  // while the journal's own D figures (₹559.59 of charges that day) go by
+  // `session`, which stays on the session just ended until 9:00 AM IST (see
+  // SESSION_ROLLS_AT_HOUR). Zerodha's margin figures are that session's too until
+  // the next morning, so the charges taken off them must be the same session's.
+  const todayCharges = Math.round((sumDays(byDay, session, session).charges || 0) * 100) / 100;
   const zNet = eq ? num(eq.net) : null;
   const finalNet = zNet === null ? null : zNet - todayCharges;
   const fundRows: [string, number | null][] = [
