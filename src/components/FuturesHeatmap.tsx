@@ -48,24 +48,27 @@ function marketOpen(now = Date.now()) {
   return wd >= 1 && wd <= 5 && m >= 555 && m < 930;
 }
 
+// ACCENT MODE: each shade is a --am-* variable set only while the mode is on
+// (src/index.css), the accent for red and the chosen green alternative for
+// green, at three strengths; off, the recording's own shade is the fallback.
 // The six shades of the recording, by the day's change: 2% and more, 1 to 2,
 // 0 to 1, and the same three below nought.
 export function priceTone(c: number | null): string {
   if (c === null) return '#262626';
-  if (c >= 2) return '#108e4d';
-  if (c >= 1) return '#0b5130';
-  if (c >= 0) return '#052417';
-  if (c > -1) return '#561c22';
-  if (c > -2) return '#812a32';
-  return '#e24654';
+  if (c >= 2) return 'var(--am-g3, #108e4d)';
+  if (c >= 1) return 'var(--am-g2, #0b5130)';
+  if (c >= 0) return 'var(--am-g1, #052417)';
+  if (c > -1) return 'var(--am-r1, #561c22)';
+  if (c > -2) return 'var(--am-r2, #812a32)';
+  return 'var(--am-r3, #e24654)';
 }
 
 /** What price and OI did together, in the recording's green and red. */
 export function buildUp(c: number | null, oc: number | null): { label: string; tone: string } | null {
   if (c === null || oc === null) return null;
   if (oc === 0) return { label: 'Unchanged', tone: '#262626' };
-  if (c >= 0) return oc >= 0 ? { label: 'Long build-up', tone: '#108e4d' } : { label: 'Short covering', tone: '#0b5130' };
-  return oc >= 0 ? { label: 'Short build-up', tone: '#e24654' } : { label: 'Long unwinding', tone: '#812a32' };
+  if (c >= 0) return oc >= 0 ? { label: 'Long build-up', tone: 'var(--am-g3, #108e4d)' } : { label: 'Short covering', tone: 'var(--am-g2, #0b5130)' };
+  return oc >= 0 ? { label: 'Short build-up', tone: 'var(--am-r3, #e24654)' } : { label: 'Long unwinding', tone: 'var(--am-r2, #812a32)' };
 }
 
 /**

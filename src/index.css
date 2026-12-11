@@ -236,6 +236,20 @@ html.accent-mode {
    --accent-up-light and --accent-up-dark are set by App.tsx from Settings,
    one per theme, defaulting to grey and white. The scale is built from it the
    way the red one is built from the accent. */
+/* For colours set inline (ChartCards, the option chain, the futures heatmap),
+   which no class remap reaches: they read these, with their own colour as the
+   fallback when the mode is off. The heatmap's tiles carry white text, so its
+   shades are the two colours darkened, strongest move brightest. */
+html.accent-mode {
+    --am-red: var(--primary);
+    --am-green: var(--accent-up);
+    --am-r1: color-mix(in oklab, var(--primary) 38%, black);
+    --am-r2: color-mix(in oklab, var(--primary) 62%, black);
+    --am-r3: var(--primary);
+    --am-g1: color-mix(in oklab, var(--accent-up) 18%, black);
+    --am-g2: color-mix(in oklab, var(--accent-up) 34%, black);
+    --am-g3: color-mix(in oklab, var(--accent-up) 52%, black);
+}
 html.accent-mode.dark { --accent-up: var(--accent-up-dark, #f0f0f0); }
 html.accent-mode.light { --accent-up: var(--accent-up-light, #94969e); }
 html.accent-mode {

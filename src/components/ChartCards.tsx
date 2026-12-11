@@ -46,7 +46,13 @@ import { toast } from 'sonner';
 type Day = { low: number; high: number; ltp: number };
 type Leg = { tradingsymbol: string; instrument_token: number | string; ltp: number; chgLtp: number; volume: number; oi: number; strike: number; type: 'CE' | 'PE'; expiry: any; exchange?: string; lot_size?: number };
 
-const RED = '#db3a4c', GREEN = '#5baa79', CHANGE_RED = '#e5505f', OI_GREEN = '#68a146', LIME = 'var(--primary)', BLUE = 'var(--primary)';
+// ACCENT MODE reaches these through --am-red / --am-green, set on <html> only
+// while the mode is on (src/index.css); off, the fallback is the colour as it
+// always was. They are inline styles, which the mode's Tailwind remap cannot
+// touch (Martin, 11 Dec 2026: "Accent mode on doesn't change the color of the
+// OI bar"). Use them only where CSS reads them (style), not in SVG attributes
+// or by appending hex alpha.
+const RED = 'var(--am-red, #db3a4c)', GREEN = 'var(--am-green, #5baa79)', CHANGE_RED = 'var(--am-red, #e5505f)', OI_GREEN = 'var(--am-green, #68a146)', LIME = 'var(--primary)', BLUE = 'var(--primary)';
 const inr = (v: number, dp = 2) => v.toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp });
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "17 Nov 26" from the expiry as the chain sends it (a date or an ISO string). */
@@ -77,7 +83,7 @@ function Heading({ children, sub, gap, onInfo, bright = false }: { children: Rea
 /** The lime stroke under the start of a heading: 40 x 2.33pt (a border, so the third of a point survives). */
 const Accent = ({ gap }: { gap: number }) => <div className="w-[40px] h-0" style={{ marginTop: gap, borderTop: `2.33px solid ${LIME}` }} aria-hidden="true" />;
 const Tri = ({ up, color, w = 8 }: { up: boolean; color: string; w?: number }) => (
-  <svg width={w} height={w / 2} viewBox="0 0 8 4" aria-hidden="true" className="shrink-0" style={{ transform: up ? undefined : 'rotate(180deg)' }}><path d="M0 4 H8 L4 0 Z" fill={color} /></svg>
+  <svg width={w} height={w / 2} viewBox="0 0 8 4" aria-hidden="true" className="shrink-0" style={{ transform: up ? undefined : 'rotate(180deg)' }}><path d="M0 4 H8 L4 0 Z" style={{ fill: color }} /></svg>
 );
 
 export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions }: {

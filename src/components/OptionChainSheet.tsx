@@ -57,7 +57,13 @@ const STRIKE_W = 88, ROW_H = 54, SPOT_H = 43;
 // and keeps the sheet exactly as it was.
 export const WIDE_CHAIN_QUERY = '(min-width: 1024px)';
 const WIDE = { strikeW: 104, rowH: 46, spotH: 40, minCol: 58 };
-const GREEN = '#2EA068', RED = '#E24556', BLUE = 'var(--primary)', TREND_BLUE = 'var(--primary)';
+// ACCENT MODE reaches these through --am-red / --am-green, set on <html> only
+// while the mode is on (src/index.css); off, the fallback is the colour as it
+// always was. They are inline styles, which the mode's Tailwind remap cannot
+// touch (Martin, 11 Dec 2026: "Accent mode on doesn't change the color of the
+// OI bar"). Use them only where CSS reads them (style), not in SVG attributes
+// or by appending hex alpha.
+const GREEN = 'var(--am-green, #2EA068)', RED = 'var(--am-red, #E24556)', BLUE = 'var(--primary)', TREND_BLUE = 'var(--primary)';
 const SIDE_COLS = ['ltp', 'oi', 'iv', 'delta', 'gamma', 'vega', 'theta', 'rho'] as const;
 type Col = typeof SIDE_COLS[number];
 const HEAD: Record<Col, [string, string]> = {
@@ -436,7 +442,7 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
         return (
           <div key={k} data-chain-cell={put ? 'pe' : 'ce'} data-in-basket={inBasket(k, put) ? '' : undefined} onClick={() => pick(k, put ? 'PE' : 'CE')}
             className={`absolute inset-x-0 border-b border-foreground/[0.07] ${inBasket(k, put) ? 'bg-primary/25 shadow-[inset_0_0_0_1.5px_var(--primary)]' : itm ? 'bg-primary/[0.08]' : ''} ${wide ? 'cursor-pointer hover:bg-foreground/[0.05]' : ''}`} style={{ top: rowTop(i), height: rowH }}>
-            {len > 1 && <div className="absolute bottom-[-1px] h-[2px] rounded-full z-[1]" style={{ width: len, ...(put ? { left: 0, background: `linear-gradient(to right, ${GREEN}55, ${GREEN})` } : { right: 0, background: `linear-gradient(to left, ${RED}55, ${RED})` }) }} />}
+            {len > 1 && <div className="absolute bottom-[-1px] h-[2px] rounded-full z-[1]" style={{ width: len, ...(put ? { left: 0, background: `linear-gradient(to right, color-mix(in srgb, ${GREEN} 33%, transparent), ${GREEN})` } : { right: 0, background: `linear-gradient(to left, color-mix(in srgb, ${RED} 33%, transparent), ${RED})` }) }} />}
           </div>
         );
       })}
