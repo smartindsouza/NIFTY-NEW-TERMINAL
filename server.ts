@@ -3486,10 +3486,6 @@ setInterval(() => {
               indian.push({
                 key: i.key, label: i.label, price: d.last_price,
                 change: +chg.toFixed(2), changePct: +chgPct.toFixed(2),
-                // The day's range, for the Home widget's range bar (11 Dec 2026).
-                // Zerodha's ohlc.high / low are today's; absent before the open.
-                high: Number(d.ohlc?.high) > 0 ? +Number(d.ohlc.high) : null,
-                low: Number(d.ohlc?.low) > 0 ? +Number(d.ohlc.low) : null,
                 available: true,
               });
             } else {

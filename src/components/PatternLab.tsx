@@ -78,7 +78,7 @@ function PatternTest() {
   const running = job?.status === 'running';
   const sg = (x: number) => `${x > 0 ? '+' : ''}${x.toFixed(2)}`;
   return (
-    <div className="fglass p-3.5 space-y-3">
+    <div className="rounded-lg border border-border p-3 space-y-3">
       <div className="font-semibold">2-year test of the approved rules</div>
       <p className="text-[11px] text-muted-foreground">
         Judged only on days <b>before September 2026</b> — your examples come from Sep–Oct 2026, so they cannot grade themselves.
@@ -197,7 +197,7 @@ export default function PatternLab() {
 
         {data && (
           <>
-            <div className="fglass p-3.5 space-y-1.5">
+            <div className="rounded-lg border border-border p-3 space-y-1.5">
               <div className="font-semibold">Rules <span className="text-muted-foreground font-normal text-xs">({data.draft.version})</span> — catch {data.caught} of {data.total}</div>
               <ol className="list-decimal pl-5 space-y-1 text-xs text-muted-foreground">
                 {data.draft.text.map((t, i) => <li key={i}>{t}</li>)}
@@ -268,7 +268,7 @@ export default function PatternLab() {
 
         <PatternTest />
 
-        <div className="fglass p-3.5 space-y-2">
+        <div className="rounded-lg border border-border p-3 space-y-2">
           <div className="font-semibold">Add a bearish example</div>
           <p className="text-[11px] text-muted-foreground">The marked candle's date and time (5-minute chart, IST). The app fetches its exact candles.</p>
           <div className="flex flex-wrap gap-2">

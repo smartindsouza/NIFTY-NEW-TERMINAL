@@ -305,7 +305,6 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
      - an optional ACCENT TAB (.fcard-chip) stands behind the body's top-right
        corner, top corners 26px, in the theme's accent with its glow, and
        tucks under the body so the corner's curve shows over it;
-     - panels inside a card are the GLASS card, 26px corners.
    The tab and the chip hold one line each, centred, with equal padding left and
    right (24px on the tab, 20px on the chip); a title too long for the card ends
    in an ellipsis rather than wrapping out of the tab.
@@ -436,31 +435,3 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
    cards are mostly small tiles where 34px would cut into their content. */
 .fcard-plain { border-radius: 26px; border: 0; }
 
-/* THE GLASS CARD: a panel inside a card (the widget's lyric card). */
-.fglass {
-    border-radius: 26px;
-    border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
-    background: linear-gradient(180deg, color-mix(in oklab, var(--foreground) 6%, transparent), color-mix(in oklab, var(--foreground) 2%, transparent)), var(--fc-surface, var(--card));
-    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--foreground) 7%, transparent), 0 14px 28px -14px rgba(0, 0, 0, 0.45);
-}
-
-/* THE NIFTY WIDGET ON HOME (11 Dec 2026) — see src/components/IndexWidget.tsx.
-   In the theme's own colours (Martin: "use app accent colors"): the card's
-   surface, the accent for the clock tab, badge, buttons and range line. Only the
-   change figure is green or red, because that is data, not decoration. */
-.index-widget {
-    --iw-surface: var(--card);
-    --iw-muted: var(--muted-foreground);
-    --iw-accent: var(--primary);
-    --iw-glow: color-mix(in oklab, var(--primary) 45%, transparent);
-    --iw-on-accent: var(--primary-foreground);
-    --iw-clock: var(--muted);
-    --iw-clock-glow: transparent;
-    --iw-on-clock: var(--muted-foreground);
-    --iw-text: var(--foreground);
-}
-.index-widget[data-open='1'] { --iw-clock: var(--primary); --iw-clock-glow: color-mix(in oklab, var(--primary) 55%, transparent); --iw-on-clock: var(--primary-foreground); }
-.index-widget-art {
-    background: radial-gradient(120% 100% at 30% 20%, color-mix(in oklab, var(--foreground) 10%, var(--card)) 0%, color-mix(in oklab, var(--foreground) 3%, var(--card)) 100%);
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 6%, transparent);
-}

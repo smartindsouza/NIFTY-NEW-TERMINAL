@@ -11,7 +11,13 @@ import { FolderCard } from '@/components/ui/card';
 import { notificationService } from '../lib/notificationService';
 import { TodaysBiasCard } from '../components/TodaysBiasCard';
 import { FuturesHeatmap } from '../components/FuturesHeatmap';
-import { IndexWidget } from '../components/IndexWidget';
+
+/** The IST time on the NIFTY card's glowing tab, "6:46 PM", kept current. */
+function IstClock() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 10_000); return () => clearInterval(t); }, []);
+  return <>{new Date(now).toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true })}</>;
+}
 
 export function Dashboard() {
   const [timeframe, setTimeframe] = useState(() => {
@@ -279,16 +285,34 @@ export function Dashboard() {
           the screen so it is seen without scrolling; collapsible. */}
       <TodaysBiasCard />
 
-      {/* THE NIFTY WIDGET (11 Dec 2026), in place of the plain NIFTY 50 / spot
-          hero: Martin's concept picture of a player widget, given market
-          meaning. See src/components/IndexWidget.tsx. */}
-      <IndexWidget
-        spot={spot}
-        candles={taData?.isMock ? undefined : taData?.candles}
-        support={Number(supportZone?.strikePrice) || null}
-        resistance={Number(resistanceZone?.strikePrice) || null}
-        signal={feedIssue ? null : decision.signal}
-      />
+      {/* NIFTY 50 ON A FOLDER CARD (11 Dec 2026). The card's outside is the
+          concept picture Martin sent (the name on the folder tab, the IST clock
+          on the glowing tab, green-lit while NSE is open); the inside is what
+          was here before: the session line and the spot price. He asked for
+          the exterior only — "Inner icons need not be copied" — so the player
+          parts an earlier version put in here (a price-path tile, lyric lines,
+          a range bar, back / play / next) are gone. */}
+      <FolderCard title="NIFTY 50" chip={<IstClock />} chipTone={isMarketOpen ? 'accent' : 'muted'} className="px-4 pb-5 md:px-6">
+        <div className="flex flex-col items-center text-center">
+          <motion.h1
+            key={spot}
+            initial={{ color: '#4ade80', scale: 1.05 }}
+            animate={{ color: 'var(--foreground)', scale: 1 }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+            className="text-3xl md:text-5xl font-mono font-bold tracking-tighter whitespace-nowrap"
+          >
+            {spot.toFixed(2)}
+          </motion.h1>
+          <p className="text-[10px] uppercase text-muted-foreground tracking-widest mt-1">SPOT PRICE</p>
+          {isMarketOpen ? (
+            <p className="text-xs text-muted-foreground whitespace-nowrap mt-2">Expiry: Live Data</p>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 mt-2 text-[9px] font-bold bg-muted text-muted-foreground px-2.5 py-1 rounded-full uppercase tracking-wider whitespace-nowrap">
+              <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/60" /> Market Closed
+            </span>
+          )}
+        </div>
+      </FolderCard>
 
       {/* THREE BLOCKS TAKEN OFF (17 Nov 2026). Martin, with pictures of them:
           "Remove these 3 cards from the homepage" — Open Interest Distribution
@@ -387,7 +411,7 @@ export function Dashboard() {
              </div>
            </div>
 
-           <div className="fglass space-y-4 text-xs font-mono p-5">
+           <div className="space-y-4 text-xs font-mono bg-secondary/30 dark:bg-black/20 p-5 rounded-xl border border-border">
              <div className="grid grid-cols-[130px_1fr] items-center gap-4">
                <span className="text-primary uppercase tracking-wider font-bold text-[10px] bg-primary/10 px-2 py-1 rounded w-fit">ENTRY</span>
                <span className="text-muted-foreground font-sans">{decision.entry}</span>

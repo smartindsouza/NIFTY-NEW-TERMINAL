@@ -65,7 +65,7 @@ export default function SwapSweepContinuation() {
           </ol>
         </div>
 
-        <div className="fglass p-3.5 space-y-2">
+        <div className="rounded-lg border border-border p-3 space-y-2">
           <div className="font-semibold">1 · One-time past check {d?.holdout ? `(${d.holdout.from} – ${d.holdout.to})` : '(26 Feb – 6 Oct 2026)'}</div>
           <p className="text-[11px] text-muted-foreground">Days the idea was never seen on. It runs once only, so it cannot be repeated until it looks good.</p>
           {d?.holdout ? (
@@ -82,7 +82,7 @@ export default function SwapSweepContinuation() {
           {d?.holdJob.status === 'error' && <div className="text-red-500 text-xs">Failed: {d.holdJob.error}</div>}
         </div>
 
-        <div className="fglass p-3.5 space-y-2">
+        <div className="rounded-lg border border-border p-3 space-y-2">
           <div className="font-semibold">2 · Live log from 7 Oct 2026</div>
           <p className="text-[11px] text-muted-foreground">Graded automatically every trading day at 3:50 pm. Verdict after {d?.rule.minSignals ?? 30} signals: it passes only if the average beats zero by more than the luck range. At this rule's pace that is several months.</p>
           {d && scoreRow(d.live)}
