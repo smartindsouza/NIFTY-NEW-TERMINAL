@@ -5692,6 +5692,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     try {
       const v = localStorage.getItem('chartUnderlying');
       if (v === 'SENSEX' || v === 'BANKNIFTY' || v === 'NIFTY') return v;
+      // A stock left on the spot tab (A STOCK ON THE SPOT TAB) comes back with it.
+      if (v === 'REF' && localStorage.getItem('chartRefStock')) return 'REF';
     } catch(e) {}
     return 'NIFTY';
   });
@@ -5705,7 +5707,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // Market Context sidebar → any Zerodha instrument as a reference chart.
   type RefChart = { token: string; label: string; kind: 'NSE' | 'MCX' | 'GLOBAL'; exchange: string; tradingsymbol: string };
   const [refChart, setRefChart] = useState<RefChart | null>(() => {
-    try { const v = JSON.parse(sessionStorage.getItem('refChart') || 'null'); return v && v.token ? v : null; } catch (e) { return null; }
+    try { const v = JSON.parse(sessionStorage.getItem('refChart') || 'null'); if (v && v.token) return v; } catch (e) {}
+    try { const v = JSON.parse(localStorage.getItem('chartRefStock') || 'null'); return v && v.token ? v : null; } catch (e) { return null; }
   });
   useEffect(() => {
     try { sessionStorage.removeItem('refChartOpen'); } catch (e) {}
@@ -11763,10 +11766,91 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     window.addEventListener('terminal:add-option', onAdd as any);
     return () => window.removeEventListener('terminal:add-option', onAdd as any);
   }, [isPane, scalp, selectedInstrument?.tradingsymbol]);
+  // A STOCK ON THE SPOT TAB (11 Dec 2026). Martin: "when I search individual stock
+  // like Tata it should appear in the left tab list and its options like
+  // tataconsum 29h Dec should appear in the right tab list". A stock picked in
+  // search used to open as though it were an option: on the accent tab, in the
+  // option charts' list. Now a stock (an equity: not an index, an option or a
+  // future) goes on the index tab's own list, under NIFTY 50 / SENSEX / BANK
+  // NIFTY, and opens as the spot chart. Its options still go on the accent tab's
+  // list as every option does, and opening one of them brings its stock to the
+  // spot tab if the stock is on the list, as an index option brings its index.
+  //
+  // The spot chart of a stock is drawn the way the Market Context sidebar already
+  // draws an NSE instrument: underlying 'REF' with a reference chart of kind
+  // 'NSE' (NSE hours), which needs only the instrument's token. So nothing new is
+  // asked of the server. Like the sidebar's, it is a chart to read: Quick Trade,
+  // H levels and the opening range stay off on it, as on GIFT NIFTY.
+  //
+  // Single chart only (the phone, and the desktop without the split); the split's
+  // spot half keeps to the indices.
+  type SpotStock = { token: string; tradingsymbol: string; exchange: string };
+  const [spotStocks, setSpotStocks] = useState<SpotStock[]>(() => {
+    try {
+      const a = JSON.parse(localStorage.getItem('chartSpotStocks') || '[]');
+      return Array.isArray(a) ? a.filter((x: any) => x && x.token && x.tradingsymbol) : [];
+    } catch (e) { return []; }
+  });
+  useEffect(() => { try { localStorage.setItem('chartSpotStocks', JSON.stringify(spotStocks)); } catch (e) {} }, [spotStocks]);
+  const isStockInstr = (i: any): boolean => {
+    if (!i || isOptionInstr(i) || i.segment === 'INDICES') return false;
+    const t = String(i.instrument_type || 'EQ').toUpperCase();
+    return t === 'EQ' && (i.exchange === 'NSE' || i.exchange === 'BSE');
+  };
+  const stockOf = (i: any): SpotStock => ({ token: String(i.instrument_token), tradingsymbol: String(i.tradingsymbol), exchange: String(i.exchange || 'NSE') });
+  const showStock = (st: SpotStock, keepOption = false) => {
+    const d = { token: st.token, label: st.tradingsymbol, kind: 'NSE' as const, exchange: st.exchange, tradingsymbol: st.tradingsymbol };
+    setRefChart(d);
+    setUnderlying('REF');
+    if (!keepOption) setSelectedInstrument(null);
+    try { localStorage.setItem('chartRefStock', JSON.stringify(d)); } catch (e) {}
+    // The session's copy is read first on a reload (it is how the sidebar hands
+    // over its chart), so it must name this stock too, not a sidebar chart opened
+    // earlier in the session.
+    try { sessionStorage.setItem('refChart', JSON.stringify(d)); } catch (e) {}
+  };
+  const addStock = (st: SpotStock) => setSpotStocks((prev) => prev.some((x) => x.token === st.token) ? prev : [...prev, st].slice(-12));
+  const removeStock = (st: SpotStock) => {
+    setSpotStocks((prev) => prev.filter((x) => x.token !== st.token));
+    // The one on screen goes back to NIFTY 50 rather than leaving a chart that is
+    // on no list.
+    if (underlying === 'REF' && refChart?.token === st.token) {
+      setUnderlying('NIFTY');
+      try { localStorage.removeItem('chartRefStock'); } catch (e) {}
+    }
+  };
+  const isStockOnSpot = (tok: string) => underlying === 'REF' && refChart?.token === tok;
+  // What a pick in search does: a stock opens on the spot tab and joins its list;
+  // anything else opens as before.
+  const pickFromSearch = (i: any) => {
+    if (!isPane && isStockInstr(i)) { const st = stockOf(i); addStock(st); showStock(st); return; }
+    setSelectedInstrument(i);
+  };
+  // An option of a stock on the list brings that stock to the spot tab. The stock
+  // is read off the contract's name (TATACONSUM25DEC1180CE -> TATACONSUM).
+  useEffect(() => {
+    if (isPane) return;
+    const ts = String(selectedInstrument?.tradingsymbol || '').toUpperCase();
+    if (!isOptionInstr(selectedInstrument)) return;
+    const m = /^([A-Z&-]+?)\d/.exec(ts);
+    if (!m) return;
+    const st = spotStocks.find((x) => x.tradingsymbol.toUpperCase() === m[1]);
+    if (st && !isStockOnSpot(st.token)) showStock(st, true);
+  }, [selectedInstrument?.tradingsymbol]);
   const searchList = isSpotPane ? undefined : {
     takes: (i: any) => !isOptionPane || isOptionInstr(i),
-    has: (sym: string) => openCharts.some((c) => c.tradingsymbol === sym),
-    toggle: toggleChartList,
+    has: (sym: string) => openCharts.some((c) => c.tradingsymbol === sym) || (!isPane && spotStocks.some((x) => x.tradingsymbol === sym)),
+    // The + puts a stock on the spot tab's list, and anything else on the option
+    // charts' list, as before.
+    toggle: (i: any) => {
+      if (!isPane && isStockInstr(i)) {
+        const st = stockOf(i);
+        if (spotStocks.some((x) => x.tradingsymbol === st.tradingsymbol)) spotStocks.filter((x) => x.tradingsymbol === st.tradingsymbol).forEach(removeStock);
+        else addStock(st);
+        return;
+      }
+      toggleChartList(i);
+    },
   };
 
   // ── Split view: shared toolbar, per-chart timeframe and indicators ───────────
@@ -18210,7 +18294,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                 {!isPane && phoneSearchOpen ? (
                   <div className="md:hidden flex-1 min-w-0" data-head="search-field" onPointerDown={(e) => e.stopPropagation()}>
                     <SymbolSearch autoOpen onClose={() => setPhoneSearchOpen(false)}
-                onSelect={(i) => { setSelectedInstrument(i); setPhoneSearchOpen(false); }}
+                onSelect={(i) => { pickFromSearch(i); setPhoneSearchOpen(false); }}
                 list={searchList}
                 currentSymbol={selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel} />
                   </div>
@@ -18262,7 +18346,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                 </>)}
               </div>
               {indexMenuOpen && (
-                <div data-index-menu className="absolute left-0 max-md:right-0 top-full mt-1 z-[60] min-w-[150px] bg-card border border-white/10 rounded-md shadow-2xl overflow-hidden">
+                <div data-index-menu className="absolute left-0 max-md:right-0 top-full mt-1 z-[60] min-w-[150px] max-h-[60vh] overflow-y-auto bg-card border border-white/10 rounded-md shadow-2xl overflow-hidden">
                   {/* As wide as the index's tab on a phone (11 Dec 2026; Martin:
                       "extend the width of the drop down list a little bit more up
                       to where the spot tab ends"). */}
@@ -18279,6 +18363,25 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                       {o.label}
                     </button>
                   ))}
+                  {/* The stocks picked in search (A STOCK ON THE SPOT TAB), each
+                      with a cross to take it off the list. */}
+                  {!isPane && spotStocks.map((st) => {
+                    const on = !selectedInstrument && isStockOnSpot(st.token);
+                    return (
+                      <div key={st.token} data-spot-stock={st.tradingsymbol}
+                        className={`flex items-center justify-between gap-2 px-3 py-2 transition-colors ${on ? 'bg-primary/15' : 'hover:bg-muted'}`}>
+                        <button type="button" onClick={() => { showStock(st); setIndexMenuOpen(false); }}
+                          className={`min-w-0 flex-1 text-left truncate text-xs font-mono ${on ? 'text-primary font-bold' : 'text-foreground/80'}`}>
+                          {st.tradingsymbol}
+                        </button>
+                        <button type="button" aria-label={`Take ${st.tradingsymbol} off the list`}
+                          onClick={(e) => { e.stopPropagation(); removeStock(st); }}
+                          className="shrink-0 text-muted-foreground hover:text-rose-400 transition-colors">
+                          <X size={12} />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -18611,7 +18714,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               field is empty, and on a desktop "closed" is the icon — without
               this the × left the box open with the word Search in it. */}
           <SymbolSearch 
-            onSelect={setSelectedInstrument} 
+            onSelect={(i) => pickFromSearch(i)} 
             onClose={() => setSearchExpanded(false)}
             list={searchList}
             currentSymbol={selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel} 
