@@ -287,7 +287,7 @@ export function Dashboard() {
 
       {/* NIFTY 50 ON A FOLDER CARD (11 Dec 2026). The card's outside is the
           concept picture Martin sent (the name on the folder tab, the IST clock
-          on the glowing tab, green-lit while NSE is open); the inside is what
+          on the glowing tab, in the accent always); the inside is what
           was here before: the session line and the spot price. He asked for
           the exterior only — "Inner icons need not be copied" — so the player
           parts an earlier version put in here (a price-path tile, lyric lines,

@@ -464,9 +464,11 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     text-overflow: ellipsis;
 }
 .fcard-chip > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.fcard-chip[data-tone='muted'] { background: var(--muted); color: var(--muted-foreground); box-shadow: none; }
-.fcard-chip[data-tone='up'] { background: #10b981; color: #04140d; box-shadow: 0 0 24px rgba(16, 185, 129, 0.45); }
-.fcard-chip[data-tone='down'] { background: #f43f5e; color: #ffffff; box-shadow: 0 0 24px rgba(244, 63, 94, 0.45); }
+/* ALWAYS THE ACCENT (11 Dec 2026). Martin: "The right part of the cards tab
+   has to be in accent color. That's what makes it stand out." It used to turn
+   grey (the NIFTY card's clock after hours), green or red (BULLISH / BEARISH,
+   a level, a regime); the word on it still says which, and the colour is the
+   theme's accent on every card, with its glow. */
 
 /* A page header with nothing under its title: the tabs on a 22px strip of body. */
 .fcard.fcard-slim { padding-top: calc(var(--fc-top) + 22px); }
