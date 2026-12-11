@@ -16002,7 +16002,19 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                     }
                     const cB = inB.map((c: any) => ({ time: toUnixSeconds(c.time), open: +c.open, high: +c.high, low: +c.low, close: +c.close }));
                     blCandlesRef.current = cB;
-                    blResRef.current = computeBreakersAndGrabs(cB, S);
+                    // CLOSED CANDLES DECIDE (11 Dec 2026). Martin: "currently the 15 min
+                    // bear breaker is not showing in 15 min tf but shows it in 5 min and 1
+                    // min". The 12:15 candle, still forming, was trading at 25,759.45 —
+                    // above that breaker's top (25,756.85) — and this chart counted the
+                    // forming candle's price as a close, so the zone vanished here while
+                    // the 5- and 1-minute charts (standingBreakers: closed 15-minute
+                    // candles only) still drew it. A breaker is broken, made, retested or
+                    // a level grabbed only by a candle that has CLOSED, so the forming
+                    // candle is left out of the finding; the zones are still drawn to the
+                    // right edge. Every timeframe now agrees.
+                    const nowB = Math.floor(Date.now() / 1000);
+                    const closedB = cB.filter((c: any) => c.time + tfS <= nowB);
+                    blResRef.current = computeBreakersAndGrabs(closedB, S);
                   }
                   const res = blResRef.current, cB = blCandlesRef.current;
                   const tsB = mainChartRef.current?.timeScale();
