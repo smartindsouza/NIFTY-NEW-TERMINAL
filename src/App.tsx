@@ -372,8 +372,11 @@ export default function App() {
            4px in from each side, and the toast 12px in, so 8px at the sides; at
            72px it rode 4px above the card's top edge. 76 + 8 = 84 gives the same
            8px above. Plus the notch: the app sits below the safe area and the
-           toaster does not, so without it the toast would land on the tabs. */
-        mobileOffset={{ top: 'calc(env(safe-area-inset-top, 0px) + 84px)', left: '12px', right: '12px' }}
+           toaster does not, so without it the toast would land on the tabs.
+           100px since the chart page took the 16px gap under the status bar that
+           every other page has (THE GAP UNDER THE STATUS BAR, AdvancedChart.tsx):
+           its card now begins at 92px. */
+        mobileOffset={{ top: 'calc(env(safe-area-inset-top, 0px) + 100px)', left: '12px', right: '12px' }}
         toastOptions={{
           classNames: { toast: "cn-toast" },
           style: { fontSize: '12px', padding: '7px 12px', minHeight: '0', width: 'fit-content', maxWidth: 'calc(100vw - 24px)', margin: '0 auto', borderRadius: '9999px' },

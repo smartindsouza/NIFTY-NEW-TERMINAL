@@ -17606,7 +17606,15 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
         try { window.dispatchEvent(new CustomEvent('chart_reload')); } catch (e) {}
         setTimeout(() => { try { window.location.reload(); } catch (e) {} }, 350);
       }} />
-    <div ref={pageRootRef} data-layout="page" className={`${scalp ? 'px-0' : 'px-1'} pt-0 pb-0 md:px-0 md:py-0 page-fade-in max-w-none w-full mx-auto flex flex-col ${scalp ? 'h-full' : 'h-[calc(100dvh-max(env(safe-area-inset-top),12px)-env(safe-area-inset-bottom)-4rem-50px)]'} md:h-full md:min-h-0 max-md:overflow-hidden md:overflow-visible relative`}>
+    {/* THE GAP UNDER THE STATUS BAR (11 Dec 2026). Every other page opens 16px
+        below the status bar (its own p-4 / py-4), and the chart opened with
+        none, so on the iPhone the NIFTY tab touched the line under the status
+        bar. Martin: "In the today's bias screen there's a small gap between it
+        and the top horizontal line in the status bar. But in the chart screen
+        the nifty tab is touching the line. Keep the same gap here as well."
+        Phone only; the page's height is fixed and the chart flexes, so it is
+        the chart that gives up the 16px. */}
+    <div ref={pageRootRef} data-layout="page" className={`${scalp ? 'px-0 pt-0' : 'px-1 pt-0 max-md:pt-4'} pb-0 md:px-0 md:py-0 page-fade-in max-w-none w-full mx-auto flex flex-col ${scalp ? 'h-full' : 'h-[calc(100dvh-max(env(safe-area-inset-top),12px)-env(safe-area-inset-bottom)-4rem-50px)]'} md:h-full md:min-h-0 max-md:overflow-hidden md:overflow-visible relative`}>
       
       {/* Tap anywhere outside to dismiss. The panel is a floating readout, not a
           setting to leave switched on, so it should get out of the way the moment
