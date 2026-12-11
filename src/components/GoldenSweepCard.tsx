@@ -12,7 +12,7 @@ export default function GoldenSweepCard() {
   if (!data?.ok) return null;
   const bt = data.backtest, lv = data.live;
   return (
-    <FolderCard title="Golden-zone Swap-Sweep" icon={<Eye className="w-4 h-4" />} chip="Watch only" className="p-4 space-y-2">
+    <FolderCard title="Golden Sweep" icon={<Eye className="w-4 h-4" />} chip="Watch only" className="p-4 space-y-2">
       <div className="text-center text-[11px] text-muted-foreground">NIFTY 15-min Swap-Sweep whose sweep lands in the 50–61.8% zone of the last 24 candles' swing. Alerts only — no orders.</div>
       <div className="grid grid-cols-2 gap-2 text-xs">
         <div className="rounded-lg bg-muted/40 p-2"><div className="text-[10px] uppercase text-muted-foreground">2-year backtest</div>

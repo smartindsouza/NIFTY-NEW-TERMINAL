@@ -170,7 +170,7 @@ export function KiteLogin() {
           <CardHeader className="pt-1">
             <div className="flex items-center gap-3">
               <div className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">1</div>
-              <CardTitle className="text-lg">Set the redirect URL in Kite</CardTitle>
+              <CardTitle className="text-lg">Set Redirect URL</CardTitle>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -277,7 +277,7 @@ export function KiteLogin() {
           <CardHeader>
              <div className="flex items-center gap-3">
               <div className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">3</div>
-              <CardTitle className="text-lg">Manual fallback: paste a token</CardTitle>
+              <CardTitle className="text-lg">Paste a Token</CardTitle>
             </div>
           </CardHeader>
           <CardContent>

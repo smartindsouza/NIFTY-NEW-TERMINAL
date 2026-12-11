@@ -189,7 +189,7 @@ export default function TerminalControl() {
           <Card className="bg-card border-0 backdrop-blur-xl relative overflow-hidden">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-semibold tracking-wide text-foreground/90 flex items-center gap-1.5">
-                <Globe className="w-4 h-4 text-primary" /> Kite Developer Portal Whitelist IP
+                <Globe className="w-4 h-4 text-primary" /> Whitelist IP
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 pt-1">
@@ -566,7 +566,7 @@ export default function TerminalControl() {
       <Card className="bg-card border-0">
         <CardHeader>
           <CardTitle className="text-sm font-semibold tracking-wide text-foreground/90 flex items-center gap-1.5">
-            <Cpu className="w-4 h-4 text-primary" /> Personal Trading Terminal Architecture
+            <Cpu className="w-4 h-4 text-primary" /> Terminal Architecture
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">

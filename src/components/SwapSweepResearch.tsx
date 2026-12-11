@@ -57,10 +57,10 @@ export default function SwapSweepResearch() {
     <Card className="border-border">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-lg">
-          <FlaskConical className="w-5 h-5 text-primary" /> Swap-Sweep filter research
+          <FlaskConical className="w-5 h-5 text-primary" /> SS Filters
         </CardTitle>
       </CardHeader>
-      <CardChip tone="up">2 YEARS · REAL NIFTY</CardChip>
+      <CardChip tone="up">2 YEARS</CardChip>
       <CardContent className="space-y-4 text-sm">
         <p className="text-muted-foreground">
           Can a simple filter remove the 5m + 15m signals that fail? Every filter below was fixed <b>before</b> any result was seen.

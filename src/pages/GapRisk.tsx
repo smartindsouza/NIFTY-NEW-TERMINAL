@@ -90,7 +90,7 @@ export default function GapRisk() {
       </PageHeader>
 
       {/* Main gauge */}
-      <FolderCard icon={<ShieldAlert className="w-4 h-4" />} title="Overnight gap risk" chip={level} chipTone={level === 'LOW' ? 'up' : level === 'HIGH' ? 'down' : level === 'UNKNOWN' ? 'muted' : 'accent'} className="px-5 pb-5 mb-4">
+      <FolderCard icon={<ShieldAlert className="w-4 h-4" />} title="Overnight Risk" chip={level} chipTone={level === 'LOW' ? 'up' : level === 'HIGH' ? 'down' : level === 'UNKNOWN' ? 'muted' : 'accent'} className="px-5 pb-5 mb-4">
         
         <div className={cn('text-3xl md:text-4xl font-bold tracking-tight mb-2', s.text)}>{level}</div>
         <p className="text-sm text-muted-foreground">{s.blurb}</p>

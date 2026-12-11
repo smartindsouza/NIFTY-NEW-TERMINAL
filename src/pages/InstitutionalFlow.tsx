@@ -110,7 +110,7 @@ export function InstitutionalFlow() {
       {/* While the report loads, the loading bars are the header card's body, so
           the tab does not sit over an empty strip with the bars in a card below. */}
       {isLoading ? (
-        <FolderCard icon={<Landmark className="w-4 h-4" />} title="Institutional Flow" className="px-5 pb-5">
+        <FolderCard icon={<Landmark className="w-4 h-4" />} title="Net Flow" className="px-5 pb-5">
           <LoadingBars variant="figures" rows={3} label="Fetching the latest report" />
         </FolderCard>
       ) : !latest && <PageHeader icon={<Landmark className="w-4 h-4" />} title="Institutional Flow" />}
@@ -132,7 +132,7 @@ export function InstitutionalFlow() {
 
       {latest && (
         <>
-          <FolderCard icon={<Landmark className="w-4 h-4" />} title="Institutional Flow" chip={netPositive ? 'Net buying' : 'Net selling'} chipTone={netPositive ? 'up' : 'down'}
+          <FolderCard icon={<Landmark className="w-4 h-4" />} title="Net Flow" chip={netPositive ? 'Buying' : 'Selling'} chipTone={netPositive ? 'up' : 'down'}
             className="px-5 pb-5 md:px-6 md:pb-6">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">Combined net flow</div>
             {/* The OFFICIAL REPORT / NSE / Provisional panel is gone at Martin's

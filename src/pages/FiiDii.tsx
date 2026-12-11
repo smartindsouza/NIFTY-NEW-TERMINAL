@@ -117,7 +117,7 @@ export function FiiDii() {
 
            {/* Cash-segment activity (Rs crore) — the number most websites quote */}
            <Card className="bg-card backdrop-blur-xl border-0 p-6 rounded-xl flex flex-col md:col-span-2">
-             <CardHeader><CardTitle><Banknote className="w-4 h-4" /> Cash market activity, ₹ cr</CardTitle></CardHeader>
+             <CardHeader><CardTitle><Banknote className="w-4 h-4" /> Cash Market Activity</CardTitle></CardHeader>
              {cashData && !cashData.unavailable && cashData.date && (
                <CardChip tone="muted">{cashData.date}{cashData.stale ? ' · last known' : ''}</CardChip>
              )}
@@ -156,7 +156,7 @@ export function FiiDii() {
            {/* Historical Data */}
            {fiiDiiData.data?.history && fiiDiiData.data.history.length > 0 && (
              <Card className="bg-card backdrop-blur-xl border-0 p-6 rounded-xl flex flex-col md:col-span-2">
-               <CardHeader><CardTitle><Building className="w-4 h-4" /> Index futures, past 5 days</CardTitle></CardHeader>
+               <CardHeader><CardTitle><Building className="w-4 h-4" /> Index Futures</CardTitle></CardHeader>
 
                <div className="h-72 mb-6">
                  <ResponsiveContainer width="100%" height="100%">

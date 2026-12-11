@@ -53,10 +53,10 @@ export default function SwapSweepContinuation() {
     <Card className="border-border">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-lg">
-          <Radar className="w-5 h-5 text-primary" /> SS continuation · forward test
+          <Radar className="w-5 h-5 text-primary" /> SS Follow-on
         </CardTitle>
       </CardHeader>
-      <CardChip>LOGS ONLY · NEVER TRADES</CardChip>
+      <CardChip>LOGS ONLY</CardChip>
       <CardContent className="space-y-4 text-sm">
         <div>
           <div className="font-semibold mb-1">The rule (fixed on {d?.rule.frozenOn ?? '2026-10-06'}, cannot be changed during the test)</div>

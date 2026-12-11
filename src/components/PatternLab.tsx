@@ -183,10 +183,10 @@ export default function PatternLab() {
     <Card className="border-border">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-lg">
-          <ChartCandlestick className="w-5 h-5 text-primary" /> Pattern Lab · bearish examples
+          <ChartCandlestick className="w-5 h-5 text-primary" /> Pattern Lab
         </CardTitle>
       </CardHeader>
-      <CardChip tone="up">EXACT ZERODHA CANDLES</CardChip>
+      <CardChip tone="up">REAL CANDLES</CardChip>
       <CardContent className="space-y-4 text-sm">
         <p className="text-muted-foreground">
           Your examples with the exact 5-minute candles (NIFTY 50), what happened in the next 30 and 60 minutes, and whether the

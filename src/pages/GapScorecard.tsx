@@ -273,7 +273,7 @@ export default function GapScorecard() {
       </FolderCard>
 
       {/* Events editor */}
-      <FolderCard title="Gap events (FOMC, CPI, RBI, Budget…)" icon={<AlertTriangle className="w-4 h-4" />}>
+      <FolderCard title="Gap Events" icon={<AlertTriangle className="w-4 h-4" />}>
         
         <div className="p-4 space-y-2">
           {events.map((e: any) => (

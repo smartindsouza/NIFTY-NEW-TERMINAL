@@ -29,10 +29,10 @@ export default function OpeningDropForward() {
     <Card className="border-border">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-lg">
-          <Sunrise className="w-5 h-5 text-primary" /> Opening drop · forward test
+          <Sunrise className="w-5 h-5 text-primary" /> Opening Drop
         </CardTitle>
       </CardHeader>
-      <CardChip>LOGS ONLY · NEVER TRADES</CardChip>
+      <CardChip>LOGS ONLY</CardChip>
       <CardContent className="space-y-3 text-sm">
         <div>
           <div className="font-semibold mb-1">The rule (fixed on {d?.rule.frozenOn ?? '2026-10-16'}, cannot change during the test)</div>

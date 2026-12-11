@@ -225,7 +225,7 @@ export default function Backtesting() {
 
               <Card className="bg-card/60 border-0 col-span-2 lg:col-span-3">
                 <CardHeader className="pb-2">
-                   <CardTitle className="text-xs font-semibold tracking-wide text-foreground/80 uppercase"><LineChart className="w-4 h-4" /> Strategy Cumulative P&L Path</CardTitle>
+                   <CardTitle className="text-xs font-semibold tracking-wide text-foreground/80 uppercase"><LineChart className="w-4 h-4" /> Cumulative P&L</CardTitle>
                 </CardHeader>
                 <CardContent className="h-[240px] w-full pb-4">
                    <ResponsiveContainer width="100%" height="100%">

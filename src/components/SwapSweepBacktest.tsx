@@ -156,10 +156,10 @@ export default function SwapSweepBacktest() {
     <Card className="bg-card/60 border border-primary/40">
       <CardHeader>
         <CardTitle className="text-sm font-semibold tracking-wide text-foreground flex items-center gap-2">
-          <ArrowLeftRight className="w-4 h-4" /> Swap-Sweep Reversal
+          <ArrowLeftRight className="w-4 h-4" /> SS Reversal
         </CardTitle>
       </CardHeader>
-      <CardChip tone="up">REAL NIFTY DATA</CardChip>
+      <CardChip tone="up">REAL DATA</CardChip>
       <CardContent className="space-y-4">
         <label className="block space-y-1 text-xs text-muted-foreground">Test
           <select value={mode} onChange={(e) => { setMode(e.target.value as any); setRes(null); }} className={sel}>
