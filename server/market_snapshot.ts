@@ -153,7 +153,7 @@ export async function buildMarketSnapshot(deps: SnapshotDeps): Promise<{ status:
   try {
     const gi = await deps.getGift();
     if (!gi) throw new Error('GIFT NIFTY instrument not resolvable (NSE IX segment may not be enabled on this account)');
-    gift_nifty = { tradingsymbol: gi.symbol, ltp: null, prev_close: null, overnight_high: null, overnight_low: null, overnight_window: null, price_at_0915: null, price_at_0915_time: null };
+    gift_nifty = { tradingsymbol: gi.symbol, ltp: null, prev_close: null, overnight_high: null, overnight_low: null, overnight_window: null, price_at_0915: null, price_at_0915_time: null, price_at_prev_nse_close: null };
     await sleep(1100);                                   // quote limit is 1 req/s
     try {
       const gq = (await kc.getQuote([`NSEIX:${gi.symbol}`]))?.[`NSEIX:${gi.symbol}`];
@@ -176,6 +176,13 @@ export async function buildMarketSnapshot(deps: SnapshotDeps): Promise<{ status:
         else {
           gift_nifty.overnight_high = r2(Math.max(...m1.map((c: any) => +c.high)));
           gift_nifty.overnight_low = r2(Math.min(...m1.map((c: any) => +c.low)));
+          // GIFT's price when NIFTY closed yesterday (11 Dec 2026, for the
+          // Overnight cues box). GIFT's own prev_close from the quote is the
+          // close of ITS session, which ends at ~02:45, not at 15:30 — measuring
+          // the overnight move from it would hide half the night. The first
+          // minute of this window starts at 15:30, so its open is the price
+          // NIFTY's close lined up with.
+          gift_nifty.price_at_prev_nse_close = r2(+m1[0].open);
           if (nowMs >= open0915) {
             const last = m1.filter((c: any) => candleMs(c) < open0915).pop();
             if (last) { gift_nifty.price_at_0915 = r2(last.close); gift_nifty.price_at_0915_time = istIso(candleMs(last) + 60000); }
@@ -283,6 +290,51 @@ export function snapshotKeyOk(given: unknown, expectedRaw = process.env.SNAPSHOT
   return crypto.timingSafeEqual(a, b);
 }
 
+// OVERNIGHT CUES (11 Dec 2026). Martin: "Can you use the gift nifty and us
+// market cues to the morning bias" — they were already read by the 09:32 note,
+// but only the Dow had a line of its own on the card; GIFT, the S&P, the Nasdaq
+// and Asia were buried in the note's text. This boils the snapshot down to the
+// handful of numbers the card shows as a box, so the server (not the scheduled
+// note, which can mistype a number) is the source of every figure in it.
+export const CUE_MARKETS: { key: string; label: string; region: 'US' | 'Asia' }[] = [
+  { key: 'US30', label: 'Dow', region: 'US' }, { key: 'US500', label: 'S&P 500', region: 'US' }, { key: 'US100', label: 'Nasdaq', region: 'US' },
+  { key: 'JAPAN225', label: 'Nikkei', region: 'Asia' }, { key: 'HANGSENG', label: 'Hang Seng', region: 'Asia' }, { key: 'SHANGHAICHINA', label: 'Shanghai', region: 'Asia' },
+];
+export type OvernightCues = {
+  as_of: string;
+  gift: { at: number | null; at_time: string | null; from: number | null; change_pts: number | null; change_pct: number | null; overnight_high: number | null; overnight_low: number | null } | null;
+  nifty: { prev_close: number | null; open: number | null; gap_pts: number | null } | null;
+  markets: { key: string; label: string; region: 'US' | 'Asia'; change_pct: number | null; last_trade_ist: string | null }[];
+};
+export function cuesFromSnapshot(body: any): OvernightCues | null {
+  if (!body || body.session_valid !== true) return null;
+  const g = body.gift_nifty, n = body.nifty, gi = body.global_indices || {};
+  // Before 09:15 the 09:15 price does not exist yet: use GIFT's live price.
+  const at = g ? (g.price_at_0915 ?? g.ltp ?? null) : null;
+  const atTime = g ? (g.price_at_0915 != null ? g.price_at_0915_time ?? null : body.as_of ?? null) : null;
+  const from = g?.price_at_prev_nse_close ?? null;
+  const gift = g ? {
+    at, at_time: atTime, from,
+    change_pts: at != null && from ? r2(at - from) : null,
+    change_pct: at != null && from ? r2(((at - from) / from) * 100) : null,
+    overnight_high: g.overnight_high ?? null, overnight_low: g.overnight_low ?? null,
+  } : null;
+  const prevClose = n?.prev_day?.close ?? null, open = n?.today_5m?.[0]?.o ?? null;
+  const nifty = n ? { prev_close: prevClose, open, gap_pts: open != null && prevClose != null ? r2(open - prevClose) : null } : null;
+  const markets = CUE_MARKETS.map(m => ({ ...m, change_pct: gi[m.key]?.change_pct ?? null, last_trade_ist: gi[m.key]?.last_trade_ist ?? null }));
+  return { as_of: body.as_of ?? istIso(Date.now()), gift, nifty, markets };
+}
+
+// The last good snapshot's cues, kept after the 20 s cache has expired: the
+// 09:32 note fetches the snapshot, thinks for a minute or two, then POSTs —
+// /api/bias attaches these to that note (see bias.ts).
+let lastCues: { at: number; cues: OvernightCues } | null = null;
+/** Cues from a snapshot built on the same IST day and within the last 2 hours. */
+export function recentCues(dateIso: string, now = Date.now()): OvernightCues | null {
+  if (!lastCues || now - lastCues.at > 2 * 3600 * 1000) return null;
+  return istIso(lastCues.at).slice(0, 10) === dateIso ? lastCues.cues : null;
+}
+
 let cache: { at: number; status: number; body: any } | null = null;
 let inFlight: Promise<{ status: number; body: any }> | null = null;
 
@@ -324,6 +376,13 @@ export function registerMarketSnapshot(app: any) {
           if (!d) out.body.errors = [...(out.body.errors || []), 'us.dow_last_close: not available'];
           if (us?.errors?.length) out.body.errors = [...(out.body.errors || []), ...us.errors.map((e: string) => `us: ${e}`)];
         } catch (e: any) { out.body.errors = [...(out.body.errors || []), `us: ${clean(e)}`]; }
+      }
+      if (out.status === 200 && out.body && !out.body.cues) {
+        try {
+          const cues = cuesFromSnapshot(out.body);
+          out.body.cues = cues;
+          if (cues) lastCues = { at: Date.now(), cues };
+        } catch (e: any) { out.body.errors = [...(out.body.errors || []), `cues: ${clean(e)}`]; }
       }
       if (out.status === 200) cache = { at: Date.now(), status: out.status, body: out.body };
       res.status(out.status).json({ ...out.body, cache_age_s: 0 });

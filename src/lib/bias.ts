@@ -17,6 +17,14 @@ export type BiasRecord = {
   zones?: { name: string; kind: 'support' | 'resistance'; low: number; high: number; note: string }[];
   us30: { close: number | null; change_pts: number | null; change_pct: number | null; driver: string | null } | null;
   error: string | null;
+  /** Overnight cues, attached by the server from the snapshot the note was
+   *  written from (11 Dec 2026). Absent on older notes. */
+  cues?: {
+    as_of: string;
+    gift: { at: number | null; at_time: string | null; from: number | null; change_pts: number | null; change_pct: number | null; overnight_high: number | null; overnight_low: number | null } | null;
+    nifty: { prev_close: number | null; open: number | null; gap_pts: number | null } | null;
+    markets: { key: string; label: string; region: 'US' | 'Asia'; change_pct: number | null; last_trade_ist: string | null }[];
+  } | null;
   received_at: string; outcome: string | null; outcome_note: string | null;
   /** Set by the server when a 15-min NIFTY candle closes beyond the note's own
    *  invalidation level (see THE BIAS REVERSES… in server/bias.ts). */

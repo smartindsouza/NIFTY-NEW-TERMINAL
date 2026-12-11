@@ -10,7 +10,7 @@
 // deleted. Display only: nothing here can place or change an order.
 
 import express from 'express';
-import { snapshotKeyOk, istIso } from './market_snapshot';
+import { snapshotKeyOk, istIso, recentCues, type OvernightCues } from './market_snapshot';
 
 export const istToday = (ms = Date.now()) => istIso(ms).slice(0, 10);
 
@@ -33,6 +33,9 @@ export type BiasPayload = {
   zones: { name: string; kind: 'support' | 'resistance'; low: number; high: number; note: string }[];
   us30: { close: number | null; change_pts: number | null; change_pct: number | null; driver: string | null } | null;
   error: string | null;
+  /** Overnight cues (11 Dec 2026): attached by the SERVER from the snapshot the
+   *  note was written from, never taken from the POST body. */
+  cues?: OvernightCues | null;
 };
 
 const isNumOrNull = (v: any) => v === null || (typeof v === 'number' && Number.isFinite(v));
@@ -223,6 +226,11 @@ export function registerBias(app: any, db: any, deps?: { niftyCandles15?: (now: 
   }, (req: any, res: any) => {
     const v = validateBias(req.body);
     if (v.ok !== true) return res.status(400).json({ ok: false, errors: (v as { errors: string[] }).errors });
+    // The figures in the Overnight cues box come from the server's own snapshot,
+    // not from the note: the note is written by a model and a figure it copies
+    // can be wrong. A note posted without a snapshot today (e.g. the server
+    // restarted in between) simply has no box.
+    v.value.cues = v.value.status === 'ok' ? recentCues(v.value.date) : null;
     const existed = !!db.prepare('SELECT 1 FROM daily_bias WHERE date = ?').get(v.value.date);
     upsert.run({ date: v.value.date, status: v.value.status, bias: v.value.bias, confidence: v.value.confidence,
       headline: v.value.headline, generated_at: v.value.generated_at, payload: JSON.stringify(v.value), now: Date.now() });

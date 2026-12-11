@@ -36,6 +36,70 @@ function Level({ label, value, tone }: { label: string; value: number | null | u
   );
 }
 
+const UP = 'text-emerald-700 dark:text-emerald-300', DOWN = 'text-rose-700 dark:text-rose-300';
+const signTone = (x: number | null | undefined) => (x == null || x === 0 ? '' : x > 0 ? UP : DOWN);
+const signed = (x: number | null | undefined, digits = 0) => (x == null ? '—' : `${x > 0 ? '+' : ''}${x.toLocaleString('en-IN', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`);
+
+/** OVERNIGHT CUES (11 Dec 2026). Martin: "Can you use the gift nifty and us
+ *  market cues to the morning bias". The note always read them, but only the Dow
+ *  had a line of its own, inside "Full note". This puts GIFT NIFTY, the US close
+ *  and Asia on the card itself, green up / red down, with one plain sentence on
+ *  whether NIFTY opened in line with GIFT — the part of the cue that still
+ *  matters at 09:32, since by then the gap itself has already happened. Every
+ *  figure comes from the server's snapshot, not from the note's text. */
+export function cueVerdict(giftPts: number | null | undefined, gapPts: number | null | undefined): string | null {
+  if (giftPts == null || gapPts == null) return null;
+  const d = gapPts - giftPts;
+  if (Math.abs(d) <= 20) return 'NIFTY opened in line with GIFT.';
+  return d < 0 ? `NIFTY opened ${Math.round(-d)} pts weaker than GIFT said — sellers early.` : `NIFTY opened ${Math.round(d)} pts stronger than GIFT said — buyers early.`;
+}
+function OvernightCues({ c }: { c: NonNullable<BiasRecord['cues']> }) {
+  const g = c.gift, n = c.nifty;
+  const verdict = cueVerdict(g?.change_pts, n?.gap_pts);
+  const groups: ['US' | 'Asia', string][] = [['US', 'US, last night'], ['Asia', 'Asia, this morning']];
+  return (
+    <div data-bias-cues="" className="space-y-1.5">
+      <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Overnight cues</div>
+      {g && (
+        <div className="rounded-lg bg-muted/40 px-2.5 py-1.5 text-xs space-y-0.5">
+          <div>
+            <span className="font-semibold">GIFT NIFTY</span>{' '}
+            <span className={cn('font-mono font-semibold tabular-nums', signTone(g.change_pts))}>{signed(g.change_pts)} pts</span>
+            {g.change_pct != null && <span className={cn('font-mono tabular-nums', signTone(g.change_pct))}> ({signed(g.change_pct, 2)}%)</span>}
+            <span className="text-muted-foreground"> since yesterday's close{g.at_time ? `, to ${time12IST(g.at_time)}` : ''}</span>
+          </div>
+          {n?.gap_pts != null && (
+            <div className="text-muted-foreground">
+              NIFTY opened <span className={cn('font-mono font-semibold tabular-nums', signTone(n.gap_pts))}>{signed(n.gap_pts)} pts</span>
+              {verdict ? ` · ${verdict}` : ''}
+            </div>
+          )}
+          {g.overnight_low != null && g.overnight_high != null && (
+            <div className="text-muted-foreground">Overnight range {fmtLevel(g.overnight_low)} – {fmtLevel(g.overnight_high)}</div>
+          )}
+        </div>
+      )}
+      {groups.map(([region, title]) => {
+        const ms = c.markets.filter((m) => m.region === region);
+        if (!ms.some((m) => m.change_pct != null)) return null;
+        return (
+          <div key={region}>
+            <div className="text-[10px] text-muted-foreground mb-1">{title}</div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {ms.map((m) => (
+                <div key={m.key} className="min-w-0 rounded-lg bg-muted/40 px-2.5 py-1.5">
+                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground truncate">{m.label}</div>
+                  <div className={cn('text-sm font-mono font-semibold tabular-nums truncate', signTone(m.change_pct))}>{m.change_pct == null ? '—' : `${signed(m.change_pct, 2)}%`}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function NotifyButton() {
   const supported = typeof window !== 'undefined' && 'Notification' in window;
   const [perm, setPerm] = useState<string>(() => (supported ? Notification.permission : 'unsupported'));
@@ -231,6 +295,7 @@ export function TodaysBiasCard() {
                   ))}
                 </div>
               )}
+              {rec!.cues && <OvernightCues c={rec!.cues} />}
               {rec!.factors?.length > 0 && (
                 <button onClick={() => setShowDetails((s) => !s)} className="flex flex-wrap gap-1.5 text-left" title="Show the full note">
                   {rec!.factors.map((f, i) => (
