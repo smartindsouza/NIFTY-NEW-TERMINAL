@@ -9,7 +9,7 @@ import {
   istDay, sessionDay, addDays, dayMonth, dayTitle, periodRange, shiftPeriod, dayTallies, sumDays, valueOf, quality,
   monthGrid, weekCells, monthWeeks, yearMonths, profitAndLoss, compact,
 } from '../lib/journalStats';
-import { ArrowLeft, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Eye, EyeOff, RefreshCw, WalletMinimal, X } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Eye, EyeOff, RefreshCw, X } from 'lucide-react';
 
 // THE TRADE JOURNAL IS LEMONN'S POSITIONS SCREEN (17 Nov 2026).
 // Martin, with four pictures of Lemonn (Positions, the wallet, Orders and
@@ -240,7 +240,6 @@ export default function TradeJournal() {
     queryFn: async () => { const r = await fetch('/api/margins'); if (!r.ok) throw new Error('margins'); return r.json(); },
     enabled: view === 'funds', refetchInterval: 15000,
   });
-  const [fundsMore, setFundsMore] = useState(false);
 
   const [importing, setImporting] = useState(false);
   const [syncing, setSyncing] = useState(false);   // the header's sync button, while it turns
@@ -547,13 +546,11 @@ export default function TradeJournal() {
             </div>
           )}
           <div data-funds="used" className="absolute inset-x-0 top-[166px] text-[12px] leading-none font-bold">{eq ? `Used Margin ${inr2(num(ut.debits))}` : funds && !funds.live ? 'Log in to Zerodha' : ''}</div>
-          {eq && (
-            <button type="button" data-funds="more" onClick={() => setFundsMore((m) => !m)} className="absolute left-1/2 -translate-x-1/2 top-[178px] h-7 px-3 text-[12px] leading-none font-medium text-primary">
-              {fundsMore ? 'Hide details' : 'View details'}
-            </button>
-          )}
         </div>
-        {eq && fundsMore && (
+        {/* THE DETAILS ARE ALWAYS SHOWN (11 Dec 2026). Martin: "do not hide the
+            fund details that shows opening balance, available cash etc." They
+            were behind a "View details" link under the used margin. */}
+        {eq && (
           <div data-funds="rows" className="mx-4 lg:mx-0 mt-6 rounded-[12px] bg-card border border-border px-3 lg:px-5 text-[12px] leading-none font-medium lg:grid lg:grid-cols-2 lg:gap-x-10">
             {rows.filter(([, v]) => v !== null).map(([k, v], i) => (
               <div key={k} className={cn('flex items-center justify-between h-11', i > 0 && 'border-t border-border', i === 1 && 'lg:border-t-0')}>
@@ -755,24 +752,6 @@ export default function TradeJournal() {
   const act = 'h-9 flex-1 rounded-[8px] border border-foreground/80 text-[12px] font-semibold text-foreground disabled:opacity-50 active:bg-foreground/10';
   return (
     <div data-journal-page="main" className="w-full md:max-w-[560px] lg:max-w-[1180px] mx-auto min-h-screen lg:px-6">
-      <div className="flex items-center justify-between px-[17px] lg:px-0 pt-4 pb-[17px]">
-        <h1 className="text-[18px] leading-none font-[650] text-foreground">Journal</h1>
-        {/* SYNC POSITIONS, BESIDE THE WALLET (17 Nov 2026). Martin: "Move the
-            refresh positions button to the journal screen beside the wallet icon
-            at the top right of the screen". It was in the chart's Settings. A
-            circle like the wallet's, 14pt from it, as Lemonn's two header
-            buttons are. It asks the open-positions card (mounted for the whole
-            app) to read the positions from Zerodha again, which says what it
-            found; the arrows turn while it does. */}
-        <div className="flex items-center gap-[14px]">
-          <button type="button" data-journal="sync" aria-label="Sync positions from Zerodha" title="Sync positions from Zerodha"
-            onClick={() => { setSyncing(true); try { window.dispatchEvent(new CustomEvent('sync_positions_request')); } catch (e) {} window.setTimeout(() => setSyncing(false), 1200); }}
-            className="h-[38px] w-[38px] rounded-full border border-foreground/[0.15] flex items-center justify-center text-foreground active:bg-foreground/10"><RefreshCw size={17} strokeWidth={1.9} className={syncing ? 'animate-spin' : ''} /></button>
-          <button type="button" data-journal="wallet" aria-label="Funds" title="Funds" onClick={() => navigate('/journal/funds')}
-            className="h-[38px] w-[38px] rounded-full border border-foreground/[0.15] flex items-center justify-center text-foreground active:bg-foreground/10"><WalletMinimal size={18} strokeWidth={1.9} /></button>
-        </div>
-      </div>
-
       {/* THE CARD. 239pt tall: Lemonn's 180 and one more row of the same rhythm
           (label, 21pt, figure, 38pt) for the three things it does not have —
           trades, win rate, charges. Everything in it is placed by where
@@ -788,8 +767,32 @@ export default function TradeJournal() {
           trades fill the rest of the screen beside it (see ON A DESKTOP in the
           Historical P&L view). */}
       <div className="lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:gap-8 lg:items-start">
-      <div className="bg-card lg:bg-transparent px-3 lg:px-0 pt-[25px] lg:pt-0 pb-[14px] lg:sticky lg:top-4">
-        <div data-journal-card="returns" className="relative h-[239px] rounded-[16px] border border-foreground/[0.18] bg-card">
+      <div className="px-3 lg:px-0 pt-4 lg:pt-0 pb-[14px] lg:sticky lg:top-4">
+        {/* THE JOURNAL'S FOLDER CARD (11 Dec 2026). Martin, pointing at the Home
+            screen's "Today's bias" card: "For the journal screen show the journal
+            text in the left tab and the wallet that shows the funds available in
+            the right accent color tab. Instead of the wallet symbol show
+            'Funds'." So the page's title row and its returns card are one folder
+            card (.fcard, src/index.css): "Journal" on the tab, with the sync
+            button beside it (SYNC POSITIONS, BESIDE THE WALLET, 17 Nov 2026,
+            keeps its place next to the funds), and the accent tab says "Funds"
+            and opens them, as the wallet's circle did. The returns card is the
+            folder's body, so it gives up its own outline and fill. The band
+            behind it was the card's colour, which would have hidden the tab; it
+            is the page's now. */}
+        <div data-journal-folder="" className="fcard">
+          <div className="fcard-top">
+            <div className="fcard-tab">
+              <span>Journal</span>
+              <button type="button" data-journal="sync" aria-label="Sync positions from Zerodha" title="Sync positions from Zerodha"
+                onClick={() => { setSyncing(true); try { window.dispatchEvent(new CustomEvent('sync_positions_request')); } catch (e) {} window.setTimeout(() => setSyncing(false), 1200); }}
+                className="h-8 w-8 -mr-2 flex items-center justify-center active:opacity-60"><RefreshCw size={16} strokeWidth={2.1} className={syncing ? 'animate-spin' : ''} /></button>
+            </div>
+            <button type="button" data-journal="wallet" title="Funds" onClick={() => navigate('/journal/funds')} className="fcard-chip active:opacity-80">
+              <span>Funds</span>
+            </button>
+          </div>
+        <div data-journal-card="returns" className="relative h-[239px]">
           <button type="button" data-journal="basis" onClick={flipBasis} className="absolute left-3 top-[19px] flex items-center gap-[6px] text-[12px] leading-none font-semibold text-muted-foreground">
             {basis === 'net' ? 'Net Returns' : 'Total Returns'}<span className="text-foreground/90"><SortMark /></span>
           </button>
@@ -826,6 +829,7 @@ export default function TradeJournal() {
             className="absolute right-[12.5px] top-[198px] h-8 pl-3 flex items-center gap-px text-[12px] leading-none font-medium text-muted-foreground">
             P&L Analysis <ChevronRight size={15} strokeWidth={2.4} />
           </button>
+        </div>
         </div>
       </div>
 

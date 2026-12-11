@@ -477,3 +477,109 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
    cards are mostly small tiles where 34px would cut into their content. */
 .fcard-plain { border-radius: 26px; border: 0; }
 
+/* THE CHART PAGE'S FOLDER TABS, ON A PHONE (11 Dec 2026). Martin: "In the
+   chart ... screen use the same tab style design. ... Use the left tab for spot
+   chart list and the right tab with accent color for options chart lists. Move
+   the search inside the left tab next to the spot chart name." The header row
+   (data-chart-head in AdvancedChart.tsx) is drawn as the top of a folder card,
+   with the same measures as .fcard above: 64px of tab above the body, the tab's
+   26px corner and 56px S-curve, the accent tab 24px lower with its 36px corner
+   and glow. The body is the price row and the chart under the header; the strip
+   here is its top edge, laid over the bottoms of the two tabs. The tab that is
+   NOT on screen keeps its colour and dims its words, and only the one on screen
+   shows its arrow. Desktop keeps its two outlined boxes. */
+@media (max-width: 767px) {
+    [data-chart-head] { --fc-slope: 56px; --fc-tuck: 16px; }
+    [data-chart-head-body] {
+        position: absolute;
+        left: 0;
+        /* on to the page's edge: under the bias button's 38px box and the 8px gap before it */
+        right: -46px;
+        bottom: 0;
+        height: var(--fc-tuck);
+        z-index: 3;
+        background: var(--card);
+        border-radius: 16px 16px 0 0;
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, var(--foreground) 22%, transparent),
+            0 -8px 18px -10px rgba(0, 0, 0, 0.45);
+        pointer-events: none;
+    }
+    [data-chart-head] [data-layout='selector'] {
+        align-self: stretch;
+        align-items: stretch;
+        gap: 0;
+        padding: 0;
+        margin: 0;
+        min-width: 0;
+        position: relative;
+    }
+    /* The index's tab: as wide as search, the name and the arrow. */
+    [data-chart-head] [data-ctab-wrap='spot'] {
+        flex: 0 1 auto;
+        max-width: calc(100% - var(--fc-slope) - 96px);
+        z-index: 2;
+    }
+    [data-chart-head] [data-ctab='spot'] {
+        position: relative;
+        height: 100%;
+        overflow: visible;
+        gap: 8px;
+        align-items: center;
+        padding: 0 14px var(--fc-tuck) 18px;
+        border: 0;
+        border-radius: 26px 0 0 0;
+        background: var(--card);
+        color: var(--foreground);
+    }
+    [data-chart-head] [data-ctab='spot']::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: calc(1px - var(--fc-slope));
+        width: var(--fc-slope);
+        height: 100%;
+        background: var(--card);
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='80' viewBox='0 0 56 80'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64V80H0Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='80' viewBox='0 0 56 80'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64V80H0Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
+        pointer-events: none;
+    }
+    /* The option charts' tab, in the accent, behind the slope. */
+    [data-chart-head] [data-ctab-wrap='opt'] {
+        flex: 1 1 0;
+        min-width: 96px;
+        margin-top: 24px;
+        z-index: 1;
+    }
+    [data-chart-head] [data-ctab='opt'] {
+        height: 100%;
+        overflow: hidden;
+        align-items: center;
+        padding: 0 10px var(--fc-tuck) calc(var(--fc-slope) + 2px);
+        border: 0;
+        border-radius: 0 36px 0 0;
+        background: var(--primary);
+        color: var(--primary-foreground);
+        /* The cards' glow, kept off the price row: there the body is in front
+           of the tabs and hides the glow's lower half, and here the price row is
+           not, so the glow is lifted and pulled in to stop at the tab's foot. */
+        box-shadow: 0 -14px 24px -8px color-mix(in oklab, var(--primary) 50%, transparent);
+    }
+    /* The words in both: one line, centred, 14px / 13px heavy as on the cards. */
+    [data-chart-head] [data-ctab] > button {
+        height: auto !important;
+        padding: 0 !important;
+        background: transparent;
+        color: inherit !important;
+        font-family: inherit;
+        font-weight: 800;
+        letter-spacing: 0.01em;
+        text-align: center;
+    }
+    [data-chart-head] [data-ctab='spot'] > button { font-size: 14px; }
+    [data-chart-head] [data-ctab='opt'] > button { font-size: 13px; letter-spacing: 0.02em; }
+    [data-chart-head] [data-ctab] > button:has(> [data-head='name']), [data-chart-head] [data-ctab='opt'] > button:first-child { flex: 1 1 auto; }
+    [data-chart-head] [data-ctab] > button:last-child:not(:first-child) { margin-left: 4px; }
+    [data-chart-head] [data-ctab][data-head-tab='off'] > button { opacity: 0.6; }
+}
+

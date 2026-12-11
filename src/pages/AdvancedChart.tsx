@@ -19,7 +19,6 @@ import { usePageScrollLock, lockPageScroll } from "../lib/scrollLock";
 import { saveOptionList } from "../lib/optionListStore";
 import { loadTa, setTaClock, taStoreStats } from "../lib/taStore";
 import { putClosed, closedBarFixes, lastGridStart } from "../lib/candleSync";
-import { FolderTabFeet } from "../components/FolderTabFeet";
 import { getDivergences } from "../lib/divergence";
 import { evaluateBreakout } from "../lib/breakoutQuality";
 import { calculateBollingerBands } from "../indicators/bollingerBands";
@@ -1358,18 +1357,6 @@ const SCALP_BTN = 'flex-1 min-w-0 border text-[12px] leading-none font-bold flex
 const SCALP_BTN_FILL = `${SCALP_BTN} h-9 rounded-full border-transparent active:opacity-80`;
 const SCALP_BTN_LINE = `${SCALP_BTN} h-[34px] rounded-full border-foreground text-foreground active:bg-foreground/10`;
 const SCALP_STEP = 'shrink-0 h-8 w-8 rounded-full border-2 border-foreground/15 bg-card flex items-center justify-center text-foreground/80 disabled:text-foreground/65 active:bg-foreground/10';
-// THE CHART PAGE'S TWO TABS ON A PHONE ARE LEMONN'S FOLDER TABS (16 Nov 2026).
-// Martin, of the tab-shaped top row ScalpPro got in v308: "Use the same design
-// at the top for the main nifty screen". The chart on screen is the tab — 37pt
-// tall, top corners at 12pt, feet flaring out at 11pt (Lemonn's, measured 19 Nov), in the chart's own
-// colour so the tab, the price under it and the chart are one piece — and the
-// other chart's name is plain words beside it. On the desktop they stay the
-// two outlined boxes they were.
-const PHONE_TAB_ON = 'max-md:relative max-md:overflow-visible max-md:h-[37px] max-md:rounded-b-none max-md:rounded-t-[12px] max-md:border-b-0 max-md:border-foreground/15 max-md:bg-card';
-const PHONE_TAB_OFF = 'max-md:h-[37px] max-md:border-transparent max-md:bg-transparent';
-// The feet are drawn by FolderTabFeet (19 Nov 2026: with their outline, at
-// Lemonn's 11pt, and its corners at 12pt — see that file for the measuring).
-const PhoneTabFeet = () => <FolderTabFeet className="md:hidden" />;
 // A SCALPPRO PRICE LINE'S DASHES: 4pt on, 4pt off, in the element's own colour
 // (a CSS dashed border's dashes are whatever the browser makes them).
 const SCALP_DASH: React.CSSProperties = { backgroundImage: 'repeating-linear-gradient(to right, currentColor 0 4px, transparent 4px 8px)' };
@@ -18146,7 +18133,22 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               </div>
             </div>
           </div>, document.body)}
-        <div data-layout="head" /* The line under the tabs was white at 10% — there on the dark page, nothing on a white one (18 Nov 2026; Martin: "the horizontal line in dark theme is missing in the light theme"). In the light theme it is the tab's own outline colour, so the tab's edge runs on into it. */ className={`items-center max-md:items-end max-md:h-11 gap-2 px-0 pb-0 shrink-0 border-b border-foreground/15 dark:border-white/10 bg-background md:px-2 ${isFocusedChart || scalp ? 'hidden' : 'flex'}`}>
+        <div data-layout="head" /* The line under the tabs was white at 10% — there on the dark page, nothing on a white one (18 Nov 2026; Martin: "the horizontal line in dark theme is missing in the light theme"). In the light theme it is the tab's own outline colour, so the tab's edge runs on into it. */ data-chart-head="" className={`items-center max-md:items-end max-md:h-[80px] gap-2 px-0 pb-0 shrink-0 border-b max-md:border-b-0 border-foreground/15 dark:border-white/10 bg-background md:px-2 ${isFocusedChart || scalp ? 'hidden' : 'flex'}`}>
+          {/* THE FOLDER TABS (11 Dec 2026). Martin, pointing at the Home screen's
+              "Today's bias" card: "In the chart ... screen use the same tab style
+              design ... Use the left tab for spot chart list and the right tab with
+              accent color for options chart lists. Move the search inside the left
+              tab next to the spot chart name." So on a phone the row is the top of a
+              folder card (src/index.css, THE CHART PAGE'S FOLDER TABS): the index's
+              tab at the left with its S-curve, the option charts' accent tab behind
+              it, and this strip — the body's top edge, the card's colour as the
+              price row and the chart under it are — laid over the bottoms of both,
+              so the chart is the folder's body. Same 64px of tab as every card.
+              The strip is drawn inside the tab row (data-layout="selector"), not
+              against this header: the header must not be positioned, because the
+              row of five below is placed against the PAGE from inside it (THE ROW
+              OF FIVE IS PART OF THE PAGE NOW) and a positioned header pulled it up
+              to the top of the screen. */}
           {/* The option pane hides the header, so without this the spot pane would
               be exactly one header taller and the two chart boxes would never line
               up. Same reservation trick as the option-reality strip: identical
@@ -18167,27 +18169,13 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               gives way to the field, which opens in the header in place of the
               chart's name with its results below, as it did from the right. */}
           {!isPane && (phoneSearchOpen ? (
-            <div className="md:hidden flex-1 min-w-0 px-1.5 py-1" data-head="search-field" onPointerDown={(e) => e.stopPropagation()}>
+            <div className="md:hidden flex-1 min-w-0 px-1.5 py-1 mb-5" data-head="search-field" onPointerDown={(e) => e.stopPropagation()}>
               <SymbolSearch autoOpen onClose={() => setPhoneSearchOpen(false)}
                 onSelect={(i) => { setSelectedInstrument(i); setPhoneSearchOpen(false); }}
                 list={searchList}
                 currentSymbol={selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel} />
             </div>
-          ) : (
-            <button type="button" onClick={() => { setIndexMenuOpen(false); setOptionMenuOpen(false); setPhoneSearchOpen(true); }}
-              aria-label="Search symbol" title="Search symbol" data-head="search"
-              className="md:hidden shrink-0 h-11 w-9 -mr-1 flex items-center justify-center text-foreground/90 active:opacity-60">
-              {/* Smaller, and in the middle of the corner it stands in (18 Nov
-                  2026; Martin: "Keep the search icon at the center. Looks a bit off
-                  center towards the left. Reduce the size of the search icon at
-                  the left and bias icon at the right"). The corner runs from the
-                  screen's edge to the tab, 58 wide; the button's box is not
-                  centred on it and cannot move without moving the tabs, so the
-                  icon is shifted inside it: 7 right, and 3 down to the tab's
-                  middle. */}
-              <Search size={16} className="translate-x-[7px] translate-y-[3px]" />
-            </button>
-          ))}
+          ) : null)}
 
           {/* Two dropdowns in place of the tab strip, on every size. Desktop had
               a scrolling strip of index tabs plus one tab per opened option chart,
@@ -18210,16 +18198,26 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                clips the bar's dropdown menus the way a scroller would. */
             className={`${searchExpanded || phoneSearchOpen ? 'hidden' : 'flex'} items-center max-md:items-end gap-1.5 max-md:gap-2.5 px-1.5 max-md:pl-[14px] py-1 max-md:py-0 max-md:-mb-px min-w-[150px] flex-1`}
             onPointerDown={(e) => e.stopPropagation()}>
+            {!isPane && <div aria-hidden="true" data-chart-head-body="" className="md:hidden" />}
             {!isOptionPane && (
             /* flex-1 basis-0 on a phone: the two tabs split the row down the
                middle. Desktop has room, so they keep their natural width. */
-            <div className="relative min-w-0 flex-1 basis-0 md:flex-none md:basis-auto">
+            <div data-ctab-wrap="spot" className="relative min-w-0 flex-1 basis-0 md:flex-none md:basis-auto">
               {/* The NAME switches straight to this chart; only the chevron opens
                   the list. Going back to the spot chart used to mean opening a
                   menu and picking the index that was already selected. */}
-              <div data-head-tab={!selectedInstrument ? 'on' : 'off'} className={`flex items-stretch rounded-md md:rounded-full border overflow-hidden transition-colors ${
-                  !selectedInstrument ? `border-primary/50 bg-primary/15 ${PHONE_TAB_ON}` : `border-border/60 bg-card ${PHONE_TAB_OFF}`}`}>
-                {!selectedInstrument && <PhoneTabFeet />}
+              <div data-head-tab={!selectedInstrument ? 'on' : 'off'} data-ctab="spot" className={`flex items-stretch rounded-md md:rounded-full border overflow-hidden transition-colors ${
+                  !selectedInstrument ? 'border-primary/50 bg-primary/15' : 'border-border/60 bg-card'}`}>
+                {/* Search, inside the index's tab beside its name (11 Dec 2026; see
+                    THE FOLDER TABS). Tapped, the field opens in the row in place of
+                    the tabs, with its results below, as it always has. */}
+                {!isPane && (
+                  <button type="button" onClick={() => { setIndexMenuOpen(false); setOptionMenuOpen(false); setPhoneSearchOpen(true); }}
+                    aria-label="Search symbol" title="Search symbol" data-head="search"
+                    className="md:hidden shrink-0 flex items-center justify-center text-foreground/90 active:opacity-60">
+                    <Search size={16} />
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     // ONE TAP SWITCHES, THE NEXT OPENS THE LIST (18 Nov 2026). Martin:
@@ -18277,7 +18275,24 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
 
             {/* Option charts. Hidden entirely when none are open rather than
                 showing an empty menu. */}
-            {tabCharts.length > 0 && (() => {
+            {(tabCharts.length > 0 || (!isOptionPane && !isPane)) && (() => {
+              // NO OPTION CHART OPEN (11 Dec 2026): the accent tab is still drawn
+              // on a phone, as the card's right-hand tab always is, and says
+              // "Options"; tapped, it brings up this index's option chain, where
+              // an option's chart is opened from. Desktop shows nothing, as before.
+              if (!tabCharts.length) return (
+                <div data-head="option-tab" data-ctab-wrap="opt" className="md:hidden relative min-w-0 flex-1 basis-0">
+                  <div data-ctab="opt" className="flex items-stretch">
+                    <button type="button" onClick={() => {
+                      setIndexMenuOpen(false); setOptionMenuOpen(false);
+                      const u = underlying === 'NIFTY' || underlying === 'BANKNIFTY' || underlying === 'SENSEX' ? underlying : undefined;
+                      try { window.dispatchEvent(new CustomEvent('terminal:option-chain', { detail: u ? { underlying: u } : {} })); } catch (e) {}
+                    }} title="Open the option chain" className="flex-1 min-w-0 truncate">
+                      <span>Options</span>
+                    </button>
+                  </div>
+                </div>
+              );
               // What the tab jumps to: the contract on screen, else the one last
               // viewed if it is still open, else the most recently opened.
               const stillOpen = lastOption && tabCharts.some(c => c.tradingsymbol === lastOption.tradingsymbol) ? lastOption : null;
@@ -18286,10 +18301,9 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               /* data-head="option-tab": the option chain hides this tab while it is
                  up over the phone's chart (see NO OPTIONS TAB OVER THE CHAIN in
                  OptionChainSheet). */
-              <div data-head="option-tab" className="relative min-w-0 flex-1 basis-0 md:flex-none md:basis-auto">
-                <div data-head-tab={selectedInstrument ? 'on' : 'off'} className={`flex items-stretch rounded-md md:rounded-full border overflow-hidden transition-colors ${
-                    selectedInstrument ? `border-primary/50 bg-primary/15 ${PHONE_TAB_ON}` : `border-border/60 bg-card ${PHONE_TAB_OFF}`}`}>
-                  {selectedInstrument && <PhoneTabFeet />}
+              <div data-head="option-tab" data-ctab-wrap="opt" className="relative min-w-0 flex-1 basis-0 md:flex-none md:basis-auto">
+                <div data-head-tab={selectedInstrument ? 'on' : 'off'} data-ctab="opt" className={`flex items-stretch rounded-md md:rounded-full border overflow-hidden transition-colors ${
+                    selectedInstrument ? 'border-primary/50 bg-primary/15' : 'border-border/60 bg-card'}`}>
                   {/* Strike and side only — "24500CE". The full contract name never
                       fitted, and the underlying and expiry are on screen anyway. */}
                   <button
@@ -18363,7 +18377,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                 I want it to remain the same". So when there is no option tab,
                 an empty box takes the half it would have had. Phone only — the
                 desktop's tabs are as wide as their names. */}
-            {tabCharts.length === 0 && !isOptionPane && <div data-head="tab-room" className="md:hidden min-w-0 flex-1 basis-0" aria-hidden="true" />}
+            {tabCharts.length === 0 && !isOptionPane && isPane && <div data-head="tab-room" className="md:hidden min-w-0 flex-1 basis-0" aria-hidden="true" />}
 
             {/* Split view: close this half. On the option side that closes its
                 option charts (the split then goes back to one full chart); on
@@ -18410,13 +18424,13 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               stands in it bare. The sidebar comes in with a swipe from the
               screen's right edge (MarketContext.tsx). */}
           {!isPane && !phoneSearchOpen && (
-            <span data-head="context" className="md:hidden shrink-0 h-11 w-9 mr-0.5 flex items-center justify-center">
+            <span data-head="context" className="md:hidden shrink-0 self-start mt-[24px] h-10 w-9 mr-0.5 flex items-center justify-center">
               {/* 4 left of its box's middle: the corner it stands in runs from
                   the option tab's edge (374) to the screen's (430), middle 402,
                   and the box's middle is 406 (18 Nov 2026; Martin: "The bias
                   button is still not centered at the top right between the
                   screen edge and the options tab"). */}
-              <BiasButton plain className="h-9 w-9 -translate-x-[4px] translate-y-[3px]" />
+              <BiasButton plain className="h-9 w-9 -translate-x-[4px]" />
             </span>
           )}
 
