@@ -809,8 +809,10 @@ export default function TradeJournal() {
                 THE FUNDS). */}
             <button type="button" data-journal="sync" aria-label="Refresh the journal and funds" title="Refresh the journal and funds"
               onClick={() => { void refreshAll(); }} disabled={syncing}
-              className="shrink-0 self-start mt-[25px] mr-[6px] h-[38px] w-[38px] rounded-full border border-foreground/[0.15] flex items-center justify-center text-foreground active:bg-foreground/10">
-              <RefreshCw size={17} strokeWidth={1.9} className={syncing ? 'animate-spin' : ''} />
+              className="shrink-0 self-start mt-[25px] mr-[6px] h-[38px] w-[38px] flex items-center justify-center text-foreground active:opacity-60">
+              {/* The icon alone, no ring round it (11 Dec 2026; Martin: "Remove
+                  the outer circle from the journal refresh button"). */}
+              <RefreshCw size={19} strokeWidth={1.9} className={syncing ? 'animate-spin' : ''} />
             </button>
           </div>
         <div data-journal-card="returns" className="relative h-[239px]">
