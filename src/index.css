@@ -526,7 +526,10 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
         overflow: visible;
         gap: 8px;
         align-items: center;
-        padding: 0 14px var(--fc-tuck) 18px;
+        /* Equal either side, so search, the name and the arrow stand in the
+           middle of the tab (11 Dec 2026; Martin: "The texts in the left tab
+           should be centered"). */
+        padding: 0 18px var(--fc-tuck) 18px;
         border: 0;
         border-radius: 26px 0 0 0;
         background: var(--card);
@@ -597,7 +600,8 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     [data-chart-head] [data-layout='selector'][data-searching] [data-ctab='spot'] {
         padding: 0 4px var(--fc-tuck) 8px;
     }
-    [data-chart-head] [data-searching] [data-head='search-field'] input { font-size: 14px; }
+    /* What is typed stands in the middle of the tab, as its name does. */
+    [data-chart-head] [data-searching] [data-head='search-field'] input { font-size: 14px; text-align: center; }
     [data-chart-head] [data-searching] [data-chart-head-body] { right: 0; }
     /* The results open over the price row and the chart, which are the card's
        colour as the list is: an edge and a shadow keep the list apart. */

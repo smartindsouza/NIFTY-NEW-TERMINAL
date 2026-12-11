@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
 import { cn } from '@/lib/utils';
 import { parseContract, orderName } from '../lib/optionName';
@@ -235,14 +235,31 @@ export default function TradeJournal() {
     return () => clearTimeout(t);
   }, [openCount, posKnown]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  const fetchFunds = async () => { const r = await fetch('/api/margins'); if (!r.ok) throw new Error('margins'); return r.json(); };
   const { data: funds, isLoading: fundsLoading } = useQuery({
     queryKey: ['journal-funds'],
-    queryFn: async () => { const r = await fetch('/api/margins'); if (!r.ok) throw new Error('margins'); return r.json(); },
+    queryFn: fetchFunds,
     enabled: view === 'funds', refetchInterval: 15000,
   });
+  const queryClient = useQueryClient();
 
   const [importing, setImporting] = useState(false);
   const [syncing, setSyncing] = useState(false);   // the header's sync button, while it turns
+  // ONE BUTTON REFRESHES THE JOURNAL AND THE FUNDS (11 Dec 2026). Martin: "move
+  // the refresh/ update icon in the journal screen outside the tabs next to the
+  // funds tab. So that it refreshes both journal as well as funds". It still
+  // asks the open-positions card to read the positions from Zerodha again (SYNC
+  // POSITIONS, 17 Nov), and now also reads the journal and the margin statement
+  // afresh. The funds query only runs on the funds page, so it is fetched here
+  // by hand into the same cache: the page then opens on figures read now.
+  // The arrows turn until all of it has answered (at least 1.2s, as before).
+  const refreshAll = async () => {
+    setSyncing(true);
+    try { window.dispatchEvent(new CustomEvent('sync_positions_request')); } catch (e) {}
+    const minTurn = new Promise((r) => window.setTimeout(r, 1200));
+    await Promise.allSettled([refetch(), queryClient.fetchQuery({ queryKey: ['journal-funds'], queryFn: fetchFunds, staleTime: 0 }), minTurn]);
+    setSyncing(false);
+  };
   const importKite = async () => {
     if (importing) return;
     setImporting(true);
@@ -773,10 +790,9 @@ export default function TradeJournal() {
             text in the left tab and the wallet that shows the funds available in
             the right accent color tab. Instead of the wallet symbol show
             'Funds'." So the page's title row and its returns card are one folder
-            card (.fcard, src/index.css): "Journal" on the tab, with the sync
-            button beside it (SYNC POSITIONS, BESIDE THE WALLET, 17 Nov 2026,
-            keeps its place next to the funds), and the accent tab says "Funds"
-            and opens them, as the wallet's circle did. The returns card is the
+            card (.fcard, src/index.css): "Journal" on the tab, centred, and the accent
+            tab says "Funds" and opens them, as the wallet's circle did; the
+            refresh button stands outside the tabs, beside Funds. The returns card is the
             folder's body, so it gives up its own outline and fill. The band
             behind it was the card's colour, which would have hidden the tab; it
             is the page's now. */}
@@ -784,12 +800,17 @@ export default function TradeJournal() {
           <div className="fcard-top">
             <div className="fcard-tab">
               <span>Journal</span>
-              <button type="button" data-journal="sync" aria-label="Sync positions from Zerodha" title="Sync positions from Zerodha"
-                onClick={() => { setSyncing(true); try { window.dispatchEvent(new CustomEvent('sync_positions_request')); } catch (e) {} window.setTimeout(() => setSyncing(false), 1200); }}
-                className="h-8 w-8 -mr-2 flex items-center justify-center active:opacity-60"><RefreshCw size={16} strokeWidth={2.1} className={syncing ? 'animate-spin' : ''} /></button>
             </div>
-            <button type="button" data-journal="wallet" title="Funds" onClick={() => navigate('/journal/funds')} className="fcard-chip active:opacity-80">
+            <button type="button" data-journal="wallet" title="Funds" onClick={() => navigate('/journal/funds')} className="fcard-chip active:opacity-80" style={{ marginRight: 10 }}>
               <span>Funds</span>
+            </button>
+            {/* Outside the tabs, beside Funds, in the middle of the part of the
+                accent tab that shows (see ONE BUTTON REFRESHES THE JOURNAL AND
+                THE FUNDS). */}
+            <button type="button" data-journal="sync" aria-label="Refresh the journal and funds" title="Refresh the journal and funds"
+              onClick={() => { void refreshAll(); }} disabled={syncing}
+              className="shrink-0 self-start mt-[25px] mr-[6px] h-[38px] w-[38px] rounded-full border border-foreground/[0.15] flex items-center justify-center text-foreground active:bg-foreground/10">
+              <RefreshCw size={17} strokeWidth={1.9} className={syncing ? 'animate-spin' : ''} />
             </button>
           </div>
         <div data-journal-card="returns" className="relative h-[239px]">
