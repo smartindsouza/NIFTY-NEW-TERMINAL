@@ -49,6 +49,40 @@ export function SymbolSearch({ onSelect, currentSymbol, autoOpen, onClose, list 
 
   const displayList = query.length >= 2 ? results : recent;
 
+  // THE PRICE ON EACH ROW (11 Dec 2026; Martin: "show the price of the stock and
+  // option in the search list as well"). The last price of the rows on show, from
+  // /api/instruments/ltp, asked for when the list changes and every 5 seconds
+  // while the search is open. Keyed "EXCHANGE:SYMBOL" as the server answers. A row
+  // with no price yet shows none rather than a dash, so the list does not flicker
+  // while the first answer is on its way.
+  const [prices, setPrices] = useState<Record<string, number>>({});
+  const priceKeys = isOpen ? displayList.slice(0, 20).map((i) => `${i.exchange}|${i.tradingsymbol}|${i.instrument_token}`).join(',') : '';
+  useEffect(() => {
+    if (!priceKeys) return;
+    let stop = false;
+    const ask = async () => {
+      try {
+        const r = await fetch(`/api/instruments/ltp?k=${encodeURIComponent(priceKeys)}`);
+        if (!r.ok) return;
+        const j = await r.json();
+        if (!stop && j && typeof j === 'object') setPrices((prev) => ({ ...prev, ...j }));
+      } catch (e) { /* no prices this time */ }
+    };
+    const t = setTimeout(ask, 200);          // after the typing settles
+    const iv = setInterval(ask, 5000);
+    return () => { stop = true; clearTimeout(t); clearInterval(iv); };
+  }, [priceKeys]);
+  const priceOf = (i: Instrument) => prices[`${i.exchange}:${i.tradingsymbol}`];
+  const priceTag = (i: Instrument) => {
+    const p = priceOf(i);
+    if (!(p > 0)) return null;
+    return (
+      <span data-search-price={i.tradingsymbol} className="shrink-0 text-[11px] leading-[14px] font-semibold tabular-nums text-foreground/90">
+        ₹{p.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+      </span>
+    );
+  };
+
   // A TAP OUTSIDE CLOSES IT (17 Nov 2026). Martin, of the search open on his
   // phone: "Also close it when I tap outside the search bar." This listened for
   // mousedown, which a phone only makes up after a touch that nothing claimed —
@@ -158,6 +192,7 @@ export function SymbolSearch({ onSelect, currentSymbol, autoOpen, onClose, list 
             <span className="text-[11px] leading-[14px] font-semibold text-foreground/90 truncate">{label.title}</span>
             <span className="text-[9px] leading-[12px] text-muted-foreground mt-px truncate">{label.sub}</span>
           </div>
+          {priceTag(item)}
           {plus}
         </div>
       );
@@ -185,6 +220,7 @@ export function SymbolSearch({ onSelect, currentSymbol, autoOpen, onClose, list 
           </span>
         </div>
         <div className="flex items-center gap-2">
+          {priceTag(item)}
           <div className="flex flex-col items-end text-[9px] leading-[12px] text-muted-foreground">
             <span className="text-muted-foreground">{item.instrument_type}</span>
             {(item.strike || item.expiry) && (

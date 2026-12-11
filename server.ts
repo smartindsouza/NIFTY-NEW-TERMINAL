@@ -3123,6 +3123,48 @@ setInterval(() => {
     res.json(results);
   });
 
+  // THE PRICE BESIDE EACH SEARCH RESULT (11 Dec 2026). Martin: "can you show the
+  // price of the stock and option in the search list as well". The search page
+  // asks for the rows it shows, at most 20, as "EXCHANGE|TRADINGSYMBOL|token"
+  // joined by commas (a pipe, because a symbol can hold "&" or "-" but never a
+  // pipe). Each is answered from the live tick if the ticker carries that token,
+  // then from a 5-second cache, and whatever is left in ONE batched getLTP call:
+  // the broker's quote endpoint is rate-limited, and the page asks again every
+  // few seconds while the search is open. Rows the broker does not know are left
+  // out, and the page shows no price for them. A missing broker session answers
+  // with what the ticks and the cache have, never an error.
+  const searchLtpCache = new Map<string, { p: number; at: number }>();
+  app.get('/api/instruments/ltp', async (req, res) => {
+    const items = String(req.query.k || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 20);
+    const out: Record<string, number> = {};
+    const need: string[] = [];
+    const now = Date.now();
+    for (const it of items) {
+      const [ex, sym, tok] = it.split('|');
+      if (!ex || !sym) continue;
+      const key = `${ex}:${sym}`;
+      const tick = tok ? Number(getLatestTick(Number(tok))?.ltp) : 0;
+      if (tick > 0) { out[key] = tick; continue; }
+      const c = searchLtpCache.get(key);
+      if (c && now - c.at < 5000) { out[key] = c.p; continue; }
+      need.push(key);
+    }
+    if (need.length) {
+      const kc: any = getKiteClient();
+      if (kc && kc.access_token) {
+        try {
+          const m: any = await kc.getLTP(need);
+          for (const k of need) {
+            const p = Number(m?.[k]?.last_price);
+            if (p > 0) { out[k] = p; searchLtpCache.set(k, { p, at: now }); }
+          }
+        } catch (e) { /* no prices this time; the page asks again */ }
+      }
+    }
+    if (searchLtpCache.size > 500) searchLtpCache.clear();
+    res.json(out);
+  });
+
   app.get('/api/news/live', rateLimitMiddleware, async (req, res) => {
     try {
       const news = await getLiveNews();
