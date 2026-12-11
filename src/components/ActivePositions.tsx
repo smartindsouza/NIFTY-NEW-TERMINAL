@@ -57,9 +57,6 @@ export function ActivePositions() {
   // for the stop it draws on the index chart, and cancels that one from there.
   const [exitingIds, setExitingIds] = useState<Set<string>>(new Set());
   // The Overall P&L line's Exit (see EXIT ON THE LINE): armed by the first tap for three seconds.
-  const [exitArmed, setExitArmed] = useState(false);
-  const exitArmTimer = useRef<any>(null);
-  useEffect(() => () => { if (exitArmTimer.current) clearTimeout(exitArmTimer.current); }, []);
   const [lastPrices, setLastPrices] = useState<Record<string, { price: number; dir: "up" | "down" | "flat" }>>({});
   const lastPricesRef = useRef<Record<string, { price: number; dir: "up" | "down" | "flat" }>>({});
   useEffect(() => { lastPricesRef.current = lastPrices; }, [lastPrices]);
@@ -647,22 +644,16 @@ export function ActivePositions() {
   // small exit button on this P&L banner." It closes every open position, as the
   // chart's Exit does (EXIT ON THE CHART CLOSES EVERYTHING THAT IS OPEN, above),
   // through the same one exit path. Real positions if there are any, otherwise
-  // the practice ones — never the two mixed, as on the chart. The line sits at
-  // the very top of the screen where a thumb lands by accident, so the first tap
-  // only turns the button into "Exit all?" for three seconds and the second tap
-  // exits.
+  // the practice ones — never the two mixed, as on the chart.
+  // ONE TAP (11 Dec 2026). Martin: "the exit button on the Live P&L card should
+  // be one click exit all. i dont need additional confirmations asked after
+  // clicking". It was a two-tap button (the first tap only showed "Exit all?"
+  // for three seconds, because the line sits where a thumb can land by
+  // accident); now the first tap exits everything.
   const exitTargets = positions.some((p) => !p.testMode) ? positions.filter((p) => !p.testMode) : positions;
   const exitBusy = exitTargets.some((p) => exitingIds.has(p.id));
   const tapExit = () => {
     if (exitBusy || !exitTargets.length) return;
-    if (!exitArmed) {
-      setExitArmed(true);
-      if (exitArmTimer.current) clearTimeout(exitArmTimer.current);
-      exitArmTimer.current = setTimeout(() => setExitArmed(false), 3000);
-      return;
-    }
-    if (exitArmTimer.current) clearTimeout(exitArmTimer.current);
-    setExitArmed(false);
     exitTargets.forEach((p) => handleExitPosition(p));
   };
   return (
@@ -676,8 +667,8 @@ export function ActivePositions() {
           {overall >= 0 ? '+' : ''}{new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(overall)}
         </span>
         <button type="button" data-positions-exit="" onClick={() => tapExit()} disabled={exitBusy}
-          className={`shrink-0 h-6 px-2.5 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors disabled:opacity-60 ${exitArmed ? 'bg-rose-500 text-white' : 'bg-rose-500/15 text-rose-400 hover:bg-rose-500/25'}`}>
-          {exitBusy ? 'Exiting…' : exitArmed ? 'Exit all?' : 'Exit'}
+          className={`shrink-0 h-6 px-2.5 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors disabled:opacity-60 bg-rose-500/15 text-rose-400 hover:bg-rose-500/25`}>
+          {exitBusy ? 'Exiting…' : 'Exit all'}
         </button>
       </span>
     </div>
