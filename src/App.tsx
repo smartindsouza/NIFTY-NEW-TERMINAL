@@ -104,6 +104,20 @@ const queryClient = new QueryClient({
 });
 
 function TerminalLoader() {
+  // THE CHART SCREEN LOADS AS A CHART (11 Dec 2026). This shows while a screen's
+  // code is fetched, and the chart's is the biggest, so its first open is
+  // mostly this. It used to be Home's shapes (figures and a list) for every
+  // screen, so opening the chart showed a Home-like page; Martin: "It shows the
+  // wrong loading animation for chart and home screens". On the chart route it
+  // is now the candles the chart page itself shows before its data.
+  const [loc] = useLocation();
+  if (loc.startsWith('/advanced-chart')) {
+    return (
+      <div className="px-2 py-4 md:p-8">
+        <div className="bg-card px-4 py-6 fcard-plain h-[60vh] flex"><LoadingBars variant="chart" className="flex-grow h-full" label="Loading the chart" /></div>
+      </div>
+    );
+  }
   return (
     <div className="px-4 py-4 md:p-8 space-y-4">
       <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="figures" rows={3} label="Loading the screen" /></div>

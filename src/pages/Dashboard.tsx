@@ -240,7 +240,11 @@ export function Dashboard() {
     return (
       <div className="px-4 py-4 md:p-8 space-y-4">
         <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="figures" rows={3} /></div>
-        <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="chart" className="h-40" /></div>
+        {/* No candles here (11 Dec 2026; Martin: the chart and home screens showed
+            each other's loading animation). Home has no chart on it, so its
+            loading is figures and lists, the shapes of its cards; the candles are
+            the chart screen's (TerminalLoader in App.tsx). */}
+        <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="figures" rows={2} /></div>
         <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="list" rows={4} /></div>
       </div>
     );
