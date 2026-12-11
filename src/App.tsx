@@ -226,6 +226,17 @@ export default function App() {
             it shows the traded option after every trade, and hiding the rail there
             would strand the user with no way back. */}
         {!isFocusedChart && <Header />}
+        {/* THE STATUS BAR'S STRIP (11 Dec 2026). Martin, with a screenshot of the
+            top of his phone: "Remove this straight line below the status bar".
+            A hairline showed on every page at the foot of the status bar. Nothing
+            in the app draws one there (a 59pt top inset simulated in the browser
+            shows plain background), so whatever passes under the status bar is
+            now covered by a strip of the page's own colour, the height of the
+            status bar exactly: content scrolling up goes under it rather than
+            showing through, and nothing is drawn along its edge. Zero high where
+            there is no status-bar inset. Sheets and the pull-to-refresh circle
+            sit above it. */}
+        <div aria-hidden="true" data-status-strip="" className="md:hidden fixed inset-x-0 top-0 z-[48] pointer-events-none bg-background" style={{ height: 'env(safe-area-inset-top)' }} />
         {/* On the chart route the page fills the viewport exactly (see the chart's
             root), so the shell's desktop bottom padding would only ever be blank
             space under it. Other routes keep their padding. */}
