@@ -653,12 +653,20 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
        flows into the body as one piece. The accent tab slides down below the
        body's edge and fades, taking no room. The bias button is not drawn
        while searching, so the strip ends at the page's edge. */
+    /* ACROSS THE WHOLE ROW, ROUNDED AT BOTH ENDS (11 Dec 2026). The tab used to
+       stop short by its S-curve, which ran down to the page's edge and left a
+       notch of page at the top right. Martin: "When the search bar is on, remove
+       this gap on the right side and make it rounded in the same way as it is on
+       the left side." So while searching the tab takes the full width, drops its
+       curve, and its top-right corner is the same 26px as its top-left. */
     [data-chart-head] [data-layout='selector'][data-searching] [data-ctab-wrap='spot'] {
         flex: 1 1 auto;
-        max-width: calc(100% - var(--fc-slope) + 1px);
+        max-width: 100%;
     }
+    [data-chart-head] [data-layout='selector'][data-searching] [data-ctab='spot']::after { display: none; }
     [data-chart-head] [data-layout='selector'][data-searching] [data-ctab='spot'] {
         z-index: 4;
+        border-radius: 26px 26px 0 0;
         padding: 0 4px var(--fc-tuck) 8px;
     }
     /* What is typed stands in the middle of the tab, as its name does. */
