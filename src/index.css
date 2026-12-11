@@ -410,7 +410,7 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     container-type: normal;
     white-space: nowrap;
     text-align: center;
-    font-size: 14px;
+    font-size: 15.4px; /* 14px + 10% (11 Dec 2026; Martin: "Increase the font size of the text inside the left tab by 10% in all the screens") */
     font-weight: 800;
     letter-spacing: 0.01em;
     color: var(--foreground);
@@ -431,7 +431,7 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 14px;
+    font-size: 15.4px;
     font-weight: 800;
     line-height: 1.2;
 }
@@ -623,7 +623,7 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
         letter-spacing: 0.01em;
         text-align: center;
     }
-    [data-chart-head] [data-ctab='spot'] > button { font-size: 14px; }
+    [data-chart-head] [data-ctab='spot'] > button { font-size: 15.4px; /* the left tab: 14px + 10%, as .fcard-tab */ }
     [data-chart-head] [data-ctab='opt'] > button { font-size: 13px; letter-spacing: 0.02em; }
     [data-chart-head] [data-ctab] > button:has(> [data-head='name']), [data-chart-head] [data-ctab='opt'] > button:first-child { flex: 1 1 auto; }
     [data-chart-head] [data-ctab] > button:last-child:not(:first-child) { margin-left: 4px; }
@@ -702,7 +702,7 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
         padding: 0 4px var(--fc-tuck) 8px;
     }
     /* What is typed stands in the middle of the tab, as its name does. */
-    [data-chart-head] [data-searching] [data-head='search-field'] input { font-size: 14px; text-align: center; }
+    [data-chart-head] [data-searching] [data-head='search-field'] input { font-size: 15.4px; text-align: center; }
     [data-chart-head] [data-searching] [data-chart-head-body] { right: 0; }
     /* The results open over the price row and the chart, which are the card's
        colour as the list is: an edge and a shadow keep the list apart. */
