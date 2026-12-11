@@ -338,7 +338,15 @@ export default function App() {
             open and are what they were when it closes. It has its own frame
             (border, corners) so that its foot is seen to end above the bar
             whatever part of the readout is scrolled into it. Desktop keeps the
-            floating card. */}
+            floating card.
+            NO FRAME ON THE PHONE ANY MORE (11 Dec 2026). Once the panel became a
+            folder card, that frame drew a second outline round the card's tabs,
+            as if another card stood behind it, and cut the card off at its own
+            rounded foot above the bar. Martin: "remove the top outline that makes
+            it look as there is another card behind it. Also at the bottom extend
+            the card to however long the scrolling exists instead of ending the
+            card there". So on a phone the box is only a scroller: the card runs
+            on as you scroll, and its own rounded foot shows at the very end. */}
         {/* The page it stands on is put away while it is open (phone): a plain
             sheet of the app's background from the top of the screen to the
             bottom bar, under the panel. Without it the page showed round the
@@ -346,7 +354,7 @@ export default function App() {
             button, as a bright sliver at its foot. */}
         {showDiagnostics && <div data-diagnostics-back="" className="md:hidden fixed inset-x-0 top-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[49] bg-background" aria-hidden="true" />}
         {showDiagnostics && (
-          <div data-diagnostics="" className="fixed inset-x-2 top-[60px] bottom-[calc(4rem+env(safe-area-inset-bottom)+0.5rem)] md:inset-x-auto md:top-auto md:bottom-20 md:right-6 z-50 md:w-96 max-h-none md:max-h-[70vh] overflow-y-auto overflow-x-hidden animate-in slide-in-from-bottom-5 duration-300 rounded-2xl max-md:bg-card max-md:border max-md:border-foreground/15">
+          <div data-diagnostics="" className="fixed inset-x-2 top-[60px] bottom-[calc(4rem+env(safe-area-inset-bottom)+0.5rem)] md:inset-x-auto md:top-auto md:bottom-20 md:right-6 z-50 md:w-96 max-h-none md:max-h-[70vh] overflow-y-auto overflow-x-hidden animate-in slide-in-from-bottom-5 duration-300 md:rounded-2xl">
             <DiagnosticsPanel />
           </div>
         )}
