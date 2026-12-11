@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PageHeader, FolderCard } from '@/components/ui/card';
+import { FolderCard } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { FlaskConical, Play, AlertTriangle, TrendingUp, TrendingDown, Info, CheckCircle2, XCircle } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
@@ -104,10 +104,13 @@ export default function RsiBacktest() {
 
   return (
     <div className="px-2 py-3 md:p-8 max-w-[1000px] w-full mx-auto pb-24 min-h-screen">
-      <PageHeader title="RSI Backtest" icon={<FlaskConical className="w-4 h-4" />} className="mb-4" />
-      <p className="text-xs text-muted-foreground mb-4">
+      {/* The strategy description is the header card's body, so the title tab is not
+          left over an empty strip (11 Dec 2026). */}
+      <FolderCard title="RSI Backtest" icon={<FlaskConical className="w-4 h-4" />} className="mb-4 px-5 pb-5">
+      <p className="text-xs text-muted-foreground leading-relaxed">
         Your RSI zone strategy, tested on real {timeframe}-min NIFTY history. Takes only setups where RSI pushes <span className="text-foreground">deep</span> into a zone (≥{deepOb} / ≤{deepOs}) then closes back out{useDiv ? <span className="text-foreground"> and shows matching RSI divergence (≤{divWindow} bars)</span> : ''}; exit at the opposite zone; {slMode !== 'none' ? <span className="text-foreground">stop = {slMode === 'same' ? 'entry' : slMode === 'prev' ? 'previous' : '2nd previous'} candle low/high on a close beyond it</span> : 'no stop-loss'}; intraday{noEntryAfter ? <span className="text-foreground">, no new entries after {noEntryAfter} IST</span> : ''}{exitAtCutoff && noEntryAfter ? <span className="text-foreground">, open trades squared off at {noEntryAfter}</span> : ', squared off at day end'}.
       </p>
+      </FolderCard>
 
       {/* Honest framing banner */}
       <div className="flex items-start gap-2 text-[12px] text-muted-foreground bg-card/60 -dashed px-3 py-2.5 mb-4 leading-relaxed fcard-plain">

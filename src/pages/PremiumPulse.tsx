@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { PageHeader, FolderCard } from '@/components/ui/card';
+import { FolderCard } from '@/components/ui/card';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Wind, RefreshCw, TrendingDown, TrendingUp, Minus } from 'lucide-react';
@@ -32,22 +32,23 @@ export default function PremiumPulse() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-5 pb-24">
-      <PageHeader title="Premium Pulse" icon={<Wind className="w-4 h-4" />} className="mb-4" />
-
-      {/* CE/PE toggle */}
-      <div className="flex items-center gap-2 mb-4">
-        {(['CE', 'PE'] as const).map((s) => (
-          <button key={s} onClick={() => setSide(s)}
-            className={cn('text-sm font-semibold px-4 py-1.5 rounded-xl transition-colors',
-              side === s ? (s === 'CE' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400') : 'bg-card text-muted-foreground hover:text-foreground')}>
-            ATM {s}
+      {/* The header card holds the CE/PE toggle and the refresh, so the title tab
+          does not sit on an empty strip of body above them (11 Dec 2026). */}
+      <FolderCard title="Premium Pulse" icon={<Wind className="w-4 h-4" />} className="mb-4 pb-4">
+        <div className="px-5 flex items-center gap-2">
+          {(['CE', 'PE'] as const).map((s) => (
+            <button key={s} onClick={() => setSide(s)}
+              className={cn('text-sm font-semibold px-4 py-1.5 rounded-xl transition-colors',
+                side === s ? (s === 'CE' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400') : 'bg-card text-muted-foreground hover:text-foreground')}>
+              ATM {s}
+            </button>
+          ))}
+          <button onClick={() => refetch()} disabled={isFetching}
+            className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-popover hover:bg-muted text-foreground disabled:opacity-50 transition-colors ml-auto">
+            <RefreshCw className={cn('w-3.5 h-3.5', isFetching && 'animate-spin')} /> {dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : 'Refresh'}
           </button>
-        ))}
-        <button onClick={() => refetch()} disabled={isFetching}
-          className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-popover hover:bg-muted text-foreground disabled:opacity-50 transition-colors ml-auto">
-          <RefreshCw className={cn('w-3.5 h-3.5', isFetching && 'animate-spin')} /> {dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : 'Refresh'}
-        </button>
-      </div>
+        </div>
+      </FolderCard>
 
       {!ok ? (
         <div className="bg-card p-5 text-sm text-muted-foreground fcard-plain">{data?.error || 'Loading…'}</div>

@@ -83,7 +83,11 @@ export default function Backtesting() {
 
   return (
     <div className="p-4 md:p-8 pb-32 max-w-[1600px] w-full mx-auto space-y-6 animate-in fade-in zoom-in-95 duration-500">
-      <PageHeader title="Backtesting" icon={<Play className="w-4 h-4" />} />
+      {/* A line on what the screen holds, so the header card has a body rather than an
+          empty strip under its tab (11 Dec 2026). */}
+      <PageHeader title="Backtesting" icon={<Play className="w-4 h-4" />}>
+        <p className="text-xs text-muted-foreground leading-relaxed text-center">Tests on real NIFTY data come first. The option strategies further down are simulated and marked as such.</p>
+      </PageHeader>
 
       {/* The one backtest on this screen that runs on real market data. */}
       <SwapSweepBacktest />

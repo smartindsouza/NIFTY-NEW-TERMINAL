@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { PageHeader, FolderCard } from '@/components/ui/card';
+import { FolderCard } from '@/components/ui/card';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Zap, TrendingUp, TrendingDown, RefreshCw, AlertTriangle, Clock } from 'lucide-react';
@@ -92,29 +92,24 @@ export default function GammaBlast() {
 
   const ok = data?.success;
   const lvl = ok ? data.level : 'OFF';
-  const banner = lvl === 'SETUP' ? 'bg-primary/15 border-primary/40' : lvl === 'WATCH' ? 'bg-primary/10 border-primary/30' : 'bg-card border-border';
-  const bannerText = lvl === 'SETUP' ? 'text-primary' : lvl === 'WATCH' ? 'text-primary' : 'text-muted-foreground';
   const blast = ok ? data.blast : null;
   const plain = ok ? plainWords(data, blast) : null;
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-5 pb-24">
-      <PageHeader title="Gamma Blast" icon={<Zap className="w-4 h-4" />} className="mb-4" />
-
-      {/* Window + verdict banner */}
-      <div className={cn('rounded-2xl border p-4 mb-4', banner)}>
-        <div className="flex items-center gap-2 mb-1.5">
-          <span className={cn('text-xs font-bold uppercase tracking-wider', bannerText)}>
-            {lvl === 'SETUP' ? 'Blast setup' : lvl === 'WATCH' ? 'Watching' : 'Inactive'}
-          </span>
-          {ok && data.expiry?.isExpiryDay && data.expiry.minutesToClose > 0 && (
-            <span className="flex items-center gap-1 text-[11px] text-muted-foreground"><Clock className="w-3 h-3" /> {data.expiry.minutesToClose} min to close</span>
-          )}
-        </div>
+      {/* The window + verdict banner is the header card's body, and its level the
+          chip, so the title tab is not left over an empty strip (11 Dec 2026). */}
+      <FolderCard title="Gamma Blast" icon={<Zap className="w-4 h-4" />}
+        chip={lvl === 'SETUP' ? 'Blast setup' : lvl === 'WATCH' ? 'Watching' : 'Inactive'}
+        chipTone={lvl === 'SETUP' || lvl === 'WATCH' ? 'accent' : 'muted'}
+        className="mb-4 px-5 pb-5">
+        {ok && data.expiry?.isExpiryDay && data.expiry.minutesToClose > 0 && (
+          <div className="flex items-center gap-1 text-[11px] text-muted-foreground mb-1.5"><Clock className="w-3 h-3" /> {data.expiry.minutesToClose} min to close</div>
+        )}
         <div className={cn('text-sm leading-relaxed', lvl === 'SETUP' ? 'text-foreground' : 'text-foreground/90')}>
           {ok ? data.verdict : (data?.error || 'Loading…')}
         </div>
-      </div>
+      </FolderCard>
 
       {/* In plain words — no-greeks translation of the whole screen */}
       {plain && (

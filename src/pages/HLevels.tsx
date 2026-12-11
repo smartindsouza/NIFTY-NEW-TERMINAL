@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PageHeader, FolderCard } from '@/components/ui/card';
+import { FolderCard } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import { Layers, Trash2, Save, CalendarDays } from 'lucide-react';
@@ -55,17 +55,17 @@ export default function HLevels() {
 
   return (
     <div className="px-2 py-3 md:p-8 max-w-[900px] w-full mx-auto pb-24 min-h-screen">
-      <PageHeader title="H Levels" icon={<Layers className="w-4 h-4" />} className="mb-4" />
-
-      {/* Which index */}
-      <div className="flex items-center gap-1.5 mb-3">
-        {(['NIFTY', 'BANKNIFTY', 'SENSEX'] as const).map(s => (
-          <button key={s} onClick={() => setSymbol(s)}
-            className={`px-3 h-7 rounded-md text-xs font-mono font-bold transition-colors ${symbol === s ? 'bg-primary/20 text-primary border border-primary/30' : 'bg-muted/40 text-muted-foreground'}`}>
-            {s === 'BANKNIFTY' ? 'BANK NIFTY' : s}
-          </button>
-        ))}
-      </div>
+      {/* Which index — inside the header card, not under an empty one (11 Dec 2026). */}
+      <FolderCard title="H Levels" icon={<Layers className="w-4 h-4" />} className="mb-4 pb-4">
+        <div className="px-5 flex items-center justify-center gap-1.5">
+          {(['NIFTY', 'BANKNIFTY', 'SENSEX'] as const).map(s => (
+            <button key={s} onClick={() => setSymbol(s)}
+              className={`px-3 h-7 rounded-md text-xs font-mono font-bold transition-colors ${symbol === s ? 'bg-primary/20 text-primary border border-primary/30' : 'bg-muted/40 text-muted-foreground'}`}>
+              {s === 'BANKNIFTY' ? 'BANK NIFTY' : s}
+            </button>
+          ))}
+        </div>
+      </FolderCard>
 
       {/* Entry */}
       <div className="bg-card p-4 mb-4 fcard-plain">

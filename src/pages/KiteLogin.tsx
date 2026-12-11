@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { PageHeader } from '@/components/ui/card';
+import { FolderCard } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { ExternalLink, Info, CheckCircle2, Key, Sparkles, LogOut } from 'lucide-react';
@@ -129,12 +129,11 @@ export function KiteLogin() {
     ];
     return (
       <div className="p-4 md:p-8 max-w-[1600px] w-full mx-auto animate-in fade-in duration-500">
-        <PageHeader title="Broker: Dhan" className="mb-8" />
-        <Card className="bg-card border-0 relative overflow-hidden">
-          <CardHeader>
-            <CardTitle className="text-lg">Dhan connection</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-5">
+        {/* The Dhan connection card IS the header card: the title tab sat over an empty
+            strip with the connection card below it (11 Dec 2026). */}
+        <FolderCard title="Broker: Dhan" chip={dhanLoading ? 'Checking' : ok ? 'Live' : 'Offline'}
+          chipTone={dhanLoading ? 'muted' : ok ? 'up' : 'down'}>
+          <CardContent className="space-y-5 pt-1">
             <Button variant="outline" className={ok ? "bg-green-500/10 text-green-500 border-green-500/20 pointer-events-none" : "bg-red-500/10 text-red-500 border-red-500/20 pointer-events-none"}>
               {ok ? <CheckCircle2 className="w-4 h-4 mr-2" /> : <Info className="w-4 h-4 mr-2" />}
               {dhanLoading ? 'Checking Dhan…' : ok ? 'Dhan Connected (Live)' : 'Dhan not connected'}
@@ -157,18 +156,18 @@ export function KiteLogin() {
               Go to Dashboard
             </Button>
           </CardContent>
-        </Card>
+        </FolderCard>
       </div>
     );
   }
 
   return (
     <div className="p-4 md:p-8 max-w-[1600px] w-full mx-auto animate-in fade-in duration-500">
-      <PageHeader title="Kite Login" className="mb-8" />
-
       <div className="space-y-6">
-        <Card className="bg-card border-0 relative overflow-hidden">
-          <CardHeader>
+        {/* Step 1 is the header card's body, so the title tab is not left over an empty
+            strip (11 Dec 2026). */}
+        <FolderCard title="Kite Login">
+          <CardHeader className="pt-1">
             <div className="flex items-center gap-3">
               <div className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">1</div>
               <CardTitle className="text-lg">Set the redirect URL in Kite</CardTitle>
@@ -185,7 +184,7 @@ export function KiteLogin() {
               Copy the above URL and paste it as the redirect URL in your Kite app settings. After saving, come back here and click Login.
             </p>
           </CardContent>
-        </Card>
+        </FolderCard>
 
         <Card className="bg-card border-0 relative overflow-hidden">
           <CardHeader>
