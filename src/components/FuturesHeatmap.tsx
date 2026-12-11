@@ -93,13 +93,16 @@ function Tile({ r, view }: { r: Row; view: 'Price' | 'OI' }) {
   const tone = view === 'OI' ? (b ? b.tone : '#262626') : priceTone(r.c);
   const line2 = view === 'OI' ? pct(r.oc) : pct(r.c);
   const line3 = view === 'OI' ? (b ? b.label : '') : rupees(r.p);
-  // The three lines sit where the recording has them: the stock's capitals
-  // 20.3 from the top, the change's figures 66, the price's 89.
+  // SMALLER, ROUNDED, APART (11 Dec 2026). Martin: "Reduce the size of each
+  // square and make the edges rounded and keep some gap between them." The
+  // tiles were Upstox's 119pt-tall blocks, three a row, edge to edge with a 1pt
+  // line between. They are now squares, four a row on a phone, 12pt corners
+  // and 6pt apart, the three lines centred in the square in a smaller type.
   return (
-    <div data-heatmap-tile={r.s} className="relative h-[119px] text-white text-center" style={{ background: tone }}>
-      <div className="absolute inset-x-1 top-[16.4px] text-[12px] leading-4 font-bold truncate">{r.s}</div>
-      <div className="absolute inset-x-1 top-[60.7px] text-[14px] leading-5 font-semibold whitespace-nowrap">{line2}</div>
-      <div className="absolute inset-x-1 top-[83.7px] text-[14px] leading-5 font-semibold whitespace-nowrap">{line3}</div>
+    <div data-heatmap-tile={r.s} className="aspect-square min-w-0 rounded-[12px] px-1 flex flex-col items-center justify-center gap-[3px] text-white text-center" style={{ background: tone }}>
+      <div className="max-w-full text-[11px] leading-[14px] font-bold truncate">{r.s}</div>
+      <div className="max-w-full text-[12px] leading-4 font-semibold whitespace-nowrap overflow-hidden text-ellipsis">{line2}</div>
+      <div className="max-w-full text-[10px] leading-[13px] font-medium whitespace-nowrap overflow-hidden text-ellipsis opacity-90">{line3}</div>
     </div>
   );
 }
@@ -236,12 +239,12 @@ export function FuturesHeatmap() {
         ) : data && !rows.length ? (
           <p className="py-6 text-center text-xs text-muted-foreground">No futures in {chip}</p>
         ) : (
-          // Three a row and edge to edge on a phone, as recorded; more a row on
-          // wider screens. The 1pt lines between are the page showing through.
-          <div className="-mx-4 md:mx-0 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-px">
+          // Four a row on a phone, inside the page's margins, 6pt apart (see
+          // SMALLER, ROUNDED, APART); more a row on wider screens.
+          <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-1.5">
             {data
               ? rows.map((r) => <Tile key={r.s} r={r} view={view} />)
-              : Array.from({ length: 9 }, (_, i) => <div key={i} className="h-[119px] bg-foreground/[0.04] animate-pulse" />)}
+              : Array.from({ length: 12 }, (_, i) => <div key={i} className="aspect-square rounded-[12px] bg-foreground/[0.04] animate-pulse" />)}
           </div>
         )}
       </div>
