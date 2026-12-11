@@ -167,6 +167,49 @@ export default function App() {
   // Reload button shows only on the chart page; it tells the chart (via a window
   // event the chart already listens for) to refetch history and snap to the latest candle.
   const onChart = location.startsWith('/advanced-chart');
+  // NOTIFICATIONS PUSH THE CHART DOWN (11 Dec 2026). Martin: "For all
+  // notifications that appear on the chart screen bring the entire chart screen
+  // down and create an empty space as much as is needed depending on the height
+  // of the notification card at the top of the screen." On the chart route the
+  // toasts sit at the very top (offsets on the Toaster below), and a spacer at
+  // the head of <main> grows to the showing toast's height, so the chart slides
+  // down under it rather than being covered, and back up when it goes. The
+  // toast's own height is measured (offsetHeight ignores its slide-in
+  // transform), so a two-line warning makes more room than a one-line note.
+  // Only sonner's own section is observed: the chart rewrites inline styles on
+  // every tick, and watching the whole page would measure on each.
+  const [toastSpace, setToastSpace] = useState(0);
+  useEffect(() => {
+    if (!onChart) { setToastSpace(0); return; }
+    let raf = 0;
+    const phone = () => window.matchMedia('(max-width: 767px)').matches;
+    const measure = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const live = Array.from(document.querySelectorAll<HTMLElement>('[data-sonner-toast]'))
+          .filter(t => t.getAttribute('data-removed') !== 'true' && t.getAttribute('data-visible') !== 'false');
+        const h = live.reduce((m, t) => Math.max(m, t.offsetHeight), 0);
+        // Phone: the toast sits where the page begins and the chart page's own
+        // 16px top padding is the gap under it. Desktop: 12px above and below.
+        setToastSpace(h ? (phone() ? h : h + 24) : 0);
+      });
+    };
+    const mo = new MutationObserver(measure);
+    let section: Element | null = null;
+    const attach = () => {
+      const sec = document.querySelector('[data-sonner-toaster]')?.closest('section') || document.querySelector('section[aria-label^="Notifications"]');
+      if (sec && sec !== section) {
+        mo.disconnect();
+        section = sec;
+        mo.observe(sec, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-removed', 'data-visible', 'data-mounted', 'data-front'] });
+      }
+      measure();
+    };
+    attach();
+    // The toaster list is created with the first toast; look again now and then.
+    const t = window.setInterval(attach, 1000);
+    return () => { mo.disconnect(); cancelAnimationFrame(raf); window.clearInterval(t); };
+  }, [onChart]);
   // The chart page's mobile toolbar has a diagnostics icon that dispatches this
   // event (the Cpu state lives here in the shell).
   useEffect(() => {
@@ -286,6 +329,7 @@ export default function App() {
             ENDS WHERE THE FIXED BUTTONS BEGIN in AdvancedChart). The desktop is as
             it was: a fixed-height column that does not scroll. */}
         <main className={`flex-1 w-full relative bg-transparent pl-0 ${isFocusedChart ? '' : 'md:pl-[80px]'} pt-[max(env(safe-area-inset-top),12px)] ${onChart ? 'md:pt-0 md:pb-0 md:h-screen md:min-h-0 md:flex-none md:flex md:flex-col md:overflow-hidden' : 'md:pt-8 md:pb-12 overflow-y-auto'} pr-0 ${onChart ? '' : 'md:pr-6 lg:pr-8'} ${onChart ? 'pb-24 max-md:pb-0' : 'pb-24'}`}>
+          {onChart && <div aria-hidden="true" data-toast-space={toastSpace} className="shrink-0" style={{ height: toastSpace, transition: 'height 0.3s ease' }} />}
           <ActivePositions />
           <Suspense fallback={<TerminalLoader />}>
             <Switch>
@@ -404,7 +448,7 @@ export default function App() {
         visibleToasts={1}
         duration={2500}
         gap={4}
-        offset={{ top: '72px' }}
+        offset={{ top: onChart ? '12px' : '72px' }}
         /* 84px on a phone (11 Dec 2026; Martin: "Bring this notification ribbon
            slightly below so the gap between the sides and the top are the same
            with respect to the card behind it"). The chart's card begins 76px down,
@@ -415,7 +459,10 @@ export default function App() {
            100px since the chart page took the 16px gap under the status bar that
            every other page has (THE GAP UNDER THE STATUS BAR, AdvancedChart.tsx):
            its card now begins at 92px. */
-        mobileOffset={{ top: 'calc(env(safe-area-inset-top, 0px) + 100px)', left: '12px', right: '12px' }}
+        /* On the chart route the toast sits at the top, where the page begins,
+           and the page moves down to make room (NOTIFICATIONS PUSH THE CHART
+           DOWN, above). */
+        mobileOffset={{ top: onChart ? 'max(env(safe-area-inset-top, 0px), 12px)' : 'calc(env(safe-area-inset-top, 0px) + 100px)', left: '12px', right: '12px' }}
         toastOptions={{
           classNames: { toast: "cn-toast" },
           style: { fontSize: '12px', padding: '7px 12px', minHeight: '0', width: 'fit-content', maxWidth: 'calc(100vw - 24px)', margin: '0 auto', borderRadius: '9999px' },
