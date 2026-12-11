@@ -13,6 +13,8 @@ export type BiasRecord = {
     | 'prev_high' | 'prev_low' | 'prev_close' | 'cpr_pivot' | 'cpr_tc' | 'cpr_bc', number | null>> | null;
   gap: { actual_open_pts?: number | null; gift_implied_pts?: number | null } | null;
   factors: { name: string; read: BiasRead; note: string }[];
+  /** Key support / resistance zones (the chart's standing breakers), nearest first. Absent on notes before 11 Dec 2026. */
+  zones?: { name: string; kind: 'support' | 'resistance'; low: number; high: number; note: string }[];
   us30: { close: number | null; change_pts: number | null; change_pct: number | null; driver: string | null } | null;
   error: string | null;
   received_at: string; outcome: string | null; outcome_note: string | null;

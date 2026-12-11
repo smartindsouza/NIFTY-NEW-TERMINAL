@@ -21,7 +21,7 @@ const STATUSES = ['ok', 'error', 'no_session'];
 const BIASES = ['bullish', 'bearish', 'neutral'];
 const CONFIDENCES = ['low', 'moderate', 'high'];
 const READS = ['bullish', 'bearish', 'neutral'];
-const TOP_KEYS = ['date', 'generated_at', 'status', 'bias', 'confidence', 'headline', 'summary', 'levels', 'gap', 'factors', 'us30', 'error'];
+const TOP_KEYS = ['date', 'generated_at', 'status', 'bias', 'confidence', 'headline', 'summary', 'levels', 'gap', 'factors', 'zones', 'us30', 'error'];
 
 export type BiasPayload = {
   date: string; generated_at: string; status: 'ok' | 'error' | 'no_session';
@@ -29,6 +29,8 @@ export type BiasPayload = {
   headline: string; summary: string;
   levels: Record<string, number | null> | null; gap: Record<string, number | null> | null;
   factors: { name: string; read: string; note: string }[];
+  /** Key support / resistance zones (11 Dec 2026): the chart's standing breakers, nearest first. */
+  zones: { name: string; kind: 'support' | 'resistance'; low: number; high: number; note: string }[];
   us30: { close: number | null; change_pts: number | null; change_pct: number | null; driver: string | null } | null;
   error: string | null;
 };
@@ -90,6 +92,24 @@ export function validateBias(b: any): { ok: true; value: BiasPayload; warnings: 
     });
   }
 
+  // KEY ZONES (11 Dec 2026). Martin: "can you add this to the morning bias as
+  // well so that the important levels are mentioned" — the breakers on his
+  // chart. Up to 8, each a support or resistance band with a short plain note.
+  const zones: BiasPayload['zones'] = [];
+  if (b.zones !== undefined && b.zones !== null) {
+    if (!Array.isArray(b.zones)) errors.push('zones must be an array');
+    else if (b.zones.length > 8) errors.push('zones can have at most 8 entries');
+    else b.zones.forEach((z: any, i: number) => {
+      if (!z || typeof z !== 'object') { errors.push(`zones[${i}] must be an object`); return; }
+      if (typeof z.name !== 'string' || !z.name.trim()) errors.push(`zones[${i}].name must be a non-empty string`);
+      if (z.kind !== 'support' && z.kind !== 'resistance') errors.push(`zones[${i}].kind must be support or resistance`);
+      if (typeof z.low !== 'number' || !Number.isFinite(z.low) || typeof z.high !== 'number' || !Number.isFinite(z.high)) errors.push(`zones[${i}].low and .high must be numbers`);
+      else if (z.low > z.high) errors.push(`zones[${i}].low must not be above .high`);
+      if (z.note !== undefined && z.note !== null && typeof z.note !== 'string') errors.push(`zones[${i}].note must be a string`);
+      zones.push({ name: String(z.name || '').slice(0, 60), kind: z.kind, low: z.low, high: z.high, note: String(z.note ?? '').slice(0, 200) });
+    });
+  }
+
   let us30: BiasPayload['us30'] = null;
   if (b.us30 !== undefined && b.us30 !== null) {
     const u = b.us30;
@@ -107,7 +127,7 @@ export function validateBias(b: any): { ok: true; value: BiasPayload; warnings: 
   return {
     ok: true, warnings,
     value: { date, generated_at: b.generated_at, status: b.status, bias, confidence, headline: b.headline.trim(),
-      summary: String(summary), levels, gap, factors, us30, error: error ? String(error).slice(0, 500) : null },
+      summary: String(summary), levels, gap, factors, zones, us30, error: error ? String(error).slice(0, 500) : null },
   };
 }
 

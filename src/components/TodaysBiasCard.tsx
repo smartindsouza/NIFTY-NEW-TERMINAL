@@ -204,13 +204,33 @@ export function TodaysBiasCard() {
 
           {live && (
             <>
+              {/* PLAIN NAMES (11 Dec 2026). Martin: "make the morning bias simple to
+                  understand" — "Trigger", "Invalidation", "Next ref" and "OR" were
+                  trader's shorthand. Same five numbers, said as what they mean. */}
               <div className="grid grid-cols-3 md:grid-cols-5 gap-1.5">
-                <Level label="Trigger" value={rec!.levels?.trigger} tone={rev ? undefined : tone!.text} />
-                <Level label="Invalidation" value={rec!.levels?.invalidation} />
-                <Level label="Next ref" value={rec!.levels?.next_reference} />
-                <Level label="OR high" value={rec!.levels?.or_high} />
-                <Level label="OR low" value={rec!.levels?.or_low} />
+                <Level label="Confirms past" value={rec!.levels?.trigger} tone={rev ? undefined : tone!.text} />
+                <Level label="Wrong past" value={rec!.levels?.invalidation} />
+                <Level label="Next target" value={rec!.levels?.next_reference} />
+                <Level label="15-min high" value={rec!.levels?.or_high} />
+                <Level label="15-min low" value={rec!.levels?.or_low} />
               </div>
+              {/* KEY ZONES (11 Dec 2026): the breakers on his chart that the note
+                  names — "can you add this to the morning bias as well so that the
+                  important levels are mentioned". Floors in green, ceilings in red. */}
+              {(rec!.zones?.length ?? 0) > 0 && (
+                <div data-bias-zones="" className="space-y-1">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Key zones</div>
+                  {rec!.zones!.map((z, i) => (
+                    <div key={i} className="flex items-start gap-2 rounded-lg bg-muted/40 px-2.5 py-1.5 text-xs">
+                      <span className={cn('shrink-0 w-[74px] font-semibold', z.kind === 'support' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300')}>
+                        {z.kind === 'support' ? 'Floor' : 'Ceiling'}
+                      </span>
+                      <span className="shrink-0 font-mono font-semibold tabular-nums">{fmtLevel(z.low)} – {fmtLevel(z.high)}</span>
+                      <span className="min-w-0 text-muted-foreground"><span className="text-foreground/80">{z.name}</span>{z.note ? ` · ${z.note}` : ''}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               {rec!.factors?.length > 0 && (
                 <button onClick={() => setShowDetails((s) => !s)} className="flex flex-wrap gap-1.5 text-left" title="Show the full note">
                   {rec!.factors.map((f, i) => (

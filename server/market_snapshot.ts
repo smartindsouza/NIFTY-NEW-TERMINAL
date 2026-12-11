@@ -12,6 +12,7 @@
 //   * Cached ~20s, and concurrent calls share one in-flight build, so repeated
 //     calls cannot hammer Kite's rate limits.
 
+import { standingBreakers, normaliseBlSettings, breakerName } from '../src/indicators/breakerLiquidity';
 import crypto from 'crypto';
 import { getKiteClient, getGiftNiftyInstrument, getNfoInstruments } from './kite_service';
 import biasCheck from './bias.cjs';
@@ -116,6 +117,30 @@ export async function buildMarketSnapshot(deps: SnapshotDeps): Promise<{ status:
     return out;
   }
   const nifty = await indexSection('nifty');
+  // NIFTY'S STANDING BREAKERS (11 Dec 2026). Martin, after asking why a 1-hour
+  // and a 15-minute breaker were still on his chart: "can you add this to the
+  // morning bias as well so that the important levels are mentioned". The same
+  // zones the chart draws as "Bull Breaker 1 Hour" etc. (standingBreakers in
+  // src/indicators/breakerLiquidity.ts: closed candles of their own timeframe,
+  // gone once one closes through the far edge), worked out from Zerodha's 15-min
+  // and 1-hour candles, nearest first. Two requests; a failure is only an error line.
+  nifty.breakers = [];
+  for (const [tf, iv, days] of [[15, '15minute', 45], [60, '60minute', 150]] as const) {
+    try {
+      const cs = ((await kc.getHistoricalData(tok.nifty, iv, kiteTime(nowMs - days * 86400000), kiteTime(nowMs))) || [])
+        .map((c: any) => ({ time: Math.floor(candleMs(c) / 1000), open: +c.open, high: +c.high, low: +c.low, close: +c.close }));
+      for (const z of standingBreakers(cs, tf, normaliseBlSettings({}), Math.floor(nowMs / 1000))) {
+        nifty.breakers.push({ name: breakerName(z.dir, tf), kind: z.dir === 'bull' ? 'support' : 'resistance', timeframe_min: tf,
+          low: r2(z.bottom), high: r2(z.top), formed_ist: istIso(z.breakTime * 1000), retested: z.retestTime !== null });
+      }
+    } catch (e: any) { errors.push(`nifty.breakers ${tf}m: ${clean(e, kc)}`); }
+    await sleep(350);
+  }
+  {
+    const ref = nifty.ltp ?? nifty.today_5m[nifty.today_5m.length - 1]?.c ?? nifty.prev_day?.close ?? 0;
+    const dist = (b: any) => (ref >= b.low && ref <= b.high ? 0 : Math.min(Math.abs(ref - b.low), Math.abs(ref - b.high)));
+    nifty.breakers.sort((a: any, b: any) => dist(a) - dist(b));
+  }
   const banknifty = await indexSection('banknifty');
 
   // 3) INDIA VIX — the quote's ohlc.close is the previous session's close.
