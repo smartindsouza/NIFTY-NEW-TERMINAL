@@ -366,7 +366,14 @@ export default function App() {
         duration={2500}
         gap={4}
         offset={{ top: '72px' }}
-        mobileOffset={{ top: '72px', left: '12px', right: '12px' }}
+        /* 84px on a phone (11 Dec 2026; Martin: "Bring this notification ribbon
+           slightly below so the gap between the sides and the top are the same
+           with respect to the card behind it"). The chart's card begins 76px down,
+           4px in from each side, and the toast 12px in, so 8px at the sides; at
+           72px it rode 4px above the card's top edge. 76 + 8 = 84 gives the same
+           8px above. Plus the notch: the app sits below the safe area and the
+           toaster does not, so without it the toast would land on the tabs. */
+        mobileOffset={{ top: 'calc(env(safe-area-inset-top, 0px) + 84px)', left: '12px', right: '12px' }}
         toastOptions={{
           classNames: { toast: "cn-toast" },
           style: { fontSize: '12px', padding: '7px 12px', minHeight: '0', width: 'fit-content', maxWidth: 'calc(100vw - 24px)', margin: '0 auto', borderRadius: '9999px' },
