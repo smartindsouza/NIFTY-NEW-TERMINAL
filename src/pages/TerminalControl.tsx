@@ -1,43 +1,101 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { LoadingBars } from '@/components/ui/loading-bars';
 import { PageHeader } from '@/components/ui/card';
-import { useLocation } from "wouter";
 import { 
   Settings2, Cpu, Bell, Laptop, CloudOff, Info, 
   HelpCircle, Volume2, HardDrive, RefreshCw, Layers, ShieldCheck, Zap,
-  Globe, Copy, Check, RefreshCcw } from "lucide-react";
+  Globe, Copy, Check, RefreshCcw, Palette, Wand2 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { useUserSettings } from "../hooks/useUserSettings";
+import { useUserSettings, previewSetting, previewAll, commitSettings, readSavedSettings, currentSettings, DEFAULT_SETTINGS, useResolvedTheme, type UserSettings } from "../hooks/useUserSettings";
 import { notificationService } from "../lib/notificationService";
 import { performanceTracker } from "../lib/performanceTracker";
 import { toast } from "sonner";
 import { useProfiler } from "../hooks/useProfiler";
 import { cn } from "@/lib/utils";
-
-function getContrastColor(hexColor: string) {
-  const hex = (hexColor || "#a855f7").replace(/^\s*#|\s*$/g, '');
-  if (hex.length === 3) {
-    const r = parseInt(hex[0] + hex[0], 16);
-    const g = parseInt(hex[1] + hex[1], 16);
-    const b = parseInt(hex[2] + hex[2], 16);
-    const yiq = (r * 299 + g * 587 + b * 114) / 1000;
-    return yiq >= 128 ? '#101828' : '#ffffff';
-  } else if (hex.length === 6) {
-    const r = parseInt(hex.slice(0, 2), 16);
-    const g = parseInt(hex.slice(2, 4), 16);
-    const b = parseInt(hex.slice(4, 6), 16);
-    const yiq = (r * 299 + g * 587 + b * 114) / 1000;
-    return yiq >= 128 ? '#101828' : '#ffffff';
-  }
-  return '#ffffff';
-}
+import { setLeaveGuard } from "../lib/leaveGuard";
 
 export default function TerminalControl() {
   useProfiler("TerminalControl");
-  const [, setLocation] = useLocation();
   
-  const { settings, updateSetting, resetSettings } = useUserSettings();
+  const { settings } = useUserSettings();
+
+  // LEAVING WITH CHANGES (11 Dec 2026). Martin: "Remove the save button.
+  // Whenever I change anything and move to the other screen show me a
+  // confirmation box whether to save or discard the changes."
+  //
+  // Every control on this screen PREVIEWS its change (previewSetting): the app
+  // repaints at once, but nothing is written to storage. `saved` is what is in
+  // storage. While the two differ, any move to another screen is held and the
+  // Save / Discard box is shown; the held move goes ahead once he picks.
+  //
+  // A move is caught where every move in the app passes: history.pushState /
+  // replaceState (wouter's navigate, the bottom bar, the rail, links), wrapped
+  // here while this screen is open. The phone's Back gesture is caught by
+  // src/lib/leaveGuard.ts, which runs before wouter's listener, and the
+  // address is put back until he has chosen. Tapping outside the box stays on
+  // this screen.
+  const updateSetting = previewSetting;
+  const resetSettings = () => previewAll({ ...DEFAULT_SETTINGS });
+  const saved = useRef<UserSettings>(readSavedSettings());
+  const differs = (a: UserSettings, b: UserSettings) =>
+    (Object.keys(DEFAULT_SETTINGS) as (keyof UserSettings)[]).some(k => a[k] !== b[k]);
+  const dirty = differs(settings, saved.current);
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+  const [pendingMove, setPendingMove] = useState<null | (() => void)>(null);
+
+  useEffect(() => {
+    const h = window.history;
+    const origPush = h.pushState, origReplace = h.replaceState;
+    const guard = (orig: typeof h.pushState) => function (this: History, data: any, unused: string, url?: string | URL | null) {
+      if (dirtyRef.current && url != null) {
+        const to = new URL(String(url), window.location.href);
+        if (to.pathname !== window.location.pathname) {
+          setPendingMove(() => () => orig.call(h, data, unused, url));
+          return;
+        }
+      }
+      return orig.call(h, data, unused, url);
+    };
+    const wrappedPush = guard(origPush), wrappedReplace = guard(origReplace);
+    h.pushState = wrappedPush;
+    h.replaceState = wrappedReplace;
+    setLeaveGuard((target) => {
+      if (!dirtyRef.current) return false;
+      // The address was put back by replaceState, so the entry he left is gone
+      // from under him: going on pushes the place he was going to.
+      setPendingMove(() => () => origPush.call(h, null, '', target));
+      return true;
+    });
+    const onUnload = (e: BeforeUnloadEvent) => { if (dirtyRef.current) { e.preventDefault(); e.returnValue = ''; } };
+    
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+      if (h.pushState === wrappedPush) h.pushState = origPush;
+      if (h.replaceState === wrappedReplace) h.replaceState = origReplace;
+      setLeaveGuard(null);
+      window.removeEventListener('beforeunload', onUnload);
+      // Gone without choosing (nothing should allow it, but if it happens):
+      // a change nobody saved does not stay on screen.
+      if (differs(currentSettings(), saved.current)) previewAll(saved.current);
+    };
+  }, []);
+
+  const finishMove = (save: boolean) => {
+    if (save) { commitSettings(); saved.current = { ...currentSettings() }; toast.success("Settings saved"); }
+    else previewAll(saved.current);
+    dirtyRef.current = false;
+    const go = pendingMove;
+    setPendingMove(null);
+    go?.();
+  };
+
+  // The candle preview shows what the chart will draw: in accent mode, down is
+  // the accent and up the neutral of the theme on screen.
+  const resolvedTheme = useResolvedTheme();
+  const upShown = settings.accentMode ? (resolvedTheme === 'light' ? '#94969e' : '#f0f0f0') : settings.candleUpColor;
+  const downShown = settings.accentMode ? settings.accentColor : settings.candleDownColor;
   const [onlineStatus, setOnlineStatus] = useState<boolean>(true);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstallable, setIsInstallable] = useState<boolean>(false);
@@ -161,24 +219,245 @@ export default function TerminalControl() {
       
       {/* Visual Header */}
       <PageHeader title="Control Center" icon={<Settings2 className="w-4 h-4" />}>
-        <div className="flex items-center gap-2 flex-wrap">
+        {/* ONE LINE (11 Dec 2026; Martin: "Show these in one single line ... do
+            not waste the space inside the cards"). They wrapped to two rows,
+            each centred, which doubled the card's height for two short badges.
+            Now they share a row, at a size that fits a phone. */}
+        <div data-cc-badges="" className="flex items-center justify-center gap-1.5 flex-nowrap whitespace-nowrap">
           {onlineStatus ? (
-            <Badge className="bg-primary/10 text-primary border border-primary/20 text-xs font-mono py-1 px-2.5">
+            <Badge className="bg-primary/10 text-primary border border-primary/20 text-[10px] font-mono py-1 px-2">
               ● ONLINE TERMINAL NODE
             </Badge>
           ) : (
-            <Badge className="bg-red-500/10 text-red-400 border border-red-500/20 text-xs font-mono py-1 px-2.5 flex items-center gap-1">
+            <Badge className="bg-red-500/10 text-red-400 border border-red-500/20 text-[10px] font-mono py-1 px-2 flex items-center gap-1">
               <CloudOff className="w-3 h-3" /> OFFLINE MODE ACTIVE
             </Badge>
           )}
 
           {swRegistered && (
-            <Badge className="bg-primary/10 text-primary border border-primary/20 text-xs font-mono py-1 px-2.5">
+            <Badge className="bg-primary/10 text-primary border border-primary/20 text-[10px] font-mono py-1 px-2">
               Service Worker: ACTIVE
             </Badge>
           )}
         </div>
       </PageHeader>
+
+      {/* DESIGN & THEME (11 Dec 2026). Martin: "I want these options that are
+          relating to the apps UI theme change to be shown at the top of the
+          controls screen as the title Design & Theme. Remove the save button."
+          The theme, accent, candle colours, font and animation switch used to
+          sit inside Terminal Parameter Sync, halfway down. They are first now.
+          There is no Save button: a change shows at once, and leaving the
+          screen with changes asks whether to save or discard them (LEAVING
+          WITH CHANGES, above). */}
+      <Card className="bg-card border-0" data-design-theme="">
+        <CardHeader>
+          <CardTitle className="text-sm font-semibold tracking-wide text-foreground/90"><Palette className="w-4 h-4" /> Design &amp; Theme</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* UI Theme toggle */}
+                <div className="space-y-1.5">
+                  <label className="text-xs text-muted-foreground font-medium">App Theme</label>
+                  <select
+                    value={settings.appTheme}
+                    onChange={(e) => updateSetting("appTheme", e.target.value as any)}
+                    className="w-full bg-card border border-0 rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none focus:border-primary transition-colors"
+                  >
+                    <option value="dark">Dark Theme (Default)</option>
+                    <option value="light">Light Theme</option>
+                    <option value="auto">Auto (follow system)</option>
+                  </select>
+                </div>
+
+                {/* Accent Color */}
+                <div className="space-y-1.5">
+                  <label className="text-xs text-muted-foreground font-medium">Global Accent Color</label>
+                  <div className="flex items-center gap-3">
+                    <div className="relative w-10 h-10 rounded-full overflow-hidden border border-muted-foreground/15 cursor-pointer shrink-0">
+                      <input
+                        type="color"
+                        value={settings.accentColor}
+                        onChange={(e) => updateSetting("accentColor", e.target.value)}
+                        className="absolute inset-0 w-[200%] h-[200%] -translate-x-1/4 -translate-y-1/4 cursor-pointer p-0 border-0 outline-none bg-transparent"
+                        style={{ appearance: "none", WebkitAppearance: "none" }}
+                      />
+                      <div 
+                        className="absolute inset-0 pointer-events-none rounded-full" 
+                        style={{ backgroundColor: settings.accentColor }}
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      value={settings.accentColor}
+                      onChange={(e) => updateSetting("accentColor", e.target.value)}
+                      className="w-full min-w-0 bg-card border border-0 rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none focus:border-primary transition-colors font-mono"
+                    />
+                    {/* ACCENT MODE: red becomes the accent and green a light
+                        neutral, on the chart and across the app (see
+                        src/lib/accentMode.ts). Filled while on. */}
+                    <button
+                      type="button"
+                      data-accent-mode-btn=""
+                      aria-pressed={!!settings.accentMode}
+                      onClick={() => updateSetting("accentMode", !settings.accentMode)}
+                      title="Red becomes the accent colour and green a light neutral, on the chart and across the app"
+                      className={cn(
+                        "shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border rounded-full transition-colors whitespace-nowrap",
+                        settings.accentMode
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-primary/10 text-primary border-primary/25 hover:bg-primary/15"
+                      )}
+                    >
+                      <Wand2 className="w-3.5 h-3.5" />
+                      {settings.accentMode ? "Accent mode on" : "Accent mode"}
+                    </button>
+                  </div>
+                  <div className="pt-1">
+                    <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider mb-1.5 flex items-center gap-1">
+                      <span>Presets (Excluded red & green)</span>
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { name: "Purple", hex: "#a855f7" },
+                        { name: "Indigo", hex: "#6366f1" },
+                        { name: "Royal Blue", hex: "#3b82f6" },
+                        { name: "Cyan Breeze", hex: "#06b6d4" },
+                        { name: "Sunset Gold", hex: "#f97316" },
+                        { name: "Vibrant Yellow", hex: "#eab308" },
+                        { name: "Orchid Pink", hex: "#ec4899" },
+                        { name: "Premium Lavender", hex: "#8b5cf6" },
+                        { name: "Slate Grey", hex: "#64748b" }
+                      ].map((preset) => (
+                        <button
+                          key={preset.hex}
+                          type="button"
+                          onClick={() => updateSetting("accentColor", preset.hex)}
+                          className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border transition-all cursor-pointer ${
+                            settings.accentColor.toLowerCase() === preset.hex.toLowerCase()
+                              ? "border-primary bg-primary/10 text-primary scale-105"
+                              : "border-muted-foreground/10 bg-card/40 hover:border-muted-foreground/30 text-muted-foreground"
+                          }`}
+                        >
+                          <span
+                            className="w-2 h-2 rounded-full inline-block shrink-0"
+                            style={{ backgroundColor: preset.hex }}
+                          />
+                          {preset.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Candle & volume colours. One pair drives both: the volume
+                    histogram uses the same hues at 40% opacity, so a green
+                    candle and its bar can never disagree. */}
+                <div className="space-y-1.5">
+                  <label className="text-xs text-muted-foreground font-medium">Candle &amp; Volume Colors</label>
+                  <div className="flex items-center gap-4">
+                    {([
+                      { key: "candleUpColor" as const, label: "Up" },
+                      { key: "candleDownColor" as const, label: "Down" },
+                    ]).map((c) => (
+                      <div key={c.key} className="flex items-center gap-2">
+                        <div className="relative w-9 h-9 rounded-full overflow-hidden border border-muted-foreground/15 cursor-pointer shrink-0">
+                          <input
+                            type="color"
+                            value={settings[c.key]}
+                            onChange={(e) => updateSetting(c.key, e.target.value)}
+                            className="absolute inset-0 w-[200%] h-[200%] -translate-x-1/4 -translate-y-1/4 cursor-pointer p-0 border-0 outline-none bg-transparent"
+                            style={{ appearance: "none", WebkitAppearance: "none" }}
+                          />
+                        </div>
+                        <div className="leading-tight">
+                          <div className="text-xs text-foreground/90">{c.label}</div>
+                          <div className="text-[10px] font-mono text-muted-foreground">{settings[c.key]}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {/* Live preview: two candles and their volume bars, drawn from
+                      the current settings. Colour pickers are hard to judge as
+                      hex — this shows the thing itself, updating as you drag. */}
+                  <div className="mt-2 bg-card p-3 fcard-plain">
+                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-2">Preview</div>
+                    <svg viewBox="0 0 120 74" className="w-full h-24" role="img" aria-label="Candlestick colour preview">
+                      {/* up candle: wick then body */}
+                      <line x1="30" y1="6" x2="30" y2="52" stroke={upShown} strokeWidth="1.5" />
+                      <rect x="23" y="16" width="14" height="28" rx="1" fill={upShown} />
+                      {/* down candle */}
+                      <line x1="74" y1="10" x2="74" y2="56" stroke={downShown} strokeWidth="1.5" />
+                      <rect x="67" y="20" width="14" height="30" rx="1" fill={downShown} />
+                      {/* volume bars at 40% — exactly what the chart draws */}
+                      <rect x="23" y="62" width="14" height="10" rx="1" fill={upShown} opacity="0.4" />
+                      <rect x="67" y="58" width="14" height="14" rx="1" fill={downShown} opacity="0.4" />
+                    </svg>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground/80">
+                    {settings.accentMode
+                      ? "Accent mode is on: down candles take the accent colour and up candles the light neutral."
+                      : "Applies to candles, wicks and the volume histogram on every chart."}
+                  </p>
+                </div>
+
+                {/* Custom Font Upload */}
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label className="text-xs text-muted-foreground font-medium">Custom Font (.ttf / .woff2)</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="file"
+                      accept=".ttf,.woff,.woff2,.otf"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onload = (event) => {
+                            if (event.target?.result) {
+                              updateSetting("customFontUrl", event.target.result as string);
+                            }
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                      className="w-full bg-card border border-0 rounded-lg py-1.5 px-3 text-xs text-foreground focus:outline-none focus:border-primary transition-colors file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
+                    />
+                    {settings.customFontUrl && (
+                      <button 
+                        onClick={() => updateSetting("customFontUrl", "")}
+                        className="px-3 py-1.5 bg-red-500/10 text-red-500 hover:bg-red-500/20 text-xs rounded-lg transition-colors border border-red-500/20"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  {settings.customFontUrl && <p className="text-[10px] text-green-500 mt-1">Font loaded successfully.</p>}
+                </div>
+
+                {/* Transition toggle */}
+                <div className="flex items-center justify-between bg-card p-3 sm:col-span-2 fcard-plain">
+                  <div className="space-y-0.5">
+                    <p className="text-xs text-foreground font-medium">Smooth GPU Animations</p>
+                    <p className="text-[10px] text-muted-foreground">Staggers list entries</p>
+                  </div>
+                  <input 
+                    type="checkbox"
+                    checked={settings.highFpsMode}
+                    onChange={(e) => updateSetting("highFpsMode", e.target.checked)}
+                    className="w-4 h-4 accent-primary cursor-pointer rounded bg-card border-0"
+                  />
+                </div>
+          </div>
+          <div className="flex justify-end">
+            <button
+              onClick={() => resetSettings()}
+              className="bg-transparent hover:bg-accent hover:text-accent-foreground text-muted-foreground hover:text-foreground text-xs px-4 py-2 font-medium transition-colors cursor-pointer"
+            >
+              Restore Defaults
+            </button>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         
@@ -358,203 +637,9 @@ export default function TerminalControl() {
                   </select>
                 </div>
 
-                {/* UI Theme toggle */}
-                <div className="space-y-1.5">
-                  <label className="text-xs text-muted-foreground font-medium">App Theme</label>
-                  <select
-                    value={settings.appTheme}
-                    onChange={(e) => updateSetting("appTheme", e.target.value as any)}
-                    className="w-full bg-card border border-0 rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none focus:border-primary transition-colors"
-                  >
-                    <option value="dark">Dark Theme (Default)</option>
-                    <option value="light">Light Theme</option>
-                    <option value="auto">Auto (follow system)</option>
-                  </select>
-                </div>
-
-                {/* Accent Color */}
-                <div className="space-y-1.5">
-                  <label className="text-xs text-muted-foreground font-medium">Global Accent Color</label>
-                  <div className="flex items-center gap-3">
-                    <div className="relative w-10 h-10 rounded-full overflow-hidden border border-muted-foreground/15 cursor-pointer shrink-0">
-                      <input
-                        type="color"
-                        value={settings.accentColor}
-                        onChange={(e) => updateSetting("accentColor", e.target.value)}
-                        className="absolute inset-0 w-[200%] h-[200%] -translate-x-1/4 -translate-y-1/4 cursor-pointer p-0 border-0 outline-none bg-transparent"
-                        style={{ appearance: "none", WebkitAppearance: "none" }}
-                      />
-                      <div 
-                        className="absolute inset-0 pointer-events-none rounded-full" 
-                        style={{ backgroundColor: settings.accentColor }}
-                      />
-                    </div>
-                    <input
-                      type="text"
-                      value={settings.accentColor}
-                      onChange={(e) => updateSetting("accentColor", e.target.value)}
-                      className="w-full bg-card border border-0 rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none focus:border-primary transition-colors font-mono"
-                    />
-                  </div>
-                  <div className="pt-1">
-                    <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider mb-1.5 flex items-center gap-1">
-                      <span>Presets (Excluded red & green)</span>
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        { name: "Purple", hex: "#a855f7" },
-                        { name: "Indigo", hex: "#6366f1" },
-                        { name: "Royal Blue", hex: "#3b82f6" },
-                        { name: "Cyan Breeze", hex: "#06b6d4" },
-                        { name: "Sunset Gold", hex: "#f97316" },
-                        { name: "Vibrant Yellow", hex: "#eab308" },
-                        { name: "Orchid Pink", hex: "#ec4899" },
-                        { name: "Premium Lavender", hex: "#8b5cf6" },
-                        { name: "Slate Grey", hex: "#64748b" }
-                      ].map((preset) => (
-                        <button
-                          key={preset.hex}
-                          type="button"
-                          onClick={() => updateSetting("accentColor", preset.hex)}
-                          className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border transition-all cursor-pointer ${
-                            settings.accentColor.toLowerCase() === preset.hex.toLowerCase()
-                              ? "border-primary bg-primary/10 text-primary scale-105"
-                              : "border-muted-foreground/10 bg-card/40 hover:border-muted-foreground/30 text-muted-foreground"
-                          }`}
-                        >
-                          <span
-                            className="w-2 h-2 rounded-full inline-block shrink-0"
-                            style={{ backgroundColor: preset.hex }}
-                          />
-                          {preset.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Candle & volume colours. One pair drives both: the volume
-                    histogram uses the same hues at 40% opacity, so a green
-                    candle and its bar can never disagree. */}
-                <div className="space-y-1.5">
-                  <label className="text-xs text-muted-foreground font-medium">Candle &amp; Volume Colors</label>
-                  <div className="flex items-center gap-4">
-                    {([
-                      { key: "candleUpColor" as const, label: "Up" },
-                      { key: "candleDownColor" as const, label: "Down" },
-                    ]).map((c) => (
-                      <div key={c.key} className="flex items-center gap-2">
-                        <div className="relative w-9 h-9 rounded-full overflow-hidden border border-muted-foreground/15 cursor-pointer shrink-0">
-                          <input
-                            type="color"
-                            value={settings[c.key]}
-                            onChange={(e) => updateSetting(c.key, e.target.value)}
-                            className="absolute inset-0 w-[200%] h-[200%] -translate-x-1/4 -translate-y-1/4 cursor-pointer p-0 border-0 outline-none bg-transparent"
-                            style={{ appearance: "none", WebkitAppearance: "none" }}
-                          />
-                        </div>
-                        <div className="leading-tight">
-                          <div className="text-xs text-foreground/90">{c.label}</div>
-                          <div className="text-[10px] font-mono text-muted-foreground">{settings[c.key]}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  {/* Live preview: two candles and their volume bars, drawn from
-                      the current settings. Colour pickers are hard to judge as
-                      hex — this shows the thing itself, updating as you drag. */}
-                  <div className="mt-2 bg-card p-3 fcard-plain">
-                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-2">Preview</div>
-                    <svg viewBox="0 0 120 74" className="w-full h-24" role="img" aria-label="Candlestick colour preview">
-                      {/* up candle: wick then body */}
-                      <line x1="30" y1="6" x2="30" y2="52" stroke={settings.candleUpColor} strokeWidth="1.5" />
-                      <rect x="23" y="16" width="14" height="28" rx="1" fill={settings.candleUpColor} />
-                      {/* down candle */}
-                      <line x1="74" y1="10" x2="74" y2="56" stroke={settings.candleDownColor} strokeWidth="1.5" />
-                      <rect x="67" y="20" width="14" height="30" rx="1" fill={settings.candleDownColor} />
-                      {/* volume bars at 40% — exactly what the chart draws */}
-                      <rect x="23" y="62" width="14" height="10" rx="1" fill={settings.candleUpColor} opacity="0.4" />
-                      <rect x="67" y="58" width="14" height="14" rx="1" fill={settings.candleDownColor} opacity="0.4" />
-                    </svg>
-                  </div>
-                  <p className="text-[10px] text-muted-foreground/80">
-                    Applies to candles, wicks and the volume histogram on every chart.
-                  </p>
-                </div>
-
-                {/* Custom Font Upload */}
-                <div className="space-y-1.5 sm:col-span-2">
-                  <label className="text-xs text-muted-foreground font-medium">Custom Font (.ttf / .woff2)</label>
-                  <div className="flex gap-2">
-                    <input
-                      type="file"
-                      accept=".ttf,.woff,.woff2,.otf"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          const reader = new FileReader();
-                          reader.onload = (event) => {
-                            if (event.target?.result) {
-                              updateSetting("customFontUrl", event.target.result as string);
-                            }
-                          };
-                          reader.readAsDataURL(file);
-                        }
-                      }}
-                      className="w-full bg-card border border-0 rounded-lg py-1.5 px-3 text-xs text-foreground focus:outline-none focus:border-primary transition-colors file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
-                    />
-                    {settings.customFontUrl && (
-                      <button 
-                        onClick={() => updateSetting("customFontUrl", "")}
-                        className="px-3 py-1.5 bg-red-500/10 text-red-500 hover:bg-red-500/20 text-xs rounded-lg transition-colors border border-red-500/20"
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-                  {settings.customFontUrl && <p className="text-[10px] text-green-500 mt-1">Font loaded successfully.</p>}
-                </div>
-
-                {/* Transition toggle */}
-                <div className="flex items-center justify-between bg-card p-3 sm:col-span-2 fcard-plain">
-                  <div className="space-y-0.5">
-                    <p className="text-xs text-foreground font-medium">Smooth GPU Animations</p>
-                    <p className="text-[10px] text-muted-foreground">Staggers list entries</p>
-                  </div>
-                  <input 
-                    type="checkbox"
-                    checked={settings.highFpsMode}
-                    onChange={(e) => updateSetting("highFpsMode", e.target.checked)}
-                    className="w-4 h-4 accent-primary cursor-pointer rounded bg-card border-0"
-                  />
-                </div>
 
               </div>
 
-              {/* Action commands */}
-              <div className="flex gap-2 justify-end pt-2 border-t border-0">
-                <button
-                  onClick={resetSettings}
-                  className="bg-transparent hover:bg-accent hover:text-accent-foreground border border-0 text-muted-foreground hover:text-foreground text-xs px-4 py-2 rounded-lg font-medium transition-colors cursor-pointer"
-                >
-                  Restore Defaults
-                </button>
-                <button
-                  onClick={() => {
-                    toast.success("Settings Saved Locally", {
-                      description: "Your trading terminal options have been synchronized with localStorage.",
-                    });
-                    setLocation("/");
-                  }}
-                  style={{
-                    backgroundColor: settings.accentColor,
-                    color: getContrastColor(settings.accentColor)
-                  }}
-                  className="hover:opacity-90 text-xs font-semibold px-4 py-2 rounded-lg transition-all cursor-pointer shadow-sm active:scale-95"
-                >
-                  Save Settings
-                </button>
-              </div>
 
             </CardContent>
           </Card>
@@ -627,6 +712,30 @@ export default function TerminalControl() {
         <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">tradingview.com</a>
       </p>
 
+      {pendingMove && (
+        <div
+          className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-3 pb-[max(env(safe-area-inset-bottom),12px)] animate-in fade-in duration-150"
+          onClick={() => setPendingMove(null)}
+          data-unsaved-dialog=""
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="unsaved-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-card text-foreground rounded-[34px] p-6 space-y-5 border border-foreground/10 animate-in slide-in-from-bottom-4 duration-200"
+          >
+            <div className="space-y-1.5">
+              <h2 id="unsaved-title" className="text-base font-bold">Save your changes?</h2>
+              <p className="text-xs text-muted-foreground leading-relaxed">You changed settings on this screen. Save them, or discard them and go back to how they were.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button onClick={() => finishMove(false)} className="py-2.5 text-sm font-semibold bg-foreground/5 hover:bg-foreground/10 text-foreground transition-colors">Discard</button>
+              <button onClick={() => finishMove(true)} className="py-2.5 text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 transition-opacity">Save</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

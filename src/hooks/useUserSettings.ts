@@ -14,9 +14,15 @@ export interface UserSettings {
   // the same hues at lower opacity, so a green candle and its bar always agree.
   candleUpColor: string;
   candleDownColor: string;
+  // ACCENT MODE (11 Dec 2026, Martin: "a button beside the accent color setting
+  // that switches the entire color to accent color"). Red becomes the accent and
+  // green becomes a light neutral (grey on the light theme, white on the dark),
+  // on the chart's canvas and across the app's red/green classes. See
+  // src/lib/accentMode.ts.
+  accentMode: boolean;
 }
 
-const DEFAULT_SETTINGS: UserSettings = {
+export const DEFAULT_SETTINGS: UserSettings = {
   soundAlerts: true,
   desktopNotifications: false,
   refreshInterval: 10000,
@@ -28,6 +34,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   highFpsMode: true,
   candleUpColor: '#22c55e',
   candleDownColor: '#ef4444',
+  accentMode: false,
 };
 
 // Global state mechanism
@@ -84,6 +91,38 @@ export function useUserSettings() {
     resetSettings,
   };
 }
+
+// ---------------------------------------------------------------------------
+// DRAFT EDITS (11 Dec 2026). The Control Center has no Save button any more:
+// Martin wanted every change to show at once and a "save or discard?" question
+// on the way out. So that screen PREVIEWS: the change goes into the live
+// settings (every screen repaints with it) but not into localStorage, and only
+// a Save writes it. Discard puts back what was saved. A draft that is never
+// saved dies with the page — closing the app mid-edit cannot keep a half-made
+// theme the user never agreed to.
+// ---------------------------------------------------------------------------
+const STORE_KEY = "quant_terminal_settings";
+export function readSavedSettings(): UserSettings {
+  try {
+    const stored = localStorage.getItem(STORE_KEY);
+    if (stored) return { ...DEFAULT_SETTINGS, ...JSON.parse(stored) };
+  } catch (e) {}
+  return { ...DEFAULT_SETTINGS };
+}
+export function previewSetting<K extends keyof UserSettings>(key: K, value: UserSettings[K]) {
+  globalSettings = { ...globalSettings, [key]: value };
+  dispatchChange();
+}
+export function previewAll(next: UserSettings) {
+  globalSettings = { ...next };
+  dispatchChange();
+}
+export function commitSettings() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(globalSettings)); } catch (e) {
+    console.error("Failed saving settings to local storage:", e);
+  }
+}
+export function currentSettings(): UserSettings { return globalSettings; }
 
 
 // ---------------------------------------------------------------------------

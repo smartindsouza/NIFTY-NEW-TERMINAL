@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState, useEffect, useLayoutEffect } from "react";
+import { accentMapped } from '../lib/accentMode';
 import { LoadingBars } from '@/components/ui/loading-bars';
 import { useTodayBias, isRecord as isBiasRecord, istToday as biasIstToday, BIAS_LINES_KEY } from "../lib/bias";
 import { useQuery, keepPreviousData, useQueryClient } from "@tanstack/react-query";
@@ -14780,7 +14781,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     };
     // Re-run if chartData structure changes drastically, but memo keeps it stable
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chartData, divergences, showRsi, showBB, bbData, bbColor, showVwap, showEma, vwapColor, emaPeriod1, emaPeriod2, emaColor1, emaColor2, rsiColor, rsiLineWidth, rsiLineStyle, rsiSmaLineWidth, rsiSmaLineStyle, rsiOverbought1, rsiOverbought2, rsiOversold1, rsiOversold2, rsiSmaColor, rsiOverboughtColor, rsiOversoldColor, showHLevels, hLevels, hLevelsStyle, hLevelsWidth, selectedStrikeOnChart, showVolume, settings.candleUpColor, settings.candleDownColor, settings.customFontUrl, resolvedTheme]);
+  }, [chartData, divergences, showRsi, showBB, bbData, bbColor, showVwap, showEma, vwapColor, emaPeriod1, emaPeriod2, emaColor1, emaColor2, rsiColor, rsiLineWidth, rsiLineStyle, rsiSmaLineWidth, rsiSmaLineStyle, rsiOverbought1, rsiOverbought2, rsiOversold1, rsiOversold2, rsiSmaColor, rsiOverboughtColor, rsiOversoldColor, showHLevels, hLevels, hLevelsStyle, hLevelsWidth, selectedStrikeOnChart, showVolume, settings.candleUpColor, settings.candleDownColor, settings.customFontUrl, resolvedTheme, settings.accentMode, settings.accentMode ? settings.accentColor : '']);
 
   // THE OLD CHART STAYS UP UNTIL THE RIGHT CANDLES ARE IN (25 Nov 2026). Martin:
   // "Whenever I switch charts or time frames for a brief moment it shows wrong
@@ -16846,7 +16847,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
           const d = px - prev, pct = (d / prev) * 100;
           up = d >= 0;
           a = `${d < 0 ? '-' : ''}${fmt(Math.abs(d))}`; q = `(${Math.abs(pct).toFixed(2)}%)`;
-          color = up ? '#10b981' : '#f43f5e';
+          color = accentMapped(up ? '#10b981' : '#f43f5e');
         }
         if (aEl.textContent !== a) aEl.textContent = a;
         if (qEl.textContent !== q) qEl.textContent = q;
@@ -16859,7 +16860,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       if (px > 0 && prev && prev > 0) {
         const d = px - prev, pct = (d / prev) * 100;
         ct = `${d >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(2)}% (${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))})`;
-        color = d >= 0 ? '#10b981' : '#f43f5e';
+        color = accentMapped(d >= 0 ? '#10b981' : '#f43f5e');
       }
       if (cEl.textContent !== ct) cEl.textContent = ct;
       if (cEl.style.color !== color) cEl.style.color = color;

@@ -6,6 +6,8 @@
 import { lazy, Suspense, useState, useEffect, type ComponentType } from 'react';
 import { LoadingBars } from '@/components/ui/loading-bars';
 import { Redirect, Route, Switch, useLocation } from 'wouter';
+import { setAccentMode } from './lib/accentMode';
+import './lib/leaveGuard';
 import { OptionChainHost } from './components/OptionChainSheet';
 import { JodiHost } from './components/JodiCard';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -170,6 +172,20 @@ export default function App() {
     document.documentElement.classList.remove('dark', 'light');
     document.documentElement.classList.add(resolvedTheme);
   }, [resolvedTheme]);
+
+  // ACCENT MODE: the page half is a class on <html> (the CSS re-points the red
+  // and green colour variables), the chart half is the canvas colour mapping in
+  // src/lib/accentMode.ts. Both follow the theme, so the neutral is grey on
+  // light and white on dark.
+  // The canvas mapping is set while App RENDERS, not in an effect: the chart's
+  // own effect (which rebuilds the chart when the mode changes) is a child's,
+  // and React runs a child's effects before its parent's, so an effect here
+  // would set the mode one rebuild too late. setAccentMode does nothing when
+  // nothing changed, so a render costs a comparison.
+  setAccentMode({ on: !!settings.accentMode, accent: settings.accentColor, theme: resolvedTheme, up: settings.candleUpColor, down: settings.candleDownColor });
+  useEffect(() => {
+    document.documentElement.classList.toggle('accent-mode', !!settings.accentMode);
+  }, [settings.accentMode]);
 
   useEffect(() => {
     if (settings.customFontUrl) {

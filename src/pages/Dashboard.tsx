@@ -262,7 +262,7 @@ export function Dashboard() {
   const delaySec = Math.max(Number(chain?.staleSec) || 0, taData?.stale ? (Number(taData?.staleSec) || 0) : 0);
   const decision = feedIssue ? {
     ...computed,
-    signal: 'NO SIGNAL', regime: 'DATA UNAVAILABLE', bullScore: 0, bearScore: 0,
+    signal: 'NO SIGNAL', regime: 'NO DATA', bullScore: 0, bearScore: 0,
     entry: '—', stopLoss: '—', target1: '—', invalidation: '—',
     reasons: [`Live ${feedIssue} from Zerodha is unavailable right now, so no decision is shown rather than one built on placeholder numbers. It resumes by itself on the next real update.`],
   } : computed;
@@ -332,7 +332,7 @@ export function Dashboard() {
       {/* A FOLDER CARD (11 Dec 2026): the name on the tab, the regime on the
           glowing chip, the time it was worked out on the body's first line. */}
       <FolderCard
-        title="Final AI decision"
+        title="AI Decision"
         icon={<Activity className="w-3.5 h-3.5" />}
         chip={decision.regime}
         chipTone={isBuyCall ? 'up' : isBuyPut ? 'down' : isRange ? 'accent' : 'muted'}>

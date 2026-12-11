@@ -198,6 +198,96 @@
 .light .text-yellow-300,  .light .text-yellow-400  { color: #a16207 !important; }
 .light .text-purple-300,  .light .text-purple-400  { color: #6b21a8 !important; }
 
+/* ACCENT MODE (11 Dec 2026; Martin: "a button beside the accent color setting
+   that switches the entire color to accent color ... whatever is red ... will
+   change to accent color ... and the green to a lighter color, like grey in the
+   light theme and white in the dark theme"). Tailwind v4 paints every red,
+   rose, green and emerald class from a --color-* variable, so re-pointing the
+   variables recolours every badge, figure and bar at once: red and rose become
+   the accent (lighter shades mixed with white, darker with black, so a pale
+   red background stays pale), green and emerald a neutral scale. The chart's
+   canvas is mapped separately (src/lib/accentMode.ts). */
+html.accent-mode {
+    --color-red-50: color-mix(in oklab, var(--primary) 10%, white);
+    --color-red-100: color-mix(in oklab, var(--primary) 20%, white);
+    --color-red-200: color-mix(in oklab, var(--primary) 35%, white);
+    --color-red-300: color-mix(in oklab, var(--primary) 60%, white);
+    --color-red-400: color-mix(in oklab, var(--primary) 82%, white);
+    --color-red-500: var(--primary);
+    --color-red-600: color-mix(in oklab, var(--primary) 88%, black);
+    --color-red-700: color-mix(in oklab, var(--primary) 75%, black);
+    --color-red-800: color-mix(in oklab, var(--primary) 60%, black);
+    --color-red-900: color-mix(in oklab, var(--primary) 45%, black);
+    --color-red-950: color-mix(in oklab, var(--primary) 30%, black);
+    --color-rose-50: color-mix(in oklab, var(--primary) 10%, white);
+    --color-rose-100: color-mix(in oklab, var(--primary) 20%, white);
+    --color-rose-200: color-mix(in oklab, var(--primary) 35%, white);
+    --color-rose-300: color-mix(in oklab, var(--primary) 60%, white);
+    --color-rose-400: color-mix(in oklab, var(--primary) 82%, white);
+    --color-rose-500: var(--primary);
+    --color-rose-600: color-mix(in oklab, var(--primary) 88%, black);
+    --color-rose-700: color-mix(in oklab, var(--primary) 75%, black);
+    --color-rose-800: color-mix(in oklab, var(--primary) 60%, black);
+    --color-rose-900: color-mix(in oklab, var(--primary) 45%, black);
+    --color-rose-950: color-mix(in oklab, var(--primary) 30%, black);
+}
+html.accent-mode.dark {
+    --color-green-50: #fafafa;
+    --color-green-100: #f4f4f5;
+    --color-green-200: #f4f4f5;
+    --color-green-300: #fafafa;
+    --color-green-400: #f4f4f5;
+    --color-green-500: #e4e4e7;
+    --color-green-600: #d4d4d8;
+    --color-green-700: #a1a1aa;
+    --color-green-800: #52525b;
+    --color-green-900: #3f3f46;
+    --color-green-950: #27272a;
+    --color-emerald-50: #fafafa;
+    --color-emerald-100: #f4f4f5;
+    --color-emerald-200: #f4f4f5;
+    --color-emerald-300: #fafafa;
+    --color-emerald-400: #f4f4f5;
+    --color-emerald-500: #e4e4e7;
+    --color-emerald-600: #d4d4d8;
+    --color-emerald-700: #a1a1aa;
+    --color-emerald-800: #52525b;
+    --color-emerald-900: #3f3f46;
+    --color-emerald-950: #27272a;
+}
+html.accent-mode.light {
+    --color-green-50: #fafafa;
+    --color-green-100: #f4f4f5;
+    --color-green-200: #e4e4e7;
+    --color-green-300: #a1a1aa;
+    --color-green-400: #8b8b94;
+    --color-green-500: #7c7c85;
+    --color-green-600: #63636b;
+    --color-green-700: #52525b;
+    --color-green-800: #3f3f46;
+    --color-green-900: #27272a;
+    --color-green-950: #18181b;
+    --color-emerald-50: #fafafa;
+    --color-emerald-100: #f4f4f5;
+    --color-emerald-200: #e4e4e7;
+    --color-emerald-300: #a1a1aa;
+    --color-emerald-400: #8b8b94;
+    --color-emerald-500: #7c7c85;
+    --color-emerald-600: #63636b;
+    --color-emerald-700: #52525b;
+    --color-emerald-800: #3f3f46;
+    --color-emerald-900: #27272a;
+    --color-emerald-950: #18181b;
+}
+/* The light theme's own fixes for pale red and green text are literal hex with
+   !important (LIGHT MODE above); in accent mode they follow the mode instead. */
+html.accent-mode.light :is(.text-red-300, .text-red-400, .text-rose-300, .text-rose-400) { color: color-mix(in oklab, var(--primary) 85%, black) !important; }
+html.accent-mode.light :is(.text-emerald-300, .text-emerald-400) { color: #63636b !important; }
+/* A solid green made white on the dark theme would swallow the white text or
+   tick drawn on it, so what sits on one is drawn dark instead. */
+html.accent-mode.dark :is(.bg-emerald-400, .bg-emerald-500, .bg-emerald-600, .bg-green-500, .bg-green-600):is(.text-white, .text-black),
+html.accent-mode.dark :is(.bg-emerald-400, .bg-emerald-500, .bg-emerald-600, .bg-green-500, .bg-green-600) :is(.text-white, svg) { color: #18181b !important; }
+
 /* MOBILE TOASTS: sonner applies a single `mobileOffset` value to left and right
    as well as top, so the 72px meant for the top inset the container by 72px on
    each side too; a fit-content toast then started inside that box and ran off
