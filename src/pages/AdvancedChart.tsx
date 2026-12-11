@@ -23,6 +23,7 @@ import { FolderTabFeet } from "../components/FolderTabFeet";
 import { getDivergences } from "../lib/divergence";
 import { evaluateBreakout } from "../lib/breakoutQuality";
 import { calculateBollingerBands } from "../indicators/bollingerBands";
+import { calcEma, calcSessionVwap } from "../indicators/vwapEma";
 // Martin's TradingView "Institutional Levels" (TCI Key Institutional Levels v2.0), ported 25 Oct 2026.
 import { computeInstitutionalLevels, ilColors, normaliseIlSettings, IL_DEFAULTS, IL_FONT_PX, type IlResult, type IlSettings } from "../indicators/institutionalLevels";
 import { useScalpProduct, setScalpProduct, getScalpProduct } from "../lib/scalpProduct";
@@ -2619,6 +2620,43 @@ function BBEditorModal({
         <div className="flex items-center justify-end p-4 border-t border-0 bg-muted gap-2 mt-2">
           <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded text-foreground transition-colors">Cancel</button>
           <button onClick={() => onApply(period, stdDev, color)} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors font-medium">Ok</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** VWAP / EMA settings: a colour per line and, for EMA, its period. Same look as
+ *  the Bollinger Bands dialog beside it. */
+type LineSetting = { label: string; color: string; period?: number; allowZero?: boolean };
+function LineIndicatorModal({ title, lines, onClose, onApply }: { title: string; lines: LineSetting[]; onClose: () => void; onApply: (l: LineSetting[]) => void }) {
+  const [ls, setLs] = useState<LineSetting[]>(lines);
+  const set = (i: number, patch: Partial<LineSetting>) => setLs((cur) => cur.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4 animate-in fade-in duration-250" onClick={onClose}>
+      <div className="bg-card border border-0 rounded-lg w-full max-w-[320px] overflow-visible flex flex-col pt-1 relative" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between p-4 border-b border-0">
+          <h2 className="text-lg font-medium text-foreground">{title}</h2>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground p-1"><X className="w-5 h-5" /></button>
+        </div>
+        <div className="p-4 space-y-4">
+          {ls.map((l, i) => (
+            <div key={i} className="flex items-center justify-between gap-3">
+              <span className="text-sm font-medium text-foreground/80">{l.label}</span>
+              <div className="flex items-center gap-2">
+                {l.period !== undefined && (
+                  <input type="number" value={l.period} min={l.allowZero ? 0 : 1} max={400}
+                    onChange={(e) => { const v = parseInt(e.target.value, 10); if (!isNaN(v) && v >= (l.allowZero ? 0 : 1) && v <= 400) set(i, { period: v }); }}
+                    className="w-16 bg-background border border-0 rounded px-2.5 py-1 text-foreground text-right focus:outline-none focus:border-primary text-sm" />
+                )}
+                <TVStylePicker color={l.color} onColorChange={(c: string) => set(i, { color: c })} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="flex items-center justify-end p-4 border-t border-0 bg-muted gap-2 mt-2">
+          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded text-foreground transition-colors">Cancel</button>
+          <button onClick={() => onApply(ls)} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors font-medium">Ok</button>
         </div>
       </div>
     </div>
@@ -5946,6 +5984,30 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     } catch(e) {}
   }, [showBB]);
 
+  // VWAP AND EMA (11 Dec 2026). Martin: "i want a VWAP indicator and EMA as well".
+  // On and off per chart kind (index / option), as every row of the list is;
+  // periods and colours are one setting for all charts, as Bollinger's are.
+  // EMA draws two lines, 9 and 21 by default; a second period of 0 hides it.
+  const [showVwap, setShowVwap] = useState(() => { try { return indGet('showVwap', optKindRef.current) === 'true'; } catch (e) { return false; } });
+  const [showEma, setShowEma] = useState(() => { try { return indGet('showEma', optKindRef.current) === 'true'; } catch (e) { return false; } });
+  useEffect(() => { try { indSet('showVwap', optKindRef.current, String(showVwap)); } catch (e) {} }, [showVwap]);
+  useEffect(() => { try { indSet('showEma', optKindRef.current, String(showEma)); } catch (e) {} }, [showEma]);
+  const lsNum = (k: string, d: number) => { try { const v = Number(localStorage.getItem(k)); return localStorage.getItem(k) !== null && Number.isFinite(v) ? v : d; } catch (e) { return d; } };
+  const lsStr = (k: string, d: string) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+  const [vwapColor, setVwapColor] = useState(() => lsStr('vwapColor', '#f59e0b'));
+  const [emaPeriod1, setEmaPeriod1] = useState(() => lsNum('emaPeriod1', 9));
+  const [emaPeriod2, setEmaPeriod2] = useState(() => lsNum('emaPeriod2', 21));
+  const [emaColor1, setEmaColor1] = useState(() => lsStr('emaColor1', '#38bdf8'));
+  const [emaColor2, setEmaColor2] = useState(() => lsStr('emaColor2', '#e879f9'));
+  useEffect(() => {
+    try {
+      localStorage.setItem('vwapColor', vwapColor); localStorage.setItem('emaPeriod1', String(emaPeriod1)); localStorage.setItem('emaPeriod2', String(emaPeriod2));
+      localStorage.setItem('emaColor1', emaColor1); localStorage.setItem('emaColor2', emaColor2);
+    } catch (e) {}
+  }, [vwapColor, emaPeriod1, emaPeriod2, emaColor1, emaColor2]);
+  const [isEditingVwap, setIsEditingVwap] = useState(false);
+  const [isEditingEma, setIsEditingEma] = useState(false);
+
   useEffect(() => {
     try {
       localStorage.setItem('bbPeriod', String(bbPeriod));
@@ -6578,7 +6640,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   const chartOverlayOpen = (
     isIndicatorsOpen || showDiagnostic || externalOverlayOpen ||
     indexMenuOpen || optionMenuOpen || rrMenuOpen || searchExpanded ||
-    isEditingPdhPdl || isEditingSnR || isEditingBB || isEditingOiBars ||
+    isEditingPdhPdl || isEditingSnR || isEditingBB || isEditingVwap || isEditingEma || isEditingOiBars ||
     isEditingDz || isEditingTpSl || isEditingRsi || isEditingHLevels ||
     isEditingOpeningRange || isEditingStruct || isEditingFvg || isEditingDsZones ||
     isEditingLevelAlerts || isEditingZoneTapAlerts || isEditingBreakoutAlerts || isEditingVolume ||
@@ -6590,7 +6652,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // closes as they open; from the menu, the menu does. (Found by tapping a gear
   // in the menu: the settings opened and could not be seen for the dimmed
   // screen.)
-  const anySettingsOpen = isEditingPdhPdl || isEditingSnR || isEditingBB || isEditingOiBars ||
+  const anySettingsOpen = isEditingPdhPdl || isEditingSnR || isEditingBB || isEditingVwap || isEditingEma || isEditingOiBars ||
     isEditingDz || isEditingTpSl || isEditingRsi || isEditingHLevels ||
     isEditingOpeningRange || isEditingStruct || isEditingFvg || isEditingDsZones ||
     isEditingLevelAlerts || isEditingZoneTapAlerts || isEditingBreakoutAlerts || isEditingVolume;
@@ -10640,6 +10702,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     setShowFiftyPercentLevels(on('showFiftyPercentLevels', false));
     setShowVolume(on('showVolume', true));
     setShowBB(on('showBB', false));
+    setShowVwap(on('showVwap', false));
+    setShowEma(on('showEma', false));
     // Of the same list, an option chart's own since 17 Nov 2026 (EVERY ROW ON AN OPTION CHART TOO).
     setShowBiasLevels(on(BIAS_LINES_KEY, true));
     setLevelAlertsOn(on('levelAlertsOn', false));
@@ -11758,7 +11822,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     snrWidth: [snrWidth, setSnrWidth], snrStyle: [snrStyle, setSnrStyle], showOiBars: [showOiBars, setShowOiBars], showRsi: [showRsi, setShowRsi],
     showHLevels: [showHLevels, setShowHLevels], hLevelsStyle: [hLevelsStyle, setHLevelsStyle], hLevelsWidth: [hLevelsWidth, setHLevelsWidth],
     showFiftyPercentLevels: [showFiftyPercentLevels, setShowFiftyPercentLevels], fiftyPercentColor: [fiftyPercentColor, setFiftyPercentColor],
-    showVolume: [showVolume, setShowVolume], showBB: [showBB, setShowBB], bbPeriod: [bbPeriod, setBbPeriod], bbStdDev: [bbStdDev, setBbStdDev],
+    showVolume: [showVolume, setShowVolume], showBB: [showBB, setShowBB], showVwap: [showVwap, setShowVwap], showEma: [showEma, setShowEma],
+    vwapColor: [vwapColor, setVwapColor], emaPeriod1: [emaPeriod1, setEmaPeriod1], emaPeriod2: [emaPeriod2, setEmaPeriod2], emaColor1: [emaColor1, setEmaColor1], emaColor2: [emaColor2, setEmaColor2], bbPeriod: [bbPeriod, setBbPeriod], bbStdDev: [bbStdDev, setBbStdDev],
     bbColor: [bbColor, setBbColor], oiMaxBarWidth: [oiMaxBarWidth, setOiMaxBarWidth], oiBarGap: [oiBarGap, setOiBarGap],
     oiBarThickness: [oiBarThickness, setOiBarThickness], oiCallColor: [oiCallColor, setOiCallColor], oiPutColor: [oiPutColor, setOiPutColor],
     rsiColor: [rsiColor, setRsiColor], rsiLineWidth: [rsiLineWidth, setRsiLineWidth], rsiLineStyle: [rsiLineStyle, setRsiLineStyle],
@@ -13278,6 +13343,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // Live BB plumbing: the series above are seeded from closed candles, but must extend to the
   // forming candle on every tick (otherwise the bands freeze at the last server candle).
   const bbUpperSeriesRef = useRef<any>(null);
+  const vwapSeriesRef = useRef<any>(null);
+  const ema1SeriesRef = useRef<any>(null);
+  const ema2SeriesRef = useRef<any>(null);
+  const vwapEmaSigRef = useRef<string>('');
   const bbMiddleSeriesRef = useRef<any>(null);
   const bbLowerSeriesRef = useRef<any>(null);
   const bbDataRef = useRef<any[]>([]); // latest live BB (incl. forming candle) for the canvas fill
@@ -14056,6 +14125,26 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       bbLowerSeriesRef.current = lowerSeries;
     }
 
+    // VWAP and EMA lines (see VWAP AND EMA): seeded from the candles here, carried
+    // onto the forming candle by the live block in the overlay loop.
+    vwapSeriesRef.current = null; ema1SeriesRef.current = null; ema2SeriesRef.current = null; vwapEmaSigRef.current = '';
+    const lineOpts = (color: string, w: 1 | 2 = 2) => ({ color, lineWidth: w, crosshairMarkerVisible: false, lastValueVisible: false, priceLineVisible: false, title: '' });
+    // VWAP restarts each day, so it means nothing on daily and longer candles.
+    const intradayTf = Number(timeframe) > 0 && Number(timeframe) < 1440;
+    if (showVwap && intradayTf && chartData.candles?.length) {
+      const sr = mainChart.addSeries(LineSeries, lineOpts(vwapColor));
+      sr.setData(calcSessionVwap(chartData.candles).map(d => ({ time: d.time as any, value: d.value })));
+      vwapSeriesRef.current = sr;
+    }
+    if (showEma && chartData.candles?.length) {
+      for (const [per, color, ref] of [[emaPeriod1, emaColor1, ema1SeriesRef], [emaPeriod2, emaColor2, ema2SeriesRef]] as const) {
+        if (!(per >= 1)) continue;
+        const sr = mainChart.addSeries(LineSeries, lineOpts(color, 1));
+        sr.setData(calcEma(chartData.candles, per).map(d => ({ time: d.time as any, value: d.value })));
+        (ref as any).current = sr;
+      }
+    }
+
     // H Levels are now drawn on the canvas overlay (with pill labels) alongside PDH/PDL/SUP/RES,
     // so their RED OUTER / RED INNER / TRAP / GREEN text shows on the chart lines.
 
@@ -14619,7 +14708,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     };
     // Re-run if chartData structure changes drastically, but memo keeps it stable
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chartData, divergences, showRsi, showBB, bbData, bbColor, rsiColor, rsiLineWidth, rsiLineStyle, rsiSmaLineWidth, rsiSmaLineStyle, rsiOverbought1, rsiOverbought2, rsiOversold1, rsiOversold2, rsiSmaColor, rsiOverboughtColor, rsiOversoldColor, showHLevels, hLevels, hLevelsStyle, hLevelsWidth, selectedStrikeOnChart, showVolume, settings.candleUpColor, settings.candleDownColor, settings.customFontUrl, resolvedTheme]);
+  }, [chartData, divergences, showRsi, showBB, bbData, bbColor, showVwap, showEma, vwapColor, emaPeriod1, emaPeriod2, emaColor1, emaColor2, rsiColor, rsiLineWidth, rsiLineStyle, rsiSmaLineWidth, rsiSmaLineStyle, rsiOverbought1, rsiOverbought2, rsiOversold1, rsiOversold2, rsiSmaColor, rsiOverboughtColor, rsiOversoldColor, showHLevels, hLevels, hLevelsStyle, hLevelsWidth, selectedStrikeOnChart, showVolume, settings.candleUpColor, settings.candleDownColor, settings.customFontUrl, resolvedTheme]);
 
   // THE OLD CHART STAYS UP UNTIL THE RIGHT CANDLES ARE IN (25 Nov 2026). Martin:
   // "Whenever I switch charts or time frames for a brief moment it shows wrong
@@ -15032,6 +15121,38 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
           }
         } else {
           bbDataRef.current = [];
+        }
+
+        // VWAP / EMA follow the forming candle, as the bands above do: recomputed
+        // over fetched + since-closed + forming candles when any of them moves,
+        // and the last few points upserted onto the lines.
+        if ((showVwap && vwapSeriesRef.current) || (showEma && (ema1SeriesRef.current || ema2SeriesRef.current))) {
+          const baseC = chartDataRef.current?.candles || [];
+          const liveC = lastCandleDataRef.current;
+          const closedArc = liveClosedCandlesRef.current;
+          const arcTailT = closedArc.length ? closedArc[closedArc.length - 1].time : 0;
+          const sig = `${baseC.length}|${closedArc.length}|${arcTailT}|${liveC?.time || 0}|${liveC?.close ?? 0}|${liveC?.high ?? 0}|${liveC?.low ?? 0}|${liveC?.volume ?? 0}|${emaPeriod1}|${emaPeriod2}`;
+          if (sig !== vwapEmaSigRef.current && baseC.length) {
+            vwapEmaSigRef.current = sig;
+            let cs: any[] = baseC;
+            const lastFetchedT = baseC[baseC.length - 1].time;
+            const closedSince = closedArc.filter((k: any) => k.time > lastFetchedT);
+            if (closedSince.length) cs = [...baseC, ...closedSince];
+            if (liveC) {
+              const lastT = cs[cs.length - 1].time;
+              if (liveC.time === lastT) cs = [...cs.slice(0, -1), liveC];
+              else if (liveC.time > lastT) cs = [...cs, liveC];
+            }
+            const put = (ref: any, pts: { time: any; value: number }[]) => {
+              if (!ref.current) return;
+              for (const lp of pts.slice(-3)) { try { ref.current.update({ time: lp.time as any, value: lp.value }); } catch (e) {} }
+            };
+            // Only the tail can change, so the last 2,000 candles are enough to place
+            // it: an EMA's seed is forgotten long before that, and they hold today.
+            const tail = cs.length > 2000 ? cs.slice(-2000) : cs;
+            if (showVwap) put(vwapSeriesRef, calcSessionVwap(tail));
+            if (showEma) { put(ema1SeriesRef, calcEma(tail, emaPeriod1)); put(ema2SeriesRef, calcEma(tail, emaPeriod2)); }
+          }
         }
 
         const liveBB = bbDataRef.current;
@@ -16545,7 +16666,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     animationFrameId = requestAnimationFrame(loop);
     
     return () => cancelAnimationFrame(animationFrameId);
-  }, [showOiBars, oiData, showBB, bbData, timeframe, chartData, bbColor, oiMaxBarWidth, oiCallColor, oiPutColor, oiBarGap, oiBarThickness, localAnalytics, showPdhPdl, pdhPdlData, pdhColor, pdlColor, pdhPdlStyle, pdhPdlWidth, showSnR, supportColor, resistanceColor, snrStyle, snrWidth, showFiftyPercentLevels, hLevels, fiftyPercentColor, showHLevels, hLevelsStyle, hLevelsWidth, taInfo, showOpeningRange, orHighColor, orLowColor, showDsZones, dsZoneOpacity, showFvg, fvgBullColor, fvgBearColor, fvgOpacity, showOrderBlocks, showStructure, showBos, structBullColor, structBearColor, showConfSignals, confData]);
+  }, [showOiBars, oiData, showBB, bbData, showVwap, showEma, emaPeriod1, emaPeriod2, timeframe, chartData, bbColor, oiMaxBarWidth, oiCallColor, oiPutColor, oiBarGap, oiBarThickness, localAnalytics, showPdhPdl, pdhPdlData, pdhColor, pdlColor, pdhPdlStyle, pdhPdlWidth, showSnR, supportColor, resistanceColor, snrStyle, snrWidth, showFiftyPercentLevels, hLevels, fiftyPercentColor, showHLevels, hLevelsStyle, hLevelsWidth, taInfo, showOpeningRange, orHighColor, orLowColor, showDsZones, dsZoneOpacity, showFvg, fvgBullColor, fvgBearColor, fvgOpacity, showOrderBlocks, showStructure, showBos, structBullColor, structBearColor, showConfSignals, confData]);
 
   const { data: serverStats } = useQuery({
     queryKey: ["server-diagnostics"],
@@ -19367,6 +19488,44 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                     </button>
                   </div>
 
+                  {/* VWAP (11 Dec 2026, see VWAP AND EMA) */}
+                  <div className={`flex items-center justify-between pl-3 pr-9 md:pr-3 hover:bg-muted transition-colors group ${rowOrder('Vwap', showVwap)}`}>
+                      <div className="flex items-center gap-2 py-2 text-sm text-foreground/80 flex-grow min-w-0">
+                        <button onClick={(e) => { e.stopPropagation(); setShowVwap(!showVwap); }} aria-label="Toggle VWAP" className="w-4 flex items-center justify-center shrink-0">
+                          <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center transition-colors ${showVwap ? "bg-emerald-500 border-emerald-500" : "border-muted-foreground/40"}`}>{showVwap && <Check size={9} className="text-black" strokeWidth={3} />}</span>
+                        </button>
+                        <span className="truncate select-none">VWAP</span>
+                      </div>
+                    {showVwap && (
+                      <button onClick={(e) => { e.stopPropagation(); setIsEditingVwap(true); setIsIndicatorsOpen(false); }} className="p-1 text-muted-foreground hover:text-foreground transition-colors" title="VWAP Settings">
+                        <Settings size={14} />
+                      </button>
+                    )}
+                    <button onClick={(e) => { e.stopPropagation(); toggleFav('Vwap'); }} title={isFav('Vwap') ? 'Remove from favourites' : 'Mark as favourite'} aria-label="Toggle favourite"
+                      className={`p-1 transition-colors ${isFav('Vwap') ? 'text-primary' : 'text-muted-foreground/40 hover:text-muted-foreground'}`}>
+                      <Star size={14} fill={isFav('Vwap') ? 'currentColor' : 'none'} />
+                    </button>
+                  </div>
+
+                  {/* EMA (11 Dec 2026, see VWAP AND EMA) */}
+                  <div className={`flex items-center justify-between pl-3 pr-9 md:pr-3 hover:bg-muted transition-colors group ${rowOrder('Ema', showEma)}`}>
+                      <div className="flex items-center gap-2 py-2 text-sm text-foreground/80 flex-grow min-w-0">
+                        <button onClick={(e) => { e.stopPropagation(); setShowEma(!showEma); }} aria-label="Toggle EMA" className="w-4 flex items-center justify-center shrink-0">
+                          <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center transition-colors ${showEma ? "bg-emerald-500 border-emerald-500" : "border-muted-foreground/40"}`}>{showEma && <Check size={9} className="text-black" strokeWidth={3} />}</span>
+                        </button>
+                        <span className="truncate select-none">EMA</span>
+                      </div>
+                    {showEma && (
+                      <button onClick={(e) => { e.stopPropagation(); setIsEditingEma(true); setIsIndicatorsOpen(false); }} className="p-1 text-muted-foreground hover:text-foreground transition-colors" title="EMA Settings">
+                        <Settings size={14} />
+                      </button>
+                    )}
+                    <button onClick={(e) => { e.stopPropagation(); toggleFav('Ema'); }} title={isFav('Ema') ? 'Remove from favourites' : 'Mark as favourite'} aria-label="Toggle favourite"
+                      className={`p-1 transition-colors ${isFav('Ema') ? 'text-primary' : 'text-muted-foreground/40 hover:text-muted-foreground'}`}>
+                      <Star size={14} fill={isFav('Ema') ? 'currentColor' : 'none'} />
+                    </button>
+                  </div>
+
                   {/* H Levels */}
                   <div className={`flex items-center justify-between pl-3 pr-9 md:pr-3 hover:bg-muted transition-colors group ${rowOrder('HLevels', showHLevels)}`}>
                     {/* Only the checkbox toggles. The label used to be part of the button, so
@@ -21025,6 +21184,18 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             setIsEditingBB(false);
           }}
         />
+      )}
+
+      {isEditingVwap && (
+        <LineIndicatorModal title="VWAP Settings" lines={[{ label: 'Line colour', color: vwapColor }]}
+          onClose={() => setIsEditingVwap(false)}
+          onApply={(ls) => { setVwapColor(ls[0].color); setIsEditingVwap(false); }} />
+      )}
+
+      {isEditingEma && (
+        <LineIndicatorModal title="EMA Settings" lines={[{ label: 'EMA 1', period: emaPeriod1, color: emaColor1 }, { label: 'EMA 2 (0 = off)', period: emaPeriod2, color: emaColor2, allowZero: true }]}
+          onClose={() => setIsEditingEma(false)}
+          onApply={(ls) => { setEmaPeriod1(ls[0].period!); setEmaColor1(ls[0].color); setEmaPeriod2(ls[1].period!); setEmaColor2(ls[1].color); setIsEditingEma(false); }} />
       )}
 
       {isEditingTpSl && (
