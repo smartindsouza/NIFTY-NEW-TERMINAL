@@ -292,22 +292,32 @@ export function Dashboard() {
           the exterior only — "Inner icons need not be copied" — so the player
           parts an earlier version put in here (a price-path tile, lyric lines,
           a range bar, back / play / next) are gone. */}
-      <FolderCard icon={<TrendingUp className="w-4 h-4" />} title="NIFTY 50" chip={<IstClock />} chipTone={isMarketOpen ? 'accent' : 'muted'} className="px-4 pb-5 md:px-6">
-        <div className="flex flex-col items-center text-center">
-          <motion.h1
-            key={spot}
-            initial={{ color: '#4ade80', scale: 1.05 }}
-            animate={{ color: 'var(--foreground)', scale: 1 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="text-3xl md:text-5xl font-mono font-bold tracking-tighter whitespace-nowrap"
-          >
-            {spot.toFixed(2)}
-          </motion.h1>
-          <p className="text-[10px] uppercase text-muted-foreground tracking-widest mt-1">SPOT PRICE</p>
+      <FolderCard icon={<TrendingUp className="w-4 h-4" />} title="NIFTY 50" chip={<IstClock />} chipTone={isMarketOpen ? 'accent' : 'muted'} className="px-5 pb-5 md:px-6">
+        {/* ONE ROW, NOT THREE (11 Dec 2026). Martin: "Instead of keeping these
+            texts in 3 different lines and wasting the space around it in the card.
+            Place them on the left and right equally so that the card height is
+            reduced to fit it". The price with its label over it stands on the left
+            and the market's state on the right, each in its half, so the card is
+            as tall as the price and no more. */}
+        <div data-home-spot="" className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[10px] uppercase text-muted-foreground tracking-widest leading-none mb-1.5">Spot price</p>
+            <motion.h1
+              key={spot}
+              initial={{ color: '#4ade80', scale: 1.05 }}
+              animate={{ color: 'var(--foreground)', scale: 1 }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+              className="text-3xl md:text-5xl font-mono font-bold tracking-tighter whitespace-nowrap leading-none origin-left"
+            >
+              {spot.toFixed(2)}
+            </motion.h1>
+          </div>
           {isMarketOpen ? (
-            <p className="text-xs text-muted-foreground whitespace-nowrap mt-2">Expiry: Live Data</p>
+            <span className="shrink-0 inline-flex items-center gap-1.5 text-[9px] font-bold bg-primary/15 text-primary px-2.5 py-1 rounded-full uppercase tracking-wider whitespace-nowrap">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary" /> Live
+            </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 mt-2 text-[9px] font-bold bg-muted text-muted-foreground px-2.5 py-1 rounded-full uppercase tracking-wider whitespace-nowrap">
+            <span className="shrink-0 inline-flex items-center gap-1.5 text-[9px] font-bold bg-muted text-muted-foreground px-2.5 py-1 rounded-full uppercase tracking-wider whitespace-nowrap">
               <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/60" /> Market Closed
             </span>
           )}
