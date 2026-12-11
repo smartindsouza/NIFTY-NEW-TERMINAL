@@ -660,17 +660,24 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
        centred under it, and the two lists end where the tabs meet. */
     [data-chart-head] [data-index-menu],
     [data-chart-head] [data-opt-menu] {
-        top: calc(100% - var(--fc-tuck) + 6px);
+        top: calc(100% - var(--fc-tuck) + 8px);
         margin-top: 0;
         min-width: 0;
-        border-radius: 16px;
+        border-radius: 26px;
     }
     /* The accent tab's box clips (BEHIND THE CHART, NOT OVER IT below), and a
        clip walls in its contents as a z-index does; its list is never open while
        searching, which is all the clip is for, so it is let go while the list is up. */
     [data-chart-head] [data-ctab-wrap='opt']:has([data-opt-menu]) { clip-path: none; transition: none; }
+    /* INSIDE THE CARD'S CORNER (11 Dec 2026; Martin: "Move the nifty dropdown list
+       slightly to the right so that its corners sit nicely within the corners of
+       the card behind it"). The index list began at the card's own left edge, so
+       its corner ran over the card's 34px curve. It now stands 8px in and 8px
+       down, rounded 26px (34 - 8), so the two curves are parallel, as the toast
+       sits in the same card. The option list shares the top and the rounding so
+       the two lists still match. */
     [data-chart-head] [data-index-menu] {
-        left: 0;
+        left: 8px;
         right: calc(var(--fc-slope) / -2);
     }
     [data-chart-head] [data-opt-menu] {
