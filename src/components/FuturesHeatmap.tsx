@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import axios from 'axios';
@@ -107,111 +107,6 @@ function Tile({ r, view }: { r: Row; view: 'Price' | 'OI' }) {
   );
 }
 
-// ================================ THE MAP ================================
-// A TREEMAP, AS A SECOND LAYOUT (11 Dec 2026). Martin, with a picture of a crypto
-// heatmap (BTC a big green block, ETH red beside it, the small ones under):
-// "Let's try this design for the futures heatmap. The sizes must vary based on
-// the percentage. Keep it as an option". So the tiles can be laid out as a map
-// whose areas are proportional to the size of each stock's move, up or down (on
-// OI, of its change in open interest), the biggest movers largest and top-left.
-// The colours are the grid's own six shades, which already run brighter for a
-// bigger move, so the two layouts say the same thing. A move of nought still
-// gets a sliver (MIN_SHARE), or a stock that did not move would vanish.
-// Laid out with the squarified algorithm (Bruls, Huizing & van Wijk), which
-// keeps the blocks as near square as it can, so their words fit.
-type Rect = { x: number; y: number; w: number; h: number };
-export function squarify(values: number[], box: Rect): Rect[] {
-  const out: Rect[] = new Array(values.length);
-  const total = values.reduce((a, b) => a + b, 0);
-  if (!total || box.w <= 0 || box.h <= 0) return values.map(() => ({ x: box.x, y: box.y, w: 0, h: 0 }));
-  const scale = (box.w * box.h) / total;
-  const areas = values.map((v) => v * scale);
-  let { x, y, w, h } = box;
-  let i = 0;
-  const worst = (sum: number, mx: number, mn: number, side: number) =>
-    Math.max((side * side * mx) / (sum * sum), (sum * sum) / (side * side * mn));
-  while (i < areas.length) {
-    const side = Math.min(w, h);
-    let j = i, sum = 0, mx = 0, mn = Infinity, prev = Infinity;
-    while (j < areas.length) {
-      const a = areas[j];
-      const s2 = sum + a, mx2 = Math.max(mx, a), mn2 = Math.min(mn, a);
-      const r = worst(s2, mx2, mn2, side);
-      if (j > i && r > prev) break;
-      sum = s2; mx = mx2; mn = mn2; prev = r; j++;
-    }
-    // Lay the row i..j-1 along the shorter side.
-    if (w >= h) {
-      const rw = sum / h; let yy = y;
-      for (let k = i; k < j; k++) { const rh = areas[k] / rw; out[k] = { x, y: yy, w: rw, h: rh }; yy += rh; }
-      x += rw; w -= rw;
-    } else {
-      const rh = sum / w; let xx = x;
-      for (let k = i; k < j; k++) { const rw = areas[k] / rh; out[k] = { x: xx, y, w: rw, h: rh }; xx += rw; }
-      y += rh; h -= rh;
-    }
-    i = j;
-  }
-  return out;
-}
-
-const MIN_SHARE = 0.12;   // the smallest a tile's weight may be, as a % move: a flat stock still shows
-const MAP_GAP = 3;
-
-function TreeMap({ rows, view }: { rows: Row[]; view: 'Price' | 'OI' }) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const on = () => setWidth(el.clientWidth);
-    on();
-    const ro = new ResizeObserver(on);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  // Taller with more stocks, so fifty still leave room for the words.
-  const height = Math.round(Math.min(640, Math.max(300, width * (rows.length > 20 ? 1.35 : 0.95))));
-  const sorted = useMemo(() => {
-    const weight = (r: Row) => Math.max(MIN_SHARE, Math.abs((view === 'OI' ? r.oc : r.c) ?? 0));
-    return [...rows].map((r) => ({ r, v: weight(r) })).sort((a, b) => b.v - a.v);
-  }, [rows, view]);
-  const rects = useMemo(() => squarify(sorted.map((t) => t.v), { x: 0, y: 0, w: width + MAP_GAP, h: height + MAP_GAP }), [sorted, width, height]);
-  return (
-    <div ref={ref} data-heatmap-map="" className="relative w-full" style={{ height }}>
-      {width > 0 && sorted.map(({ r }, k) => {
-        const q = rects[k];
-        const w = q.w - MAP_GAP, h = q.h - MAP_GAP;
-        if (w <= 0.5 || h <= 0.5) return null;
-        const b = view === 'OI' ? buildUp(r.c, r.oc) : null;
-        const tone = view === 'OI' ? (b ? b.tone : '#262626') : priceTone(r.c);
-        const fig = view === 'OI' ? pct(r.oc) : pct(r.c);
-        // The words follow the block's size: name and move when there is room,
-        // the price (or the build-up) too in a big one, nothing in a sliver
-        // (its name is still in the tooltip).
-        const small = Math.min(w, h);
-        const showName = w >= 34 && h >= 22;
-        const showFig = w >= 40 && h >= 38;
-        const showThird = w >= 84 && h >= 78;
-        // Sized to fit the block's width as well as its height, so a long name
-        // is shrunk rather than cut short ("BAJFINAN…" in the first try).
-        const fit = (chars: number) => (w - 6) / (chars * 0.66);
-        const nameSize = Math.max(8, Math.min(20, small / 4.2, fit(r.s.length)));
-        const figSize = Math.max(8, Math.min(15, small / 5.5, fit(fig.length)));
-        return (
-          <div key={r.s} data-heatmap-tile={r.s} title={`${r.s} ${fig}`}
-            className="absolute rounded-[6px] overflow-hidden flex flex-col items-center justify-center text-white text-center px-0.5"
-            style={{ left: q.x, top: q.y, width: w, height: h, background: tone }}>
-            {showName && <div className="max-w-full font-bold truncate leading-tight" style={{ fontSize: nameSize }}>{r.s}</div>}
-            {showFig && <div className="max-w-full font-semibold whitespace-nowrap leading-tight opacity-95" style={{ fontSize: figSize, marginTop: 2 }}>{fig}</div>}
-            {showThird && <div className="max-w-full font-medium whitespace-nowrap leading-tight opacity-80 truncate" style={{ fontSize: Math.max(9, figSize - 3), marginTop: 2 }}>{view === 'OI' ? (b ? b.label : '') : rupees(r.p)}</div>}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 function ExpirySheet({ expiries, chosen, onPick, onClose, title = 'Expiry', label = expiryLabel }: { expiries: readonly string[]; chosen: string | null; onPick: (e: string) => void; onClose: () => void; /** The same sheet lists the indices or sectors (18 Nov 2026). */ title?: string; label?: (k: string) => string }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -260,9 +155,6 @@ export function FuturesHeatmap() {
   const [asked, setAsked] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
   const [groupSheet, setGroupSheet] = useState(false);
-  // Grid or map (see A TREEMAP, AS A SECOND LAYOUT); the choice is kept.
-  const [layout, setLayout] = useState<'grid' | 'map'>(() => { try { return localStorage.getItem('heatmapLayout') === 'map' ? 'map' : 'grid'; } catch (e) { return 'grid'; } });
-  const pickLayout = (l: 'grid' | 'map') => { setLayout(l); try { localStorage.setItem('heatmapLayout', l); } catch (e) {} };
 
   const { data, isError } = useQuery<Payload>({
     queryKey: ['futures-heatmap', asked || 'nearest'],
@@ -334,22 +226,11 @@ export function FuturesHeatmap() {
       </div>
       {/* The count, between the pills and the map. Green when more than half
           are green, red when fewer than half, plain at exactly half. */}
-      {/* The count in the middle; the layout switch, Grid | Map, at the right. */}
-      <div className="mt-3 relative h-7 flex items-center justify-center">
-        {data && data.ok && rows.length ? (
-          <div data-heatmap-tally={`${tally.green}/${tally.total}`} className="text-center text-[12px] leading-4 font-semibold text-muted-foreground">
-            <span className={tally.green * 2 > tally.total ? 'text-emerald-400' : tally.green * 2 < tally.total ? 'text-rose-400' : 'text-foreground'}>{tally.green}</span> out of {tally.total} green
-          </div>
-        ) : null}
-        <div data-heatmap-layout={layout} className="absolute right-0 top-0 h-7 rounded-full border border-foreground/[0.15] p-0.5 flex">
-          {(['grid', 'map'] as const).map((l) => (
-            <button key={l} type="button" aria-pressed={layout === l} onClick={() => pickLayout(l)}
-              className={`h-6 px-2.5 rounded-full text-[11px] leading-none font-semibold ${layout === l ? 'bg-primary text-primary-foreground' : 'text-foreground/80'}`}>
-              {l === 'grid' ? 'Grid' : 'Map'}
-            </button>
-          ))}
+      {data && data.ok && rows.length ? (
+        <div data-heatmap-tally={`${tally.green}/${tally.total}`} className="mt-3 text-center text-[12px] leading-4 font-semibold text-muted-foreground">
+          <span className={tally.green * 2 > tally.total ? 'text-emerald-400' : tally.green * 2 < tally.total ? 'text-rose-400' : 'text-foreground'}>{tally.green}</span> out of {tally.total} green
         </div>
-      </div>
+      ) : null}
       <div className="mt-3">
         {data && !data.ok ? (
           <p className="py-6 text-center text-xs text-muted-foreground">{data.error || 'Futures heatmap unavailable'}</p>
@@ -357,8 +238,6 @@ export function FuturesHeatmap() {
           <p className="py-6 text-center text-xs text-muted-foreground">Futures heatmap unavailable</p>
         ) : data && !rows.length ? (
           <p className="py-6 text-center text-xs text-muted-foreground">No futures in {chip}</p>
-        ) : data && layout === 'map' ? (
-          <TreeMap rows={rows} view={view} />
         ) : (
           // Four a row on a phone, inside the page's margins, 6pt apart (see
           // SMALLER, ROUNDED, APART); more a row on wider screens.

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { PageHeader } from '@/components/ui/card';
+import { FolderCard } from '@/components/ui/card';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -100,28 +100,35 @@ export function News() {
           reason) are removed at Martin's request — they described the pipeline's
           internals, not the news. The sync button keeps only its icon; its
           purpose is carried by the spinner and the tooltip. */}
-      <PageHeader title="Market News" icon={<Newspaper className="w-4 h-4" />} className="mb-6">
-        <div className="flex justify-end"><button
-          onClick={() => refetch()}
-          disabled={isLoading || isRefetching}
-          title={isRefetching ? 'Refreshing feeds…' : 'Sync feeds'}
-          aria-label="Sync feeds"
-          className="shrink-0 h-9 w-9 flex items-center justify-center border border-0 rounded bg-white/[0.02] hover:bg-white/[0.05] text-foreground/80 hover:text-foreground transition-all disabled:opacity-50 cursor-pointer"
-        >
-          <RefreshCw className={cn("w-4 h-4", (isLoading || isRefetching) && "animate-spin")} />
-        </button></div>
-      </PageHeader>
-
-      {/* The filters: Martin's pill-and-chips bar (components/ChipBar.tsx). */}
-      <div className="mb-6">
-        {filterBy === 'Category' ? (
-          <ChipBar name="news" toggleLabel="Category" onToggle={() => setFilterBy('Sentiment')}
-            chips={filterTabs} active={activeFilter} onPick={(c) => setActiveFilter(c)} />
-        ) : (
-          <ChipBar name="news" toggleLabel="Sentiment" onToggle={() => setFilterBy('Category')}
-            chips={SENTIMENT_CHIPS} active={sentiment} onPick={(c) => setSentiment(c)} />
-        )}
-      </div>
+      {/* THE FILTERS ARE IN THE CARD, THE REFRESH OUTSIDE IT (11 Dec 2026).
+          Martin: "In the news page. Move the refresh button to the top right
+          corner outside the card and the categories/sentiments along with its
+          sliding filters inside the card." The card had only the refresh
+          button in its body; it now holds the Category / Sentiment bar (Martin's
+          pill-and-chips bar, components/ChipBar.tsx), and the refresh button
+          stands at the top right beside the tab. */}
+      <FolderCard title="Market News" icon={<Newspaper className="w-4 h-4" />} className="mb-6 pb-5"
+        topRight={
+          <button
+            onClick={() => refetch()}
+            disabled={isLoading || isRefetching}
+            title={isRefetching ? 'Refreshing feeds…' : 'Sync feeds'}
+            aria-label="Sync feeds"
+            className="h-10 w-10 flex items-center justify-center text-foreground/85 hover:text-foreground active:opacity-60 disabled:opacity-50 cursor-pointer"
+          >
+            <RefreshCw className={cn("w-[19px] h-[19px]", (isLoading || isRefetching) && "animate-spin")} />
+          </button>
+        }>
+        <div className="px-4">
+          {filterBy === 'Category' ? (
+            <ChipBar name="news" toggleLabel="Category" onToggle={() => setFilterBy('Sentiment')}
+              chips={filterTabs} active={activeFilter} onPick={(c) => setActiveFilter(c)} />
+          ) : (
+            <ChipBar name="news" toggleLabel="Sentiment" onToggle={() => setFilterBy('Category')}
+              chips={SENTIMENT_CHIPS} active={sentiment} onPick={(c) => setSentiment(c)} />
+          )}
+        </div>
+      </FolderCard>
 
       {/* Main Content Area */}
       <div className="space-y-2.5 md:space-y-4">

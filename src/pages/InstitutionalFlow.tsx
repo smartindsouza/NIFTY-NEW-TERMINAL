@@ -101,10 +101,12 @@ export function InstitutionalFlow() {
 
   return (
     <div className="w-full max-w-[1100px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-5">
-      {/* The page's title on a folder tab, the day's verdict on the chip (11 Dec 2026). */}
-      <PageHeader title="Institutional Flow"
-        chip={latest ? (netPositive ? 'Net buying' : 'Net selling') : null}
-        chipTone={netPositive ? 'up' : 'down'} />
+      {/* The page's title on a folder tab, the day's verdict on the chip (11 Dec 2026).
+          ONE CARD (11 Dec 2026; Martin: "Institutional flow, merge the combined
+          net flow card with the above tab. So that the empty area below the tabs
+          is removed"): once the day is in, the combined net flow is this card's
+          body (below); until then the header stands alone. */}
+      {!latest && <PageHeader title="Institutional Flow" />}
 
       {isLoading && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground py-10 justify-center">
@@ -129,7 +131,9 @@ export function InstitutionalFlow() {
 
       {latest && (
         <>
-          <FolderCard title="Combined net flow" className="px-5 pb-5 md:px-6 md:pb-6">
+          <FolderCard title="Institutional Flow" chip={netPositive ? 'Net buying' : 'Net selling'} chipTone={netPositive ? 'up' : 'down'}
+            className="px-5 pb-5 md:px-6 md:pb-6">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">Combined net flow</div>
             {/* The OFFICIAL REPORT / NSE / Provisional panel is gone at Martin's
                 request; the source line at the foot of the page still records
                 where the figures came from. */}

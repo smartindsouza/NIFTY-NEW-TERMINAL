@@ -454,7 +454,9 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     border-radius: 0 36px 0 0;
     background: var(--primary);
     color: var(--primary-foreground);
-    box-shadow: 0 0 24px color-mix(in oklab, var(--primary) 50%, transparent);
+    /* A short glow (11 Dec 2026; Martin: "Reduce the accent color glow. It
+       extends too much outside"): 10px at 35%, it was 24px at 50%. */
+    box-shadow: 0 0 10px color-mix(in oklab, var(--primary) 35%, transparent);
     font-size: 13px;
     font-weight: 800;
     letter-spacing: 0.02em;
@@ -469,6 +471,16 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
    grey (the NIFTY card's clock after hours), green or red (BULLISH / BEARISH,
    a level, a regime); the word on it still says which, and the colour is the
    theme's accent on every card, with its glow. */
+
+/* A control at the top right, outside the tabs (FolderCard's topRight): in
+   the middle of the 64px above the body, at the card's right edge. */
+.fcard-aside {
+    margin: 0 4px 0 auto;
+    height: var(--fc-top);
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
 
 /* A page header with nothing under its title: the tabs on a 22px strip of body. */
 .fcard.fcard-slim { padding-top: calc(var(--fc-top) + 22px); }
@@ -566,7 +578,7 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
         /* The cards' glow, kept off the price row: there the body is in front
            of the tabs and hides the glow's lower half, and here the price row is
            not, so the glow is lifted and pulled in to stop at the tab's foot. */
-        box-shadow: 0 -14px 24px -8px color-mix(in oklab, var(--primary) 50%, transparent);
+        box-shadow: 0 -5px 10px -4px color-mix(in oklab, var(--primary) 35%, transparent);
     }
     /* The words in both: one line, centred, 14px / 13px heavy as on the cards. */
     [data-chart-head] [data-ctab] > button {
@@ -609,8 +621,20 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
         border: 1px solid color-mix(in oklab, var(--foreground) 14%, transparent);
         box-shadow: 0 18px 40px -8px rgba(0, 0, 0, 0.55);
     }
+    /* BEHIND THE CHART, NOT OVER IT (11 Dec 2026; Martin: "the option chart
+       tab sliding down animation happens over the chart. Let it slide down
+       behind the chart card"). The tab itself slides down; its box stays where
+       it was and, while searching, cuts off whatever goes below the header's
+       foot, which is where the body begins, so the tab sinks out of sight
+       behind the chart's card. The cut is let go only after the tab has come
+       back up (the 300ms delay), and not at all otherwise, so the option list
+       that opens under the tab is never cut. */
     [data-chart-head] [data-ctab-wrap='opt'] {
-        transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease;
+        clip-path: inset(-100px -100px -100vh -100px);
+        transition: clip-path 0s linear 300ms;
+    }
+    [data-chart-head] [data-ctab='opt'] {
+        transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
     [data-chart-head] [data-layout='selector'][data-searching] [data-ctab-wrap='opt'] {
         position: absolute;
@@ -618,9 +642,12 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
         top: 0;
         bottom: 0;
         width: 45%;
-        transform: translateY(70px);
-        opacity: 0;
         pointer-events: none;
+        clip-path: inset(-100px -100px 0 -100px);
+        transition: clip-path 0s;
+    }
+    [data-chart-head] [data-layout='selector'][data-searching] [data-ctab='opt'] {
+        transform: translateY(72px);
     }
 }
 

@@ -245,6 +245,9 @@ export default function TradeJournal() {
 
   const [importing, setImporting] = useState(false);
   const [syncing, setSyncing] = useState(false);   // the header's sync button, while it turns
+  const isFunds = view === 'funds';
+  // Which panel the sheet last came to rest on (THE SHEET SLIDES).
+  const [slid, setSlid] = useState<'journal' | 'funds'>(isFunds ? 'funds' : 'journal');
   // ONE BUTTON REFRESHES THE JOURNAL AND THE FUNDS (11 Dec 2026). Martin: "move
   // the refresh/ update icon in the journal screen outside the tabs next to the
   // funds tab. So that it refreshes both journal as well as funds". It still
@@ -530,55 +533,34 @@ export default function TradeJournal() {
   // screenshot." Lemonn's has Deposit, Withdraw and All Transactions; Zerodha
   // gives an app none of the three, so they are not here. What it does give is
   // the margin statement, in its own words.
-  if (view === 'funds') {
-    const eq = funds?.live ? funds?.margins?.equity : null;
-    const av = eq?.available || {}, ut = eq?.utilised || {};
-    const num = (v: any) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
-    // TODAY'S CHARGES TAKEN OFF (10 Dec 2026). Martin: "Why don't you include the
-    // total charges in the available margin screen as well. So that I get a final
-    // figure available". Zerodha's figure (equity.net) does not take the day's
-    // brokerage, STT, exchange fees, stamp and GST off until the contract note at
-    // the end of the day, so the big figure is now Zerodha's minus today's charges
-    // from the journal (Zerodha's own where known, estimated otherwise), with
-    // Zerodha's figure and the charges shown beneath it.
-    const todayCharges = Math.round((sumDays(byDay, today, today).charges || 0) * 100) / 100;
-    const zNet = eq ? num(eq.net) : null;
-    const finalNet = zNet === null ? null : zNet - todayCharges;
-    const rows: [string, number | null][] = [
-      ['Opening balance', num(av.opening_balance)], ['Available cash', num(av.cash)], ['Payin', num(av.intraday_payin)], ['Payout', num(ut.payout)],
-      ['Option premium', num(ut.option_premium)], ['SPAN', num(ut.span)], ['Exposure', num(ut.exposure)], ['Collateral', num(av.collateral)],
-      ["Today's charges", eq ? todayCharges : null], ['Available (Zerodha)', zNet],
-    ];
-    return (
-      <div data-journal-page="funds" className="w-full md:max-w-[560px] lg:max-w-[880px] mx-auto min-h-screen lg:pt-6">
-        <div className="relative h-[224px] rounded-b-[16px] lg:rounded-[16px] border-b lg:border border-foreground/[0.2] overflow-hidden text-center text-foreground"
-          style={{ backgroundImage: 'radial-gradient(60% 75% at 50% 38%, color-mix(in srgb, var(--foreground) 7%, transparent), transparent)' }}>
-          <button type="button" data-journal="back" aria-label="Back" onClick={() => navigate('/journal')} className="absolute left-[14px] top-[22px] h-10 w-10 flex items-center justify-center active:opacity-60"><ArrowLeft size={24} strokeWidth={1.8} /></button>
-          {data?.accountId && <span data-funds="account" className={cn('absolute right-4 top-[36px] text-[12px] leading-none font-semibold', LINK)}>{data.accountId}</span>}
-          <div className="absolute inset-x-0 top-[82px] text-[12px] leading-none font-semibold">Available Margin</div>
-          <div data-funds="balance" className="absolute inset-x-0 top-[104px] text-[32px] leading-none font-bold">{eq ? inr2(finalNet) : fundsLoading ? '…' : '—'}</div>
-          {eq && todayCharges > 0 && (
-            <div data-funds="after-charges" className="absolute inset-x-0 top-[143px] text-[11px] leading-none font-medium text-muted-foreground">
-              Zerodha {inr2(zNet)} − today's charges {inr2(todayCharges)}
-            </div>
-          )}
-          <div data-funds="used" className="absolute inset-x-0 top-[166px] text-[12px] leading-none font-bold">{eq ? `Used Margin ${inr2(num(ut.debits))}` : funds && !funds.live ? 'Log in to Zerodha' : ''}</div>
-        </div>
-        {/* THE DETAILS ARE ALWAYS SHOWN (11 Dec 2026). Martin: "do not hide the
-            fund details that shows opening balance, available cash etc." They
-            were behind a "View details" link under the used margin. */}
-        {eq && (
-          <div data-funds="rows" className="mx-4 lg:mx-0 mt-6 rounded-[12px] bg-card border border-border px-3 lg:px-5 text-[12px] leading-none font-medium lg:grid lg:grid-cols-2 lg:gap-x-10">
-            {rows.filter(([, v]) => v !== null).map(([k, v], i) => (
-              <div key={k} className={cn('flex items-center justify-between h-11', i > 0 && 'border-t border-border', i === 1 && 'lg:border-t-0')}>
-                <span className="text-muted-foreground">{k}</span><span className="font-semibold text-foreground">{inr2(v)}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  }
+  // FUNDS ARE PART OF THE JOURNAL PAGE NOW (11 Dec 2026). Martin: "Keep the top
+  // tabs as it is when moving to the funds page. Show the available margin
+  // details in the same card as the total returns card in the journal page. And
+  // show the additional details below that card. Slide the open/History buttons
+  // to the left along with the all trades to make way for the additional details
+  // of the funds page. ... there would be no need of the back button in the funds
+  // page." So /journal/funds is no longer a page of its own: the folder card and
+  // its tabs stay put, the card's body shows the available margin in place of
+  // the returns, and the sheet under it slides sideways from the trades to the
+  // margin statement (THE SHEET SLIDES, below). The figures are worked out here.
+  const eq = funds?.live ? funds?.margins?.equity : null;
+  const av = eq?.available || {}, ut = eq?.utilised || {};
+  const num = (v: any) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
+  // TODAY'S CHARGES TAKEN OFF (10 Dec 2026). Martin: "Why don't you include the
+  // total charges in the available margin screen as well. So that I get a final
+  // figure available". Zerodha's figure (equity.net) does not take the day's
+  // brokerage, STT, exchange fees, stamp and GST off until the contract note at
+  // the end of the day, so the big figure is now Zerodha's minus today's charges
+  // from the journal (Zerodha's own where known, estimated otherwise), with
+  // Zerodha's figure and the charges shown beneath it.
+  const todayCharges = Math.round((sumDays(byDay, today, today).charges || 0) * 100) / 100;
+  const zNet = eq ? num(eq.net) : null;
+  const finalNet = zNet === null ? null : zNet - todayCharges;
+  const fundRows: [string, number | null][] = [
+    ['Opening balance', num(av.opening_balance)], ['Available cash', num(av.cash)], ['Payin', num(av.intraday_payin)], ['Payout', num(ut.payout)],
+    ['Option premium', num(ut.option_premium)], ['SPAN', num(ut.span)], ['Exposure', num(ut.exposure)], ['Collateral', num(av.collateral)],
+    ["Today's charges", eq ? todayCharges : null], ['Available (Zerodha)', zNet],
+  ];
 
   // The returns of a period: Lemonn's green card (red for a loss).
   const returnsCard = (tally: Tally, withLive: boolean, extra?: ReactNode) => {
@@ -798,11 +780,12 @@ export default function TradeJournal() {
             is the page's now. */}
         <div data-journal-folder="" className="fcard">
           <div className="fcard-top">
-            <div className="fcard-tab">
-              <span>Journal</span>
-            </div>
-            <button type="button" data-journal="wallet" title="Funds" onClick={() => navigate('/journal/funds')} className="fcard-chip active:opacity-80" style={{ marginRight: 10 }}>
-              <span>Funds</span>
+            {/* Each tab opens its own side; the one not open dims its word. */}
+            <button type="button" data-journal="tab-journal" aria-pressed={!isFunds} onClick={() => navigate('/journal')} className="fcard-tab">
+              <span className={cn('transition-opacity', isFunds && 'opacity-50')}>Journal</span>
+            </button>
+            <button type="button" data-journal="wallet" aria-pressed={isFunds} title="Funds" onClick={() => navigate('/journal/funds')} className="fcard-chip active:opacity-80" style={{ marginRight: 10 }}>
+              <span className={cn('transition-opacity', !isFunds && 'opacity-70')}>Funds</span>
             </button>
             {/* Outside the tabs, beside Funds, in the middle of the part of the
                 accent tab that shows (see ONE BUTTON REFRESHES THE JOURNAL AND
@@ -815,7 +798,30 @@ export default function TradeJournal() {
               <RefreshCw size={19} strokeWidth={1.9} className={syncing ? 'animate-spin' : ''} />
             </button>
           </div>
-        <div data-journal-card="returns" className="relative h-[239px]">
+        <div className="relative h-[239px]">
+        {/* THE CARD'S TWO FACES: the returns and the available margin, the same
+            size, one fading into the other as the tabs change. */}
+        <div data-journal-card="funds" aria-hidden={!isFunds}
+          className={cn('absolute inset-0 text-center transition-opacity duration-300', isFunds ? 'opacity-100' : 'opacity-0 pointer-events-none')}>
+          <div className="absolute inset-x-0 top-[22px] text-[12px] leading-none font-semibold text-muted-foreground">Available Margin</div>
+          <div data-funds="balance" className="absolute inset-x-0 top-[44px] text-[30px] leading-none font-extrabold text-foreground">{eq ? inr2(finalNet) : fundsLoading ? '…' : '—'}</div>
+          {eq && todayCharges > 0 && (
+            <div data-funds="after-charges" className="absolute inset-x-0 top-[84px] text-[11px] leading-none font-medium text-muted-foreground">
+              Zerodha {inr2(zNet)} − today's charges {inr2(todayCharges)}
+            </div>
+          )}
+          <div className={cn(label, 'left-3 top-[118px]')}>Used Margin</div>
+          <div className={cn(label, 'right-3 top-[118px]')}>Available Cash</div>
+          <div data-funds="used" className={cn(figure, 'left-3 top-[137.5px]')}>{eq ? inr2(num(ut.debits)) : '—'}</div>
+          <div data-funds="cash" className={cn(figure, 'right-3 top-[137.5px]')}>{eq ? inr2(num(av.cash)) : '—'}</div>
+          <div className="absolute left-3 right-3 top-[192px] h-px bg-border" />
+          <div className="absolute left-3 right-3 top-[205px] h-4 flex items-center justify-between text-[12px] leading-none font-medium text-muted-foreground">
+            <span>{eq ? 'Live from Zerodha' : funds && !funds.live ? 'Log in to Zerodha' : ''}</span>
+            {data?.accountId && <span data-funds="account" className={cn('font-semibold', LINK)}>{data.accountId}</span>}
+          </div>
+        </div>
+        <div data-journal-card="returns" aria-hidden={isFunds}
+          className={cn('absolute inset-0 transition-opacity duration-300', isFunds ? 'opacity-0 pointer-events-none' : 'opacity-100')}>
           <button type="button" data-journal="basis" onClick={flipBasis} className="absolute left-3 top-[19px] flex items-center gap-[6px] text-[12px] leading-none font-semibold text-muted-foreground">
             {basis === 'net' ? 'Net Returns' : 'Total Returns'}<span className="text-foreground/90"><SortMark /></span>
           </button>
@@ -854,11 +860,21 @@ export default function TradeJournal() {
           </button>
         </div>
         </div>
+        </div>
       </div>
 
       {/* THE TRADES, on Lemonn's black sheet with its rounded shoulders. */}
       <div className="bg-card lg:bg-transparent">
-        <div className="rounded-t-[24px] bg-background px-4 lg:px-0 pt-6 lg:pt-0 pb-8">
+        <div className="rounded-t-[24px] bg-background px-4 lg:px-0 pt-6 lg:pt-0 pb-8 overflow-hidden">
+          {/* THE SHEET SLIDES (see FUNDS ARE PART OF THE JOURNAL PAGE NOW). Two
+              panels side by side, the trades and the margin statement; the row
+              moves a panel's width to the left for Funds and back for Journal.
+              Once it has come to rest, the panel off screen is folded to no
+              height, so the page is as long as what is shown. */}
+          <div data-journal-slider={isFunds ? 'funds' : 'journal'} className="flex items-start transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+            style={{ transform: isFunds ? 'translateX(calc(-100% - 2rem))' : 'translateX(0)', gap: '2rem' }}
+            onTransitionEnd={(e) => { if (e.target === e.currentTarget) setSlid(isFunds ? 'funds' : 'journal'); }}>
+          <div data-journal-panel="trades" aria-hidden={isFunds} className={cn('w-full shrink-0 min-w-0', isFunds && slid === 'funds' && 'h-0 overflow-hidden')}>
           <div data-journal-tabs="" className="grid grid-cols-2 gap-4">
             {(['OPEN', 'HISTORY'] as const).map((k) => (
               <button key={k} type="button" data-tab={k} aria-pressed={tab === k} onClick={() => setTabPick(k)}
@@ -888,6 +904,25 @@ export default function TradeJournal() {
               </div>
             </details>
           )}
+          </div>
+          {/* The margin statement, always open (THE DETAILS ARE ALWAYS SHOWN, 11
+              Dec 2026: "do not hide the fund details that shows opening
+              balance, available cash etc."). */}
+          <div data-journal-panel="funds" aria-hidden={!isFunds} className={cn('w-full shrink-0 min-w-0', !isFunds && slid === 'journal' && 'h-0 overflow-hidden')}>
+            <h2 className="text-[16px] leading-none font-[650] text-foreground/90">Margin Details</h2>
+            {eq ? (
+              <div data-funds="rows" className="mt-4 rounded-[12px] bg-card border border-border px-3 lg:px-5 text-[12px] leading-none font-medium">
+                {fundRows.filter(([, v]) => v !== null).map(([k, v], i) => (
+                  <div key={k} className={cn('flex items-center justify-between h-11', i > 0 && 'border-t border-border')}>
+                    <span className="text-muted-foreground">{k}</span><span className="font-semibold text-foreground">{inr2(v)}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-6 text-center text-[12px] text-muted-foreground">{fundsLoading ? 'Loading…' : funds && !funds.live ? 'Log in to Zerodha to see your funds.' : 'Funds unavailable'}</p>
+            )}
+          </div>
+          </div>
         </div>
       </div>
       </div>

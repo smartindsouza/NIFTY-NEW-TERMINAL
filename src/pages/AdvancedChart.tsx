@@ -18254,7 +18254,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                 </>)}
               </div>
               {indexMenuOpen && (
-                <div data-index-menu className="absolute left-0 top-full mt-1 z-[60] min-w-[150px] bg-card border border-white/10 rounded-md shadow-2xl overflow-hidden">
+                <div data-index-menu className="absolute left-0 max-md:right-0 top-full mt-1 z-[60] min-w-[150px] bg-card border border-white/10 rounded-md shadow-2xl overflow-hidden">
+                  {/* As wide as the index's tab on a phone (11 Dec 2026; Martin:
+                      "extend the width of the drop down list a little bit more up
+                      to where the spot tab ends"). */}
                   {/* NIFTY 50, SENSEX, BANK NIFTY (18 Nov 2026). Martin: "Remove the
                       US 30 and Gift nifty from this list and move it to global
                       market sidebar. And rearrange the list in this way. Nifty50,

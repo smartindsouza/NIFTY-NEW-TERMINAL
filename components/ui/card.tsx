@@ -59,6 +59,7 @@ function FolderCard({
   icon,
   chip,
   chipTone,
+  topRight,
   className,
   children,
   ...props
@@ -67,12 +68,16 @@ function FolderCard({
   icon?: React.ReactNode
   chip?: React.ReactNode
   chipTone?: "accent" | "muted" | "up" | "down"
+  /** A control at the top right, outside the tabs, beside where a chip
+   *  would be (the News page's refresh, 11 Dec 2026). */
+  topRight?: React.ReactNode
 }) {
   return (
     <div data-slot="folder-card" className={cn("fcard text-card-foreground", className)} {...props}>
       <div className="fcard-top">
         <div className="fcard-tab">{icon}<span>{title}</span></div>
         {chip != null && chip !== false && <CardChip tone={chipTone}>{chip}</CardChip>}
+        {topRight != null && topRight !== false && <div className="fcard-aside">{topRight}</div>}
       </div>
       {children}
     </div>
