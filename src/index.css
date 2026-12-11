@@ -581,5 +581,42 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     [data-chart-head] [data-ctab] > button:has(> [data-head='name']), [data-chart-head] [data-ctab='opt'] > button:first-child { flex: 1 1 auto; }
     [data-chart-head] [data-ctab] > button:last-child:not(:first-child) { margin-left: 4px; }
     [data-chart-head] [data-ctab][data-head-tab='off'] > button { opacity: 0.6; }
+
+    /* SEARCHING (11 Dec 2026; SEARCH TYPES IN THE TAB ITSELF in
+       AdvancedChart.tsx). The index's tab holds only the field and runs on to
+       where its S-curve meets the page's edge; it comes in front of the body's
+       strip, so the results list under the field is not cut by it and the tab
+       flows into the body as one piece. The accent tab slides down below the
+       body's edge and fades, taking no room. The bias button is not drawn
+       while searching, so the strip ends at the page's edge. */
+    [data-chart-head] [data-layout='selector'][data-searching] [data-ctab-wrap='spot'] {
+        flex: 1 1 auto;
+        max-width: calc(100% - var(--fc-slope) + 1px);
+        z-index: 4;
+    }
+    [data-chart-head] [data-layout='selector'][data-searching] [data-ctab='spot'] {
+        padding: 0 4px var(--fc-tuck) 8px;
+    }
+    [data-chart-head] [data-searching] [data-head='search-field'] input { font-size: 14px; }
+    [data-chart-head] [data-searching] [data-chart-head-body] { right: 0; }
+    /* The results open over the price row and the chart, which are the card's
+       colour as the list is: an edge and a shadow keep the list apart. */
+    [data-chart-head] [data-head='search-field'] [data-search-results] {
+        border: 1px solid color-mix(in oklab, var(--foreground) 14%, transparent);
+        box-shadow: 0 18px 40px -8px rgba(0, 0, 0, 0.55);
+    }
+    [data-chart-head] [data-ctab-wrap='opt'] {
+        transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease;
+    }
+    [data-chart-head] [data-layout='selector'][data-searching] [data-ctab-wrap='opt'] {
+        position: absolute;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 45%;
+        transform: translateY(70px);
+        opacity: 0;
+        pointer-events: none;
+    }
 }
 

@@ -18156,26 +18156,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               by the two panes happening to contain the same things. */}
           {isOptionPane && split && <div className="hidden md:block h-9 shrink-0" aria-hidden="true" />}
 
-          {/* PHONE HEADER, left: search (17 Nov 2026). Martin, of the back arrow
-              that stood here: "remove the back button shown in the screenshot"
-              and "Move the search button on the opposite side where the back
-              button is present" — the app's bottom bar already goes everywhere
-              the arrow went. The button is the arrow's own box (36px, the same
-              margins), so the tab beside it begins where it began. The row's
-              right end, where search was, holds the globe in a box of the size
-              search had there (data-head="context"), so the tabs are no wider
-              for it — and the index tab is the same width whether an option's chart
-              is open or not (see data-head="tab-room"). Tapped, the button
-              gives way to the field, which opens in the header in place of the
-              chart's name with its results below, as it did from the right. */}
-          {!isPane && (phoneSearchOpen ? (
-            <div className="md:hidden flex-1 min-w-0 px-1.5 py-1 mb-5" data-head="search-field" onPointerDown={(e) => e.stopPropagation()}>
-              <SymbolSearch autoOpen onClose={() => setPhoneSearchOpen(false)}
-                onSelect={(i) => { setSelectedInstrument(i); setPhoneSearchOpen(false); }}
-                list={searchList}
-                currentSymbol={selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel} />
-            </div>
-          ) : null)}
+
 
           {/* Two dropdowns in place of the tab strip, on every size. Desktop had
               a scrolling strip of index tabs plus one tab per opened option chart,
@@ -18196,7 +18177,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                wraps onto a second line when the row is too narrow for both. Flex
                items never overlap; a minimum width never crushes; wrapping never
                clips the bar's dropdown menus the way a scroller would. */
-            className={`${searchExpanded || phoneSearchOpen ? 'hidden' : 'flex'} items-center max-md:items-end gap-1.5 max-md:gap-2.5 px-1.5 max-md:pl-[14px] py-1 max-md:py-0 max-md:-mb-px min-w-[150px] flex-1`}
+            data-searching={phoneSearchOpen ? '' : undefined}
+            className={`${searchExpanded ? 'hidden' : 'flex'} items-center max-md:items-end gap-1.5 max-md:gap-2.5 px-1.5 max-md:pl-[14px] py-1 max-md:py-0 max-md:-mb-px min-w-[150px] flex-1`}
             onPointerDown={(e) => e.stopPropagation()}>
             {!isPane && <div aria-hidden="true" data-chart-head-body="" className="md:hidden" />}
             {!isOptionPane && (
@@ -18208,9 +18190,26 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                   menu and picking the index that was already selected. */}
               <div data-head-tab={!selectedInstrument ? 'on' : 'off'} data-ctab="spot" className={`flex items-stretch rounded-md md:rounded-full border overflow-hidden transition-colors ${
                   !selectedInstrument ? 'border-primary/50 bg-primary/15' : 'border-border/60 bg-card'}`}>
+                {/* SEARCH TYPES IN THE TAB ITSELF (11 Dec 2026). Martin, of the field
+                    that opened as a bar under the tabs: "Instead of showing the
+                    search bar separately below the tabs, clear the left tab
+                    completely and extend it further while right accent color tab
+                    slides down so the entire left tab can be used to type in the
+                    search text." So while searching the index's tab holds only the
+                    field, runs on across the row (data-searching, src/index.css),
+                    and the accent tab drops out of sight below the body's edge;
+                    the results open under the field as before. */}
+                {!isPane && phoneSearchOpen ? (
+                  <div className="md:hidden flex-1 min-w-0" data-head="search-field" onPointerDown={(e) => e.stopPropagation()}>
+                    <SymbolSearch autoOpen onClose={() => setPhoneSearchOpen(false)}
+                onSelect={(i) => { setSelectedInstrument(i); setPhoneSearchOpen(false); }}
+                list={searchList}
+                currentSymbol={selectedInstrument ? selectedInstrument.tradingsymbol : indexLabel} />
+                  </div>
+                ) : (<>
                 {/* Search, inside the index's tab beside its name (11 Dec 2026; see
-                    THE FOLDER TABS). Tapped, the field opens in the row in place of
-                    the tabs, with its results below, as it always has. */}
+                    THE FOLDER TABS). Tapped, the field takes the tab's place of its
+                    name (SEARCH TYPES IN THE TAB ITSELF). */}
                 {!isPane && (
                   <button type="button" onClick={() => { setIndexMenuOpen(false); setOptionMenuOpen(false); setPhoneSearchOpen(true); }}
                     aria-label="Search symbol" title="Search symbol" data-head="search"
@@ -18252,6 +18251,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                       brings that tab up, and its arrow with it. */}
                   <ChevronDown size={13} className={indexMenuOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
                 </button>
+                </>)}
               </div>
               {indexMenuOpen && (
                 <div data-index-menu className="absolute left-0 top-full mt-1 z-[60] min-w-[150px] bg-card border border-white/10 rounded-md shadow-2xl overflow-hidden">

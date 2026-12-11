@@ -266,7 +266,7 @@ export function SymbolSearch({ onSelect, currentSymbol, autoOpen, onClose, list 
       </div>
 
       {isOpen && (query.length > 0 || recent.length > 0) && (
-        <div className="absolute top-full left-0 mt-1 w-full sm:w-[450px] max-h-[400px] overflow-y-auto bg-card border border-0 rounded-2xl z-[100] flex flex-col custom-scrollbar">
+        <div data-search-results="" className="absolute top-full left-0 mt-1 w-full sm:w-[450px] max-h-[400px] overflow-y-auto bg-card border border-0 rounded-2xl z-[100] flex flex-col custom-scrollbar">
           {!query && recent.length > 0 && (
             <div className="py-2">
               <div className="px-4 pb-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
