@@ -22,12 +22,12 @@ import { useTodayBias, isRecord, fmtLevel } from '../lib/bias';
 //   title / artist         → price / change since the previous close
 //   progress bar           → where the price sits in today's low → high
 //   back / play / next     → previous index / open the chart / next index
-// Nothing here is the brand in the picture: no logo, no name, and the accent
-// follows the market (green up, red down) instead of staying one colour.
+// Nothing here is the brand in the picture: no logo, no name.
 //
-// THE WIDGET IS DARK IN BOTH THEMES, on purpose: it is drawn as a device widget
-// sitting on the page, like the picture, and its neon accent only reads on a
-// dark face. Its colours are the .index-widget variables in index.css.
+// IN THE APP'S OWN COLOURS (11 Dec 2026). Martin, next: "Use app accent colors".
+// The surface is the card's, the badge, clock tab, buttons and range line are the
+// theme's accent, and only the change figure is green or red, since that is
+// data. The same shape is now every card's (.fcard in index.css).
 
 type Row = { key: string; label: string; price?: number; change?: number; changePct?: number; high?: number | null; low?: number | null; available?: boolean };
 
@@ -104,7 +104,7 @@ function PathArt({ path, up }: { path: number[]; up: boolean }) {
       ) : (
         <div className="absolute inset-0 grid place-items-center"><Activity className="size-7 text-[var(--iw-muted)]" /></div>
       )}
-      <span className="absolute bottom-1.5 left-2 text-[8px] font-bold tracking-widest text-white/60">{up ? 'TODAY ▲' : 'TODAY ▼'}</span>
+      <span className="absolute bottom-1.5 left-2 text-[8px] font-bold tracking-widest text-[var(--iw-muted)]">{up ? 'TODAY ▲' : 'TODAY ▼'}</span>
     </div>
   );
 }
@@ -183,7 +183,7 @@ export function IndexWidget({ spot, candles, support, resistance, signal }: {
       {/* THE TABS: the name on a folder tab at the left, the clock on a glowing
           tab at the right that tucks in behind the body's rounded corner. */}
       <div className="relative flex items-end h-[68px] md:h-[74px]">
-        <div className="relative z-10 h-full bg-[var(--iw-surface)] rounded-t-[30px] pl-5 pr-6 md:pl-6 md:pr-8 flex items-center gap-2.5">
+        <div className="relative z-10 h-full bg-[var(--iw-surface)] rounded-t-[30px] px-6 md:px-7 flex items-center justify-center gap-2.5">
           <span className="grid place-items-center size-9 md:size-10 rounded-full bg-[var(--iw-accent)] text-[var(--iw-on-accent)] shadow-[0_0_18px_var(--iw-glow)]">
             <Activity className="size-5" strokeWidth={2.75} />
           </span>
@@ -196,7 +196,7 @@ export function IndexWidget({ spot, candles, support, resistance, signal }: {
             <path d="M0 0 A28 28 0 0 0 28 28 L0 28 Z" fill="var(--iw-surface)" />
           </svg>
         </div>
-        <div className="ml-auto mr-6 md:mr-8 z-0 self-end -mb-6 h-[70px] md:h-[74px] pt-2 md:pt-2.5 px-6 rounded-t-[26px] bg-[var(--iw-clock)] shadow-[0_0_28px_var(--iw-clock-glow)] transition-colors duration-500">
+        <div className="ml-auto mr-6 md:mr-8 z-0 self-end -mb-6 h-[70px] md:h-[74px] pt-2 md:pt-2.5 px-6 rounded-t-[26px] bg-[var(--iw-clock)] shadow-[0_0_28px_var(--iw-clock-glow)] transition-colors duration-500 flex justify-center text-center">
           <span className="text-[19px] md:text-[21px] font-extrabold tabular-nums text-[var(--iw-on-clock)]">
             {clock.hm}<sup className="text-[10px] font-extrabold ml-0.5">{clock.ampm}</sup>
           </span>
@@ -205,14 +205,14 @@ export function IndexWidget({ spot, candles, support, resistance, signal }: {
       </div>
 
       {/* THE BODY */}
-      <div className="relative z-10 bg-[var(--iw-surface)] rounded-[34px] rounded-tl-none pb-6 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)]">
+      <div className="relative z-10 bg-[var(--iw-surface)] rounded-[34px] rounded-tl-none pb-6 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.45)]">
         {/* The glass card laid over the top, wider than the body by a little,
             as in the picture. */}
-        <div className="index-widget-glass relative -mx-1.5 md:-mx-2 -translate-y-1 rounded-[26px] p-3 md:p-3.5 flex gap-3.5 md:gap-4">
+        <div className="fglass relative -mx-1.5 md:-mx-2 -translate-y-1 rounded-[26px] p-3 md:p-3.5 flex gap-3.5 md:gap-4">
           <PathArt path={sel.key === 'NIFTY' ? day?.path ?? [] : []} up={tone !== 'down'} />
           <div className="relative min-w-0 flex-1 py-0.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[13px] md:text-sm font-extrabold tracking-wide text-white">• {lines.tag}</span>
+              <span className="text-[13px] md:text-sm font-extrabold tracking-wide text-[var(--iw-text)]">• {lines.tag}</span>
               {lines.checked && <CircleCheck className="size-5 shrink-0 text-[var(--iw-on-accent)] fill-[var(--iw-accent)]" strokeWidth={2.5} />}
             </div>
             <AnimatePresence initial={false}>
@@ -229,13 +229,13 @@ export function IndexWidget({ spot, candles, support, resistance, signal }: {
         {/* Title / sub-line */}
         <div className="mt-3 px-6 md:px-8 text-center">
           <motion.p key={`${sel.key}-${price}`} initial={{ opacity: 0.55 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}
-            className="text-[26px] md:text-[30px] leading-tight font-extrabold tabular-nums text-white">
+            className="text-[26px] md:text-[30px] leading-tight font-extrabold tabular-nums text-[var(--iw-text)]">
             {inr(price)}
           </motion.p>
           <p className="mt-0.5 text-[15px] md:text-base font-medium tabular-nums text-[var(--iw-muted)]">
             {change == null ? (clock.open ? 'Waiting for the price…' : 'Market closed') : (
               <>
-                <span className="text-[var(--iw-accent)] font-bold">{change > 0 ? '+' : ''}{inr(change)} ({pct! > 0 ? '+' : ''}{inr(pct, 2)}%)</span>
+                <span className={cn('font-bold', change > 0 ? 'text-emerald-600 dark:text-emerald-400' : change < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[var(--iw-muted)]')}>{change > 0 ? '+' : ''}{inr(change)} ({pct! > 0 ? '+' : ''}{inr(pct, 2)}%)</span>
                 <span> · {clock.open ? 'since yesterday' : 'market closed'}</span>
               </>
             )}
@@ -244,7 +244,7 @@ export function IndexWidget({ spot, candles, support, resistance, signal }: {
 
         {/* Today's range: low at the left, high at the right, the dot is the price. */}
         <div className="mt-4 px-6 md:px-8">
-          <div className="relative h-[5px] rounded-full bg-white/10">
+          <div className="relative h-[5px] rounded-full bg-[var(--muted)]">
             {rangePos != null && (
               <>
                 <motion.div className="absolute inset-y-0 left-0 rounded-full bg-[var(--iw-accent)]" animate={{ width: `${rangePos * 100}%` }} transition={{ type: 'spring', stiffness: 140, damping: 22 }} />
@@ -262,7 +262,7 @@ export function IndexWidget({ spot, candles, support, resistance, signal }: {
         {/* Back / chart / next */}
         <div className="mt-3 flex items-center justify-center gap-12 md:gap-16">
           <button type="button" aria-label="Previous index" onClick={() => step(-1)}
-            className="grid place-items-center size-11 rounded-full text-[var(--iw-muted)] hover:text-white hover:bg-white/[0.06] active:scale-90 transition">
+            className="grid place-items-center size-11 rounded-full text-[var(--iw-muted)] hover:text-[var(--iw-text)] hover:bg-[var(--muted)] active:scale-90 transition">
             <SkipBack className="size-6 fill-current" />
           </button>
           <button type="button" aria-label="Open the chart" onClick={() => navigate('/advanced-chart')}
@@ -270,7 +270,7 @@ export function IndexWidget({ spot, candles, support, resistance, signal }: {
             <CandlestickChart className="size-6" strokeWidth={2.5} />
           </button>
           <button type="button" aria-label="Next index" onClick={() => step(1)}
-            className="grid place-items-center size-11 rounded-full text-[var(--iw-muted)] hover:text-white hover:bg-white/[0.06] active:scale-90 transition">
+            className="grid place-items-center size-11 rounded-full text-[var(--iw-muted)] hover:text-[var(--iw-text)] hover:bg-[var(--muted)] active:scale-90 transition">
             <SkipForward className="size-6 fill-current" />
           </button>
         </div>

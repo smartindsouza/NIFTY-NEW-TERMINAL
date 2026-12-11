@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PageHeader, FolderCard } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import { Layers, Trash2, Save, CalendarDays } from 'lucide-react';
@@ -54,15 +55,7 @@ export default function HLevels() {
 
   return (
     <div className="px-2 py-3 md:p-8 max-w-[900px] w-full mx-auto pb-24 min-h-screen">
-      <div className="relative bg-card border border-border rounded-xl p-4 mb-4 overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent">
-        <div className="flex items-center gap-2.5">
-          <Layers className="w-5 h-5 text-primary" />
-          <div>
-            <h1 className="text-lg md:text-2xl font-bold tracking-tight whitespace-nowrap">H Levels</h1>
-            
-          </div>
-        </div>
-      </div>
+      <PageHeader title="H Levels" icon={<Layers className="w-4 h-4" />} className="mb-4" />
 
       {/* Which index */}
       <div className="flex items-center gap-1.5 mb-3">
@@ -75,7 +68,7 @@ export default function HLevels() {
       </div>
 
       {/* Entry */}
-      <div className="rounded-2xl border border-border bg-card p-4 mb-4">
+      <div className="bg-card p-4 mb-4 fcard-plain">
         <div className="flex items-center gap-2 mb-3 flex-wrap">
           <CalendarDays className="w-4 h-4 text-muted-foreground" />
           <input type="date" value={date} onChange={e => setDate(e.target.value)} className="bg-muted/50 rounded-lg px-2.5 py-1.5 text-sm" />
@@ -105,13 +98,8 @@ export default function HLevels() {
       </div>
 
       {/* History */}
-      <div className="rounded-2xl border border-border bg-card overflow-hidden">
-        <div className="px-4 py-3 text-sm font-bold border-b border-border flex items-center justify-between">
-          <span>Collected days</span>
-          <span className={cn('text-xs font-mono', rows.length >= 30 ? 'text-emerald-400' : 'text-muted-foreground')}>
-            {rows.length} day{rows.length === 1 ? '' : 's'}{rows.length < 30 ? ` — analysis meaningful from ~30` : ' — enough to analyze'}
-          </span>
-        </div>
+      <FolderCard title="Collected days" chip={`${rows.length} day${rows.length === 1 ? '' : 's'}`} chipTone={rows.length >= 30 ? 'up' : 'muted'}>
+        <p className="px-4 pb-3 text-center text-xs text-muted-foreground">{rows.length < 30 ? 'Analysis is meaningful from about 30 days.' : 'Enough to analyze.'}</p>
         <div className="divide-y divide-border/50">
           {rows.map((r: any) => (
             <div key={r.date} className="px-4 py-2.5 flex items-start gap-3">
@@ -129,7 +117,7 @@ export default function HLevels() {
           ))}
           {rows.length === 0 && <div className="px-4 py-4 text-xs text-muted-foreground">Nothing stored yet — save the first day's levels above.</div>}
         </div>
-      </div>
+      </FolderCard>
     </div>
   );
 }

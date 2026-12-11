@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { PageHeader } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { ExternalLink, Info, CheckCircle2, Key, Sparkles, LogOut } from 'lucide-react';
@@ -128,11 +129,8 @@ export function KiteLogin() {
     ];
     return (
       <div className="p-4 md:p-8 max-w-[1600px] w-full mx-auto animate-in fade-in duration-500">
-        <div className="relative bg-card border border-border rounded-xl p-4 md:p-6 mb-8 overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent">
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground mb-2 whitespace-nowrap">Broker: Dhan</h1>
-        </div>
+        <PageHeader title="Broker: Dhan" className="mb-8" />
         <Card className="bg-card border-0 relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-1 h-full bg-primary/50"></div>
           <CardHeader>
             <CardTitle className="text-lg">Dhan connection</CardTitle>
           </CardHeader>
@@ -166,18 +164,14 @@ export function KiteLogin() {
 
   return (
     <div className="p-4 md:p-8 max-w-[1600px] w-full mx-auto animate-in fade-in duration-500">
-      <div className="relative bg-card border border-border rounded-xl p-4 md:p-6 mb-8 overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent">
-        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground mb-2 whitespace-nowrap">Kite Login</h1>
-        
-      </div>
+      <PageHeader title="Kite Login" className="mb-8" />
 
       <div className="space-y-6">
         <Card className="bg-card border-0 relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-1 h-full bg-primary/50"></div>
           <CardHeader>
             <div className="flex items-center gap-3">
               <div className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">1</div>
-              <CardTitle className="text-lg">Set your redirect URL in Kite developer console</CardTitle>
+              <CardTitle className="text-lg">Set the redirect URL in Kite</CardTitle>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -194,20 +188,19 @@ export function KiteLogin() {
         </Card>
 
         <Card className="bg-card border-0 relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-1 h-full bg-primary/50"></div>
           <CardHeader>
             <div className="flex items-center gap-3">
               <div className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">2</div>
               <CardTitle className="text-lg">Login with Zerodha</CardTitle>
             </div>
+</CardHeader>
+          <CardContent className="space-y-6">
             {error && (
-              <div className="mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-500 flex items-start gap-2">
+              <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-500 flex items-start gap-2">
                  <Info className="w-4 h-4 mt-0.5 shrink-0" />
                  <p>{error}</p>
               </div>
             )}
-          </CardHeader>
-          <CardContent className="space-y-6">
             <p className="text-sm text-muted-foreground">
               After setting the redirect URL, click below. Kite will redirect you back here automatically with your token — no copy-pasting needed.
             </p>
@@ -282,15 +275,14 @@ export function KiteLogin() {
         </Card>
 
         <Card className="bg-card border-0 relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-1 h-full bg-primary/50"></div>
           <CardHeader>
              <div className="flex items-center gap-3">
               <div className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">3</div>
-              <CardTitle className="text-lg">Manual fallback — paste token directly</CardTitle>
+              <CardTitle className="text-lg">Manual fallback: paste a token</CardTitle>
             </div>
-            <CardDescription className="pt-2">If the redirect didn't work or you already have a token from another source.</CardDescription>
           </CardHeader>
           <CardContent>
+            <CardDescription>If the redirect didn't work or you already have a token from another source.</CardDescription>
             <Tabs defaultValue="request_token" className="w-full mt-2">
               <TabsList className="mb-4 bg-background">
                 <TabsTrigger value="request_token" className="data-[state=active]:bg-card rounded-full px-6">Request Token</TabsTrigger>

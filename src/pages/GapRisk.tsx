@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { PageHeader, FolderCard } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import { Gauge, RefreshCw, AlertTriangle, Activity, ArrowLeftRight, Compass } from 'lucide-react';
@@ -31,7 +32,7 @@ const STYLE: Record<Level, { text: string; bg: string; border: string; dot: stri
 
 function Metric({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="bg-card rounded-xl p-4 flex flex-col gap-1 min-w-0">
+    <div className="bg-card p-4 flex flex-col gap-1 min-w-0 fcard-plain">
       <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</span>
       <span className="text-xl font-bold font-mono text-foreground truncate">{value}</span>
       {sub && <span className="text-[11px] text-muted-foreground truncate">{sub}</span>}
@@ -76,14 +77,7 @@ export default function GapRisk() {
 
   return (
     <div className="px-2 py-3 md:p-8 max-w-[900px] w-full mx-auto pb-24 min-h-screen">
-      <div className="relative bg-card border border-border rounded-xl p-4 flex items-center justify-between gap-3 mb-4 flex-wrap overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent">
-        <div className="flex items-center gap-2.5">
-          <Gauge className="w-5 h-5 text-primary" />
-          <div>
-            <h1 className="text-lg md:text-2xl font-bold tracking-tight whitespace-nowrap">Gap Risk Gauge</h1>
-            
-          </div>
-        </div>
+      <PageHeader title="Gap Risk Gauge" icon={<Gauge className="w-4 h-4" />} className="mb-4">
         <div className="flex items-center gap-2">
           <Link href="/gap-scorecard" className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl bg-card hover:bg-popover transition-colors text-muted-foreground border border-border">
             <Compass className="w-3.5 h-3.5" /> Which way? → Gap Scorecard
@@ -92,14 +86,11 @@ export default function GapRisk() {
             <RefreshCw className={cn('w-3.5 h-3.5', isFetching && 'animate-spin')} /> Refresh
           </button>
         </div>
-      </div>
+      </PageHeader>
 
       {/* Main gauge */}
-      <div className={cn('rounded-2xl p-5 border mb-4', s.bg, s.border)}>
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-[11px] uppercase tracking-wider text-muted-foreground">Overnight gap risk</span>
-          <span className={cn('w-2.5 h-2.5 rounded-full', s.dot, level !== 'UNKNOWN' && 'animate-pulse')} />
-        </div>
+      <FolderCard title="Overnight gap risk" chip={level} chipTone={level === 'LOW' ? 'up' : level === 'HIGH' ? 'down' : level === 'UNKNOWN' ? 'muted' : 'accent'} className="px-5 pb-5 mb-4">
+        
         <div className={cn('text-3xl md:text-4xl font-bold tracking-tight mb-2', s.text)}>{level}</div>
         <p className="text-sm text-muted-foreground">{s.blurb}</p>
 
@@ -116,7 +107,7 @@ export default function GapRisk() {
             );
           })}
         </div>
-      </div>
+      </FolderCard>
 
       {/* Inputs */}
       <div className="grid grid-cols-2 gap-2.5 md:gap-3 mb-4">
@@ -151,10 +142,8 @@ export default function GapRisk() {
       </button>
 
       {/* How to read */}
-      <div className="bg-card/60 rounded-xl p-4 text-[12px] text-muted-foreground leading-relaxed">
-        <div className="flex items-center gap-2 mb-2 text-foreground font-semibold text-xs uppercase tracking-wider">
-          <Activity className="w-3.5 h-3.5 text-primary" /> How to read this
-        </div>
+      <FolderCard title="How to read this" icon={<Activity className="w-3.5 h-3.5" />} className="px-4 pb-4 text-[12px] text-muted-foreground leading-relaxed">
+        
         <p className="mb-2">
           The ATM straddle is the option market's own estimate of the move into expiry
           {data?.expiry ? <> ({sameDayExpiry ? 'today' : new Date(data.expiry).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', timeZone: 'Asia/Kolkata' })})</> : ''}.
@@ -168,7 +157,7 @@ export default function GapRisk() {
           <p className="text-primary/80">Note: nearest expiry isn't today, so the straddle covers more than just the overnight gap — treat it as an upper-bound on overnight magnitude.</p>
         )}
         <p className="mt-2 opacity-70">Educational tool, not investment advice. When risk reads high, the safe play is managing exposure — not guessing direction.</p>
-      </div>
+      </FolderCard>
 
       {isLoading && <div className="text-center text-muted-foreground py-6 text-sm">Loading…</div>}
     </div>

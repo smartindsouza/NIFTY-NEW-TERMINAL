@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Compass, ChevronDown, TrendingUp, TrendingDown, MoveHorizontal, Bell, BellRing, BellOff, TriangleAlert, History, Clock } from 'lucide-react';
-import { Card } from '@/components/ui/card';
+import { FolderCard } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { useTodayBias, useBiasHistory, isRecord, istToday, hhmmIST, time12IST, fmtLevel, type BiasRecord, type BiasRead } from '../lib/bias';
 
@@ -213,29 +213,29 @@ export function TodaysBiasCard() {
   else if (rev) title = <span data-bias-reversed="" className="font-semibold">Reversed to {rev.to} at {time12IST(rev.at)} — NIFTY's 15-min candle closed {fmtLevel(rev.close)}, {rev.to === 'bullish' ? 'above' : 'below'} the morning's invalidation level {fmtLevel(rev.level)}.</span>;
   else title = <span className={cn('font-semibold', (stale || warn) && 'text-muted-foreground')}>{rec.headline}</span>;
 
+  const ToneIcon = tone?.Icon;
   return (
-    <Card
+    // A FOLDER CARD (11 Dec 2026), like every card now: "Today's bias" on the
+    // tab, the call (BULLISH / BEARISH / NEUTRAL) on the glowing chip behind
+    // the corner, green / red / the accent. The coloured left edge and the tint
+    // it used to have are gone with the old shape.
+    <FolderCard
       data-testid="todays-bias"
-      className={cn('relative overflow-hidden border border-border border-l-4 p-0 gap-0',
-        tone ? tone.border : warn ? 'border-l-primary/60' : 'border-l-muted-foreground/30')}>
-      {tone && <div className={cn('pointer-events-none absolute inset-0 bg-gradient-to-r to-transparent', tone.tint)} />}
+      title="Today's bias"
+      icon={<Compass size={15} />}
+      chip={live && ToneIcon ? <span className="inline-flex items-center gap-1"><ToneIcon size={12} /> {tone!.word}</span> : rev ? 'Reversed' : stale ? 'Stale' : warn ? (rec!.status === 'no_session' ? 'No session' : 'Error') : null}
+      chipTone={live ? (rec!.bias === 'bullish' ? 'up' : rec!.bias === 'bearish' ? 'down' : 'accent') : 'muted'}
+      className="pb-1">
       <button
         onClick={() => setCollapsed((c) => !c)}
         aria-expanded={!collapsed}
-        className="relative w-full flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2.5 text-left">
-        <Compass size={16} className="shrink-0 text-muted-foreground" />
-        <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Today's bias</span>
-        {live && (
-          <span className={cn('shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold', tone!.pill)}>
-            <tone.Icon size={12} /> {tone!.word}
-          </span>
-        )}
-        {rev && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold uppercase text-muted-foreground">Reversed</span>}
+        className="relative w-full flex items-center gap-2 md:gap-3 px-4 md:px-5 pb-2.5 text-left">
+        {rev && live && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold uppercase text-muted-foreground">Reversed</span>}
         {live && !rev && rec!.confidence && (
           <span className="shrink-0 hidden sm:inline px-1.5 py-0.5 rounded border border-border text-[10px] font-semibold uppercase text-muted-foreground">{rec!.confidence}</span>
         )}
-        {stale && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold text-muted-foreground">STALE · {dayLabel(rec!.date)}</span>}
-        {warn && <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-primary/40 bg-primary/10 text-[10px] font-bold text-primary dark:text-primary"><TriangleAlert size={11} /> {rec!.status === 'no_session' ? 'NO SESSION' : 'ERROR'}</span>}
+        {stale && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold text-muted-foreground">{dayLabel(rec!.date)}</span>}
+        {warn && <TriangleAlert size={13} className="shrink-0 text-primary" />}
         <span className={cn('min-w-0 flex-1 text-sm', collapsed ? 'truncate' : 'hidden md:block md:truncate')}>{title}</span>
         {rec && !stale && (
           <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-muted-foreground font-mono" title={`Received ${rec.received_at}`}>
@@ -246,7 +246,7 @@ export function TodaysBiasCard() {
       </button>
 
       {!collapsed && (
-        <div className="relative px-3 md:px-4 pb-3 space-y-3">
+        <div className="relative px-4 md:px-5 pb-4 space-y-3">
           {/* Headline in full on phones (the header row truncates it). */}
           <div className="md:hidden text-sm">{title}</div>
           {rev && (
@@ -328,7 +328,7 @@ export function TodaysBiasCard() {
           </div>
         </div>
       )}
-    </Card>
+    </FolderCard>
   );
 }
 

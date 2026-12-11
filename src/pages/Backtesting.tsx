@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PageHeader } from '@/components/ui/card';
 import { Play, TrendingUp, Calendar, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -82,15 +83,7 @@ export default function Backtesting() {
 
   return (
     <div className="p-4 md:p-8 pb-32 max-w-[1600px] w-full mx-auto space-y-6 animate-in fade-in zoom-in-95 duration-500">
-      <div className="relative bg-card border border-border rounded-xl p-4 md:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight flex items-center gap-2 whitespace-nowrap">
-            <Play className="w-7 h-7 md:w-8 md:h-8 text-primary" />
-            Backtesting
-          </h1>
-          
-        </div>
-      </div>
+      <PageHeader title="Backtesting" icon={<Play className="w-4 h-4" />} />
 
       {/* The one backtest on this screen that runs on real market data. */}
       <SwapSweepBacktest />

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PageHeader, FolderCard } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import { cn } from '@/lib/utils';
@@ -109,14 +110,7 @@ export default function GapScorecard() {
   return (
     <div className="px-2 py-3 md:p-8 max-w-[900px] w-full mx-auto pb-24 min-h-screen">
       {/* Hero */}
-      <div className="relative bg-card border border-border rounded-xl p-4 flex items-center justify-between gap-3 mb-4 flex-wrap overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent">
-        <div className="flex items-center gap-2.5">
-          <Compass className="w-5 h-5 text-primary" />
-          <div>
-            <h1 className="text-lg md:text-2xl font-bold tracking-tight whitespace-nowrap">Gap Scorecard</h1>
-            
-          </div>
-        </div>
+      <PageHeader title="Gap Scorecard" icon={<Compass className="w-4 h-4" />} className="mb-4">
         <div className="flex items-center gap-2">
           <Link href="/gap-risk" className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl bg-card hover:bg-popover transition-colors text-muted-foreground border border-border">
             <Gauge className="w-3.5 h-3.5" /> How big? → Gap Risk
@@ -125,10 +119,10 @@ export default function GapScorecard() {
             <RefreshCw className={cn('w-3.5 h-3.5', isFetching && 'animate-spin')} /> Refresh
           </button>
         </div>
-      </div>
+      </PageHeader>
 
       {!snap && (
-        <div className="rounded-2xl p-5 border border-border bg-card text-sm text-muted-foreground mb-4">
+        <div className="p-5 bg-card text-sm text-muted-foreground mb-4 fcard-plain">
           No snapshot yet. The engine runs every trading day at 15:15 IST (13:45 Dubai); the first card appears after the next run.
         </div>
       )}
@@ -186,14 +180,14 @@ export default function GapScorecard() {
             </div>
           )}
           {snap.decision !== 'NO-TRADE' && !reco && snap.recommendation?.skipped && (
-            <div className="rounded-2xl p-4 border border-border bg-card text-xs text-muted-foreground mb-4">
+            <div className="p-4 bg-card text-xs text-muted-foreground mb-4 fcard-plain">
               Bias fired but no strike recommended: {snap.recommendation.reason}
             </div>
           )}
 
           {/* Per-signal table */}
-          <div className="rounded-2xl border border-border bg-card mb-4 overflow-hidden">
-            <div className="px-4 py-3 text-sm font-bold border-b border-border">Signals</div>
+          <FolderCard title="Signals" className="mb-4">
+            
             <table className="w-full text-sm">
               <tbody>
                 {Object.keys(SIGNAL_LABELS).map(k => {
@@ -210,18 +204,15 @@ export default function GapScorecard() {
                 })}
               </tbody>
             </table>
-          </div>
+          </FolderCard>
         </>
       )}
 
       {/* Accuracy */}
-      <div className="rounded-2xl border border-border bg-card mb-4 overflow-hidden">
-        <div className="px-4 py-3 text-sm font-bold border-b border-border flex items-center justify-between">
-          <span>Accuracy</span>
-          <button onClick={startBacktest} disabled={btPolling} className="flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-muted/40 hover:bg-muted text-muted-foreground transition-colors disabled:opacity-50">
+      <FolderCard title="Accuracy" className="mb-4">
+        <div className="flex justify-center px-4 pb-3"><button onClick={startBacktest} disabled={btPolling} className="flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-muted/40 hover:bg-muted text-muted-foreground transition-colors disabled:opacity-50">
             <FlaskConical className={cn('w-3 h-3', btPolling && 'animate-pulse')} /> {btPolling ? (btStatus?.job?.progress || 'backtest running…') : 'Run 2-year backtest'}
-          </button>
-        </div>
+          </button></div>
         <div className="p-4 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
           {stats ? (
             <>
@@ -253,11 +244,11 @@ export default function GapScorecard() {
           </div>
         )}
         {btStatus?.job?.status === 'error' && <div className="border-t border-border p-3 text-xs text-red-400">Backtest failed: {btStatus.job.error}</div>}
-      </div>
+      </FolderCard>
 
       {/* History */}
-      <div className="rounded-2xl border border-border bg-card mb-4 overflow-hidden">
-        <div className="px-4 py-3 text-sm font-bold border-b border-border">History</div>
+      <FolderCard title="History" className="mb-4">
+        
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead><tr className="text-muted-foreground border-b border-border/60">
@@ -279,11 +270,11 @@ export default function GapScorecard() {
             </tbody>
           </table>
         </div>
-      </div>
+      </FolderCard>
 
       {/* Events editor */}
-      <div className="rounded-2xl border border-border bg-card overflow-hidden">
-        <div className="px-4 py-3 text-sm font-bold border-b border-border flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-primary" /> Gap events (FOMC, CPI, RBI, Budget…)</div>
+      <FolderCard title="Gap events (FOMC, CPI, RBI, Budget…)" icon={<AlertTriangle className="w-4 h-4" />}>
+        
         <div className="p-4 space-y-2">
           {events.map((e: any) => (
             <div key={e.id} className="flex items-center gap-2 text-sm">
@@ -300,7 +291,7 @@ export default function GapScorecard() {
             <button onClick={addEvent} className="flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-lg bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25"><Plus className="w-3.5 h-3.5" /> Add</button>
           </div>
         </div>
-      </div>
+      </FolderCard>
     </div>
   );
 }

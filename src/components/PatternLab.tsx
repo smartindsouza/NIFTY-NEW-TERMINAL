@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChartCandlestick, Loader2, Plus, Trash2 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card, CardChip, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 // PATTERN LAB — Martin's hand-picked bearish examples with the EXACT Zerodha
 // candles, and whether the DRAFT rules (src/lib/patternLab.ts) catch each one.
@@ -78,7 +78,7 @@ function PatternTest() {
   const running = job?.status === 'running';
   const sg = (x: number) => `${x > 0 ? '+' : ''}${x.toFixed(2)}`;
   return (
-    <div className="rounded-lg border border-border p-3 space-y-3">
+    <div className="fglass p-3.5 space-y-3">
       <div className="font-semibold">2-year test of the approved rules</div>
       <p className="text-[11px] text-muted-foreground">
         Judged only on days <b>before September 2026</b> — your examples come from Sep–Oct 2026, so they cannot grade themselves.
@@ -183,9 +183,9 @@ export default function PatternLab() {
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-lg">
           <ChartCandlestick className="w-5 h-5 text-primary" /> Pattern Lab · bearish examples
-          <span className="text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded border border-emerald-500/50 text-emerald-500">EXACT ZERODHA CANDLES</span>
         </CardTitle>
       </CardHeader>
+      <CardChip tone="up">EXACT ZERODHA CANDLES</CardChip>
       <CardContent className="space-y-4 text-sm">
         <p className="text-muted-foreground">
           Your examples with the exact 5-minute candles (NIFTY 50), what happened in the next 30 and 60 minutes, and whether the
@@ -197,7 +197,7 @@ export default function PatternLab() {
 
         {data && (
           <>
-            <div className="rounded-lg border border-border p-3 space-y-1.5">
+            <div className="fglass p-3.5 space-y-1.5">
               <div className="font-semibold">Rules <span className="text-muted-foreground font-normal text-xs">({data.draft.version})</span> — catch {data.caught} of {data.total}</div>
               <ol className="list-decimal pl-5 space-y-1 text-xs text-muted-foreground">
                 {data.draft.text.map((t, i) => <li key={i}>{t}</li>)}
@@ -268,7 +268,7 @@ export default function PatternLab() {
 
         <PatternTest />
 
-        <div className="rounded-lg border border-border p-3 space-y-2">
+        <div className="fglass p-3.5 space-y-2">
           <div className="font-semibold">Add a bearish example</div>
           <p className="text-[11px] text-muted-foreground">The marked candle's date and time (5-minute chart, IST). The app fetches its exact candles.</p>
           <div className="flex flex-wrap gap-2">

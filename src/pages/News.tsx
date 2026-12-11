@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { PageHeader } from '@/components/ui/card';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -99,17 +100,8 @@ export function News() {
           reason) are removed at Martin's request — they described the pipeline's
           internals, not the news. The sync button keeps only its icon; its
           purpose is carried by the spinner and the tooltip. */}
-      <div className="relative bg-card border border-border rounded-xl px-4 py-3 md:px-6 md:py-4 mb-6 flex flex-row justify-between items-center gap-3 overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="p-1.5 bg-rose-500/10 rounded shrink-0">
-            <Newspaper className="w-5 h-5 text-rose-500" />
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight truncate whitespace-nowrap">
-            Market News
-          </h1>
-        </div>
-
-        <button
+      <PageHeader title="Market News" icon={<Newspaper className="w-4 h-4" />} className="mb-6">
+        <div className="flex justify-end"><button
           onClick={() => refetch()}
           disabled={isLoading || isRefetching}
           title={isRefetching ? 'Refreshing feeds…' : 'Sync feeds'}
@@ -117,8 +109,8 @@ export function News() {
           className="shrink-0 h-9 w-9 flex items-center justify-center border border-0 rounded bg-white/[0.02] hover:bg-white/[0.05] text-foreground/80 hover:text-foreground transition-all disabled:opacity-50 cursor-pointer"
         >
           <RefreshCw className={cn("w-4 h-4", (isLoading || isRefetching) && "animate-spin")} />
-        </button>
-      </div>
+        </button></div>
+      </PageHeader>
 
       {/* The filters: Martin's pill-and-chips bar (components/ChipBar.tsx). */}
       <div className="mb-6">

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
-import { Card } from '@/components/ui/card';
+import { Card, CardChip, CardHeader, CardTitle, PageHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowRight, ArrowDownRight, TrendingUp, TrendingDown, Building, Briefcase, Activity, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -62,23 +62,14 @@ export function FiiDii() {
   return (
     <div className="p-6 md:p-8 space-y-6 animate-in fade-in duration-700 max-w-[1600px] mx-auto font-sans pb-20">
       
-      {/* Header — elevated hero */}
-      <div className="relative bg-card border border-border rounded-xl overflow-hidden">
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
-        <div className="flex justify-between items-end p-4 md:p-6">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-black tracking-tight text-foreground flex items-center gap-3 whitespace-nowrap">
-            FII / DII
-            <MetricSourceBadge 
+      {/* The page's title on a folder tab (11 Dec 2026). */}
+      <PageHeader title="FII / DII">
+        <MetricSourceBadge 
               type={isUnavailable ? "UNAVAILABLE" : "STORED SNAPSHOT"} 
               source="NSE Participant OI Data"
               lastUpdated={lastUpdated}
             />
-          </h1>
-          
-        </div>
-        </div>
-      </div>
+      </PageHeader>
 
       {isUnavailable ? (
         <Card className="bg-red-500/5 backdrop-blur-xl border-red-500/20 p-8 rounded-2xl flex flex-col items-center justify-center text-center space-y-4">
@@ -93,12 +84,9 @@ export function FiiDii() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
            <Card className="bg-card backdrop-blur-xl border-0 p-6 rounded-xl flex flex-col md:col-span-2">
-              <div className="flex justify-between items-center mb-6">
-                <p className="text-[11px] text-muted-foreground font-bold uppercase tracking-widest flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-primary rounded-sm"></span> NET FII POSITIONING (LATEST DAY)
-                </p>
-              </div>
-              <p className="text-[11px] text-muted-foreground -mt-4 mb-5 leading-relaxed">
+              <CardHeader><CardTitle>Net FII positioning</CardTitle></CardHeader>
+              <CardChip tone="muted">Latest day</CardChip>
+              <p className="text-[11px] text-muted-foreground mb-5 leading-relaxed">
                 Index <span className="text-foreground font-semibold">FUTURES positions</span> in contracts, from NSE's official
                 participant-wise OI file. This is a <span className="text-foreground font-semibold">different report</span> from the
                 cash-market ₹&nbsp;crore buy/sell figures most websites show — the same institution can buy stocks in cash and hold
@@ -129,14 +117,10 @@ export function FiiDii() {
 
            {/* Cash-segment activity (Rs crore) — the number most websites quote */}
            <Card className="bg-card backdrop-blur-xl border-0 p-6 rounded-xl flex flex-col md:col-span-2">
-             <div className="flex justify-between items-center mb-2">
-               <p className="text-[11px] text-muted-foreground font-bold uppercase tracking-widest flex items-center gap-2">
-                 <span className="w-1.5 h-1.5 bg-primary rounded-sm"></span> CASH MARKET ACTIVITY (PROVISIONAL, ₹ CR)
-               </p>
-               {cashData && !cashData.unavailable && cashData.date && (
-                 <span className="text-[10px] text-muted-foreground font-mono">{cashData.date}{cashData.stale ? ' · last known' : ''}</span>
-               )}
-             </div>
+             <CardHeader><CardTitle>Cash market activity, ₹ cr</CardTitle></CardHeader>
+             {cashData && !cashData.unavailable && cashData.date && (
+               <CardChip tone="muted">{cashData.date}{cashData.stale ? ' · last known' : ''}</CardChip>
+             )}
              <p className="text-[11px] text-muted-foreground mb-4 leading-relaxed">
                Stocks <span className="text-foreground font-semibold">bought/sold in cash</span> that day — the ₹-crore figure most
                websites show. Separate from the futures <span className="text-foreground font-semibold">positions</span> above.
@@ -172,11 +156,7 @@ export function FiiDii() {
            {/* Historical Data */}
            {fiiDiiData.data?.history && fiiDiiData.data.history.length > 0 && (
              <Card className="bg-card backdrop-blur-xl border-0 p-6 rounded-xl flex flex-col md:col-span-2">
-               <div className="flex justify-between items-center mb-6 border-b border-0 pb-3">
-                 <p className="text-[11px] text-muted-foreground font-bold uppercase tracking-widest flex items-center gap-2">
-                   <Building className="w-4 h-4" /> NET INDEX FUTURES CONTINUITY (PAST 5 DAYS)
-                 </p>
-               </div>
+               <CardHeader><CardTitle><Building className="w-4 h-4" /> Index futures, past 5 days</CardTitle></CardHeader>
 
                <div className="h-72 mb-6">
                  <ResponsiveContainer width="100%" height="100%">

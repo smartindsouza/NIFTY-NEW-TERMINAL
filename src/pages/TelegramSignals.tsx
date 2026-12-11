@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FolderCard } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -141,17 +142,11 @@ export default function TelegramSignals() {
   return (
     <div className="px-2 py-3 md:p-8 max-w-[1100px] w-full mx-auto pb-24 min-h-screen space-y-4">
       {/* header + switch */}
-      <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Send className="w-5 h-5 text-primary shrink-0" />
-          <div className="min-w-0">
-            <h1 className="text-lg md:text-2xl font-bold tracking-tight">Telegram Auto-Trade</h1>
-            <div className="text-[11px] text-muted-foreground truncate">
+      <FolderCard title="Telegram Auto-Trade" icon={<Send className="w-4 h-4" />} className="px-4 pb-4 flex flex-col items-center gap-3">
+        <div className="text-center text-[11px] text-muted-foreground ">
               {s?.channelTitle ? `Channel: ${s.channelTitle}` : 'No channel chosen yet'}
               {s ? ` · ${s.lots === 'MAX' ? `max lots (cap ${s.maxLotsCap})` : `${s.lots} lot`} · max ${s.maxTrades}/day · today ${data?.tradesToday ?? 0}` : ''}
             </div>
-          </div>
-        </div>
         <div className="flex items-center gap-1 bg-popover rounded-xl p-1">
           {(['OFF', 'PRACTICE', 'LIVE'] as const).map(m => (
             <button key={m} disabled={busy || (m !== 'OFF' && !ready)} onClick={() => setMode(m)}
@@ -163,7 +158,7 @@ export default function TelegramSignals() {
             </button>
           ))}
         </div>
-      </div>
+      </FolderCard>
 
       {/* PIN */}
       {data && !data.pinConfigured && (
@@ -242,13 +237,10 @@ export default function TelegramSignals() {
       })}
 
       {/* today's calls */}
-      <div className="bg-card border border-border rounded-xl p-4">
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="font-bold">Today's calls</h2>
-          <span className={cn('text-xs font-mono font-bold', dayPnl >= 0 ? 'text-emerald-400' : 'text-rose-400')}>
+      <FolderCard title="Today's calls" className="p-4">
+        <div className="text-center mb-2"><span className={cn('text-xs font-mono font-bold', dayPnl >= 0 ? 'text-emerald-400' : 'text-rose-400')}>
             {closed.some((x: any) => x.mode === 'LIVE') ? `Live P&L ${dayPnl >= 0 ? '+' : ''}${inr(dayPnl)}` : ''}
-          </span>
-        </div>
+          </span></div>
         {!(data?.calls || []).length && <div className="text-sm text-muted-foreground py-4 text-center">No calls yet today.</div>}
         <div className="space-y-1.5">
           {(data?.calls || []).map((c: any) => {
@@ -266,12 +258,12 @@ export default function TelegramSignals() {
             );
           })}
         </div>
-      </div>
+      </FolderCard>
 
       {/* settings */}
       {form && (
-        <div className="bg-card border border-border rounded-xl p-4">
-          <h2 className="font-bold mb-3">Rules</h2>
+        <FolderCard title="Rules" className="p-4">
+          
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">
             <label className="flex flex-col gap-1 text-muted-foreground">Lots per trade
               <select value={String(form.lots)} onChange={e => setForm({ ...form, lots: e.target.value === 'MAX' ? 'MAX' : Number(e.target.value) })}
@@ -334,7 +326,7 @@ export default function TelegramSignals() {
               lots: form.lots, maxLotsCap: form.maxLotsCap, maxTrades: form.maxTrades, allowAbove: form.allowAbove, waitMin: form.waitMin, lastEntry: form.lastEntry, squareOff: form.squareOff, trailSl: form.trailSl !== false, product: form.product === 'MIS' ? 'MIS' : 'NRML' });
               if (d.ok) { setForm({ ...d.settings }); toast.success('Saved'); } }}
             className="mt-3 text-xs font-bold px-3 py-2 rounded-lg bg-primary text-primary-foreground">Save rules</button>
-        </div>
+        </FolderCard>
       )}
 
       {/* second account (wife's Zerodha) — its own card and endpoints */}
@@ -344,7 +336,7 @@ export default function TelegramSignals() {
       <GoldenSweepCard />
 
       {/* setup */}
-      <div className="bg-card border border-border rounded-xl p-4">
+      <div className="bg-card p-4 fcard-plain">
         <button onClick={() => setSetupOpen(!showSetup)} className="flex items-center gap-1.5 font-bold">
           {showSetup ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />} Setup
           <span className="text-[11px] font-normal text-muted-foreground ml-1">
@@ -412,29 +404,17 @@ export default function TelegramSignals() {
       </div>
 
       {/* what the app is seeing */}
-      <div className="grid md:grid-cols-2 gap-4">
-        <div className="bg-card border border-border rounded-xl p-4">
-          <h2 className="font-bold mb-2">Latest channel messages</h2>
-          {!(data?.recentMessages || []).length && <div className="text-xs text-muted-foreground">Nothing read since the app started.</div>}
-          <div className="space-y-1.5">
-            {(data?.recentMessages || []).map((m: any, i: number) => (
-              <div key={i} className="text-xs flex gap-2">
-                <span className="font-mono text-muted-foreground shrink-0">{t(m.at).slice(0, 5)}</span>
-                <span className={cn('shrink-0 text-[10px] font-bold px-1.5 rounded', m.parsed === 'ignored' ? 'bg-muted text-muted-foreground' : 'bg-emerald-500/15 text-emerald-400')}>{m.parsed === 'CALL' ? 'call' : m.parsed === 'LEVELS' ? 'TP/SL' : 'ignored'}</span>
-                <span className="truncate">{m.text}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="bg-card border border-border rounded-xl p-4">
-          <h2 className="font-bold mb-2">Activity</h2>
+      <FolderCard title="Latest channel messages" className="grid md:grid-cols-2 gap-4">
+        
+        <FolderCard title="Activity" className="p-4">
+          
           <div className="space-y-1 max-h-80 overflow-y-auto">
             {(data?.events || []).map((e: any, i: number) => (
               <div key={i} className="text-xs flex gap-2"><span className="font-mono text-muted-foreground shrink-0">{t(e.at).slice(0, 5)}</span><span>{e.text}</span></div>
             ))}
           </div>
-        </div>
-      </div>
+        </FolderCard>
+      </FolderCard>
     </div>
   );
 }

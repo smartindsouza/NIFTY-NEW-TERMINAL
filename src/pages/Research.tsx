@@ -244,7 +244,7 @@ export default function Research() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-card p-4 text-sm text-foreground/80 leading-relaxed">
+      <div className="bg-card p-4 text-sm text-foreground/80 leading-relaxed fcard-plain">
         <span className="font-semibold text-foreground">How to read this page. </span>
         A rule is written down <em>and</em> its pass mark is set <em>before</em> the data is looked at. It then gets
         one attempt. A rule that fails is retired, not adjusted — widening a stop or dropping a filter after seeing the

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { PageHeader } from '@/components/ui/card';
 import { useLocation } from "wouter";
 import { 
   Settings2, Cpu, Bell, Laptop, CloudOff, Info, 
@@ -159,16 +160,7 @@ export default function TerminalControl() {
     <div className="p-4 md:p-8 pb-32 max-w-[1600px] w-full mx-auto space-y-6 animate-in fade-in zoom-in-95 duration-500">
       
       {/* Visual Header */}
-      <div className="relative bg-card border border-border rounded-xl p-4 md:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight flex items-center gap-2 whitespace-nowrap">
-            <Settings2 className="w-7 h-7 md:w-8 md:h-8 text-primary" />
-            Control Center
-          </h1>
-          
-        </div>
-        
-        {/* Connection status pills */}
+      <PageHeader title="Control Center" icon={<Settings2 className="w-4 h-4" />}>
         <div className="flex items-center gap-2 flex-wrap">
           {onlineStatus ? (
             <Badge className="bg-primary/10 text-primary border border-primary/20 text-xs font-mono py-1 px-2.5">
@@ -186,7 +178,7 @@ export default function TerminalControl() {
             </Badge>
           )}
         </div>
-      </div>
+      </PageHeader>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         
@@ -195,7 +187,6 @@ export default function TerminalControl() {
           
           {/* Kite IP Whitelisting card */}
           <Card className="bg-card border-0 backdrop-blur-xl relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-1 h-full bg-primary"></div>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-semibold tracking-wide text-foreground/90 flex items-center gap-1.5">
                 <Globe className="w-4 h-4 text-primary" /> Kite Developer Portal Whitelist IP
@@ -279,7 +270,7 @@ export default function TerminalControl() {
                   Install Quant Terminal App
                 </button>
               ) : (
-                <div className="bg-card p-3.5 rounded-lg border border-0 space-y-2">
+                <div className="bg-card p-3.5 space-y-2 fcard-plain">
                   <div className="flex justify-between items-center text-xs">
                     <span className="text-muted-foreground">PWA Manifest</span>
                     <span className="text-primary font-mono flex items-center gap-1">
@@ -307,7 +298,7 @@ export default function TerminalControl() {
                 Pushes rapid visual updates during option chain triggers, trade activations, or connection drops, without needing the trading tab open.
               </p>
 
-              <div className="flex justify-between items-center bg-card p-2.5 rounded border border-0 text-xs font-mono">
+              <div className="flex justify-between items-center bg-card p-2.5 rounded text-xs font-mono fcard-plain">
                 <span className="text-muted-foreground">Permissions:</span>
                 <span className={notifPermission === 'granted' ? 'text-primary' : 'text-primary'}>
                   {notifPermission.toUpperCase()}
@@ -472,7 +463,7 @@ export default function TerminalControl() {
                   {/* Live preview: two candles and their volume bars, drawn from
                       the current settings. Colour pickers are hard to judge as
                       hex — this shows the thing itself, updating as you drag. */}
-                  <div className="mt-2 rounded-lg border border-border bg-card p-3">
+                  <div className="mt-2 bg-card p-3 fcard-plain">
                     <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-2">Preview</div>
                     <svg viewBox="0 0 120 74" className="w-full h-24" role="img" aria-label="Candlestick colour preview">
                       {/* up candle: wick then body */}
@@ -525,7 +516,7 @@ export default function TerminalControl() {
                 </div>
 
                 {/* Transition toggle */}
-                <div className="flex items-center justify-between bg-card p-3 rounded-lg border border-0 sm:col-span-2">
+                <div className="flex items-center justify-between bg-card p-3 sm:col-span-2 fcard-plain">
                   <div className="space-y-0.5">
                     <p className="text-xs text-foreground font-medium">Smooth GPU Animations</p>
                     <p className="text-[10px] text-muted-foreground">Staggers list entries</p>
@@ -586,35 +577,35 @@ export default function TerminalControl() {
           <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
             
             {/* Box 1 */}
-            <div className="bg-card p-4 rounded-xl border border-0 space-y-2">
+            <div className="bg-card p-4 space-y-2 fcard-plain">
               <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 text-xs font-bold font-mono">01</div>
               <p className="text-xs font-semibold text-foreground">Client Interface</p>
               <p className="text-[11px] text-muted-foreground">PWA offline shell built on Vite React + Lightweight Trading Charts (WUI).</p>
             </div>
 
             {/* Box 2 */}
-            <div className="bg-card p-4 rounded-xl border border-0 space-y-2">
+            <div className="bg-card p-4 space-y-2 fcard-plain">
               <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary text-xs font-bold font-mono">02</div>
               <p className="text-xs font-semibold text-foreground">Websocket Stream</p>
               <p className="text-[11px] text-muted-foreground">Isolated 3s Client-Safe multi-socket feeding option ticks directly to active curves.</p>
             </div>
 
             {/* Box 3 */}
-            <div className="bg-card p-4 rounded-xl border border-0 space-y-2">
+            <div className="bg-card p-4 space-y-2 fcard-plain">
               <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary text-xs font-bold font-mono">03</div>
               <p className="text-xs font-semibold text-foreground">Express API Backend</p>
               <p className="text-[11px] text-muted-foreground">Proxy layer protecting secret broker parameters & conducting Black-Scholes risk models.</p>
             </div>
 
             {/* Box 4 */}
-            <div className="bg-card p-4 rounded-xl border border-0 space-y-2">
+            <div className="bg-card p-4 space-y-2 fcard-plain">
               <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary text-xs font-bold font-mono">04</div>
               <p className="text-xs font-semibold text-foreground">Kite Integration</p>
               <p className="text-[11px] text-muted-foreground">Automated SQLITE session management & authenticated broker socket handshakes.</p>
             </div>
 
             {/* Box 5 */}
-            <div className="bg-card p-4 rounded-xl border border-0 space-y-2">
+            <div className="bg-card p-4 space-y-2 fcard-plain">
               <div className="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center text-rose-400 text-xs font-bold font-mono">05</div>
               <p className="text-xs font-semibold text-foreground">AI Volatility Pilot</p>
               <p className="text-[11px] text-muted-foreground">Gemini model processing sentiment feeds into systemic volatility limits.</p>

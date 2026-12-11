@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FolderCard } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -60,7 +61,7 @@ export default function ExpirySkew() {
   };
 
   if (!data?.ok) {
-    return <div className="px-2 py-3 md:p-8 max-w-[1100px] w-full mx-auto"><div className="bg-card border border-border rounded-xl p-6 text-sm text-muted-foreground">{isError || data?.error ? `Expiry Skew is not answering${data?.error ? `: ${data.error}` : ''}.` : 'Loading Expiry Skew…'}</div></div>;
+    return <div className="px-2 py-3 md:p-8 max-w-[1100px] w-full mx-auto"><div className="bg-card p-6 text-sm text-muted-foreground fcard-plain">{isError || data?.error ? `Expiry Skew is not answering${data?.error ? `: ${data.error}` : ''}.` : 'Loading Expiry Skew…'}</div></div>;
   }
 
   const s = data, last = s.latest, comp: number | null = last && last.comp !== null ? Number(last.comp) : null, t = s.today, h = s.history, rec = s.record, bt = s.backtest;
@@ -87,14 +88,8 @@ export default function ExpirySkew() {
   return (
     <div className="px-2 py-3 md:p-8 max-w-[1100px] w-full mx-auto pb-24 min-h-screen space-y-4">
       {/* header + switch */}
-      <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Scale className="w-5 h-5 text-primary shrink-0" />
-          <div className="min-w-0">
-            <h1 className="text-lg md:text-2xl font-bold tracking-tight">Expiry Skew <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/20 text-primary align-middle">PRACTICE ONLY</span></h1>
-            <div className="text-[11px] text-muted-foreground">Your own option-chain reading. It logs practice trades and never places an order.</div>
-          </div>
-        </div>
+      <FolderCard title="Expiry Skew" icon={<Scale className="w-4 h-4" />} chip="Practice only" className="px-4 pb-4 flex flex-col items-center gap-3">
+        <div className="text-center text-[11px] text-muted-foreground">Your own option-chain reading. It logs practice trades and never places an order.</div>
         <div className="flex items-center gap-1 bg-popover rounded-xl p-1">
           {[false, true].map(on => (
             <button key={String(on)} disabled={busy} onClick={() => setEnabled(on)}
@@ -104,10 +99,10 @@ export default function ExpirySkew() {
             </button>
           ))}
         </div>
-      </div>
+      </FolderCard>
 
       {/* now */}
-      <div className="bg-card border border-border rounded-xl p-4">
+      <div className="bg-card p-4 fcard-plain">
         <div className="flex items-end justify-between gap-3 flex-wrap">
           <div>
             <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Score{last ? ` at ${last.time}` : ''}</div>
@@ -143,8 +138,8 @@ export default function ExpirySkew() {
 
       {/* today's line */}
       {series.length > 1 && (
-        <div className="bg-card border border-border rounded-xl p-4">
-          <div className="text-[11px] uppercase tracking-wider text-muted-foreground mb-3">Today — score every 5 minutes</div>
+        <FolderCard title="Today — score every 5 minutes" className="p-4">
+          
           <ResponsiveContainer width="100%" height={200}>
             <LineChart data={series} margin={{ top: 5, right: 8, left: -18, bottom: 0 }}>
               <XAxis dataKey="time" tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} interval="preserveStartEnd" minTickGap={36} stroke="var(--border)" />
@@ -164,16 +159,12 @@ export default function ExpirySkew() {
             <span><span className="inline-block w-3 h-0.5 bg-primary align-middle mr-1" />Flow</span>
             <span className="ml-auto">dashed lines: ±{s.rule.threshold}</span>
           </div>
-        </div>
+        </FolderCard>
       )}
 
       {/* practice record */}
-      <div className="bg-card border border-border rounded-xl p-4 space-y-3">
-        <div className="flex items-center gap-2">
-          <FlaskConical className="w-4 h-4 text-primary" />
-          <h2 className="font-bold">Practice record</h2>
-          <span className="text-[11px] text-muted-foreground">since {dayLabel(rec.since)}</span>
-        </div>
+      <FolderCard title="Practice record" icon={<FlaskConical className="w-4 h-4" />} chip={`since ${dayLabel(rec.since)}`} chipTone="muted" className="p-4 space-y-3">
+        
         <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs">
           {[
             ['Trades', String(rec.closed), `backtest: about ${bt.tradesPerYear} a year`],
@@ -208,10 +199,10 @@ export default function ExpirySkew() {
           </div>
         ))}
         {closedTrades.length > 0 && <div className="text-[10px] text-muted-foreground">Each result is one lot, after today's charges and {s.rule.slip} point of slippage each way.</div>}
-      </div>
+      </FolderCard>
 
       {/* what the backtest found */}
-      <div className="bg-card border border-border rounded-xl p-4">
+      <div className="bg-card p-4 fcard-plain">
         <button onClick={() => setShowBacktest(v => !v)} className="flex items-center gap-1.5 font-bold w-full text-left">
           {showBacktest ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />} What the backtest found
         </button>
@@ -245,7 +236,7 @@ export default function ExpirySkew() {
       </div>
 
       {/* how it works */}
-      <div className="bg-card border border-border rounded-xl p-4">
+      <div className="bg-card p-4 fcard-plain">
         <button onClick={() => setShowHow(v => !v)} className="flex items-center gap-1.5 font-bold w-full text-left">
           {showHow ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />} How it works
         </button>

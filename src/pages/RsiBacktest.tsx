@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PageHeader, FolderCard } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { FlaskConical, Play, AlertTriangle, TrendingUp, TrendingDown, Info, CheckCircle2, XCircle } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
@@ -7,7 +8,7 @@ const DAY_OPTIONS = [30, 60, 90, 120, 180];
 
 function Stat({ label, value, tone, hint }: { label: string; value: string; tone?: 'pos' | 'neg' | 'neutral' | 'warn'; hint?: string }) {
   return (
-    <div className="bg-card rounded-xl p-3.5 flex flex-col gap-0.5 min-w-0">
+    <div className="bg-card p-3.5 flex flex-col gap-0.5 min-w-0 fcard-plain">
       <span className="text-[10px] uppercase tracking-wider text-muted-foreground truncate">{label}</span>
       <span className={cn('text-lg font-bold font-mono truncate',
         tone === 'pos' ? 'text-emerald-400' : tone === 'neg' ? 'text-rose-400' : tone === 'warn' ? 'text-primary' : 'text-foreground')}>{value}</span>
@@ -23,8 +24,7 @@ const REGIME_LABEL: Record<string, string> = { withTrend: 'With the trend', coun
 function BreakdownGroup({ title, rows, labelMap }: { title: string; rows: any[]; labelMap?: (k: string) => string }) {
   const maxAbs = Math.max(1, ...rows.map((r) => Math.abs(r.net)));
   return (
-    <div className="bg-card rounded-xl p-4">
-      <div className="text-[11px] uppercase tracking-wider text-muted-foreground mb-3">{title}</div>
+    <FolderCard title={title} className="p-4">
       <div className="space-y-2.5">
         {rows.filter((r) => r.n > 0).map((r) => (
           <div key={r.key} className="flex items-center gap-3">
@@ -40,7 +40,7 @@ function BreakdownGroup({ title, rows, labelMap }: { title: string; rows: any[];
           </div>
         ))}
       </div>
-    </div>
+    </FolderCard>
   );
 }
 
@@ -104,16 +104,13 @@ export default function RsiBacktest() {
 
   return (
     <div className="px-2 py-3 md:p-8 max-w-[1000px] w-full mx-auto pb-24 min-h-screen">
-      <div className="relative bg-card border border-border rounded-xl p-4 mb-4 flex items-center gap-2.5 overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent">
-        <FlaskConical className="w-5 h-5 text-primary" />
-        <h1 className="text-lg md:text-2xl font-bold tracking-tight whitespace-nowrap">RSI Backtest</h1>
-      </div>
+      <PageHeader title="RSI Backtest" icon={<FlaskConical className="w-4 h-4" />} className="mb-4" />
       <p className="text-xs text-muted-foreground mb-4">
         Your RSI zone strategy, tested on real {timeframe}-min NIFTY history. Takes only setups where RSI pushes <span className="text-foreground">deep</span> into a zone (≥{deepOb} / ≤{deepOs}) then closes back out{useDiv ? <span className="text-foreground"> and shows matching RSI divergence (≤{divWindow} bars)</span> : ''}; exit at the opposite zone; {slMode !== 'none' ? <span className="text-foreground">stop = {slMode === 'same' ? 'entry' : slMode === 'prev' ? 'previous' : '2nd previous'} candle low/high on a close beyond it</span> : 'no stop-loss'}; intraday{noEntryAfter ? <span className="text-foreground">, no new entries after {noEntryAfter} IST</span> : ''}{exitAtCutoff && noEntryAfter ? <span className="text-foreground">, open trades squared off at {noEntryAfter}</span> : ', squared off at day end'}.
       </p>
 
       {/* Honest framing banner */}
-      <div className="flex items-start gap-2 text-[12px] text-muted-foreground bg-card/60 border border-dashed border-border rounded-xl px-3 py-2.5 mb-4 leading-relaxed">
+      <div className="flex items-start gap-2 text-[12px] text-muted-foreground bg-card/60 -dashed px-3 py-2.5 mb-4 leading-relaxed fcard-plain">
         <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
         <span>Results are measured in <span className="text-foreground">index points</span> — the signal's directional edge. Real option P&amp;L will be <span className="text-foreground">lower</span> (theta decay + bid-ask). This validates whether the idea works at all; if it doesn't profit on the index, options won't rescue it.</span>
       </div>
@@ -240,8 +237,8 @@ export default function RsiBacktest() {
 
           {/* Equity curve */}
           {data.equity?.length > 1 && (
-            <div className="bg-card rounded-xl p-3 mb-5">
-              <div className="text-[11px] uppercase tracking-wider text-muted-foreground mb-2 px-1">Cumulative points (last {data.equity.length} trades)</div>
+            <FolderCard title={`Cumulative points (last ${data.equity.length} trades)`} className="p-3 mb-5">
+              
               <ResponsiveContainer width="100%" height={220}>
                 <LineChart data={data.equity} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
@@ -252,12 +249,12 @@ export default function RsiBacktest() {
                   <Line type="monotone" dataKey="cum" stroke={profitable ? '#10b981' : '#f43f5e'} strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
-            </div>
+            </FolderCard>
           )}
 
           {/* What this means */}
           {insights.length > 0 && (
-            <div className="bg-card/60 rounded-xl p-4 mb-5">
+            <div className="bg-card/60 p-4 mb-5 fcard-plain">
               <div className="text-xs font-semibold uppercase tracking-wider text-foreground mb-2.5">What this means</div>
               <ul className="space-y-2">
                 {insights.map((ins, i) => (
@@ -282,7 +279,7 @@ export default function RsiBacktest() {
                 const tgt = b.byReason.find((r: any) => r.key === 'TARGET');
                 const worstHour = [...b.byHour].filter((r: any) => r.n > 0).sort((a: any, c: any) => a.net - c.net)[0];
                 return (
-                  <div className="bg-card/60 rounded-xl p-4 mb-3 text-[12.5px] leading-relaxed text-muted-foreground space-y-1.5">
+                  <div className="bg-card/60 p-4 mb-3 text-[12.5px] leading-relaxed text-muted-foreground space-y-1.5 fcard-plain">
                     {worstReg && worstReg.net < 0 && <p><span className="text-rose-400">•</span> <span className="text-foreground">{REGIME_LABEL[worstReg.key]}</span> trades are the worst bucket: {worstReg.net} pts over {worstReg.n} trades ({worstReg.winRate}% win).{worstReg.key === 'counterTrend' ? ' These fight the prevailing trend — the prime candidate for a trend filter.' : ''}</p>}
                     {eod && tgt && <p><span className="text-rose-400">•</span> By exit: targets net {tgt.net >= 0 ? '+' : ''}{tgt.net} pts ({tgt.n}), but EOD square-offs net {eod.net} pts ({eod.n}) — the no-reversion trades are the leak.</p>}
                     {worstHour && worstHour.net < 0 && <p><span className="text-rose-400">•</span> Worst entry hour: {worstHour.key}:00 IST ({worstHour.net} pts, {worstHour.n} trades) — a time-of-day cutoff would target this.</p>}
@@ -319,8 +316,8 @@ export default function RsiBacktest() {
                 const enough = strong && strong.n >= 5;
                 const helps = enough && strongA > allA;
                 return (
-                  <div className="bg-card rounded-xl p-4 mb-3">
-                    <div className="text-[11px] uppercase tracking-wider text-muted-foreground mb-1">Bounce Conviction filter · LONG entries</div>
+                  <FolderCard title="Bounce Conviction filter" chip="Long entries" className="p-4 mb-3">
+                    
                     <div className="text-[11px] text-muted-foreground mb-3 leading-relaxed">{bs.note}</div>
                     <div className="rounded-lg overflow-hidden border border-border mb-4">
                       {header('Filter')}
@@ -340,12 +337,12 @@ export default function RsiBacktest() {
                           : 'Too few high-conviction bounces here to judge — widen the lookback (more days) for a meaningful sample.'}
                       </span>
                     </div>
-                  </div>
+                  </FolderCard>
                 );
               })()}
               {data.breakdown.worst?.length > 0 && (
-                <div className="bg-card rounded-xl p-4">
-                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground mb-2">5 worst trades</div>
+                <FolderCard title="5 worst trades" className="p-4">
+                  
                   <div className="space-y-1.5">
                     {data.breakdown.worst.map((w: any, i: number) => (
                       <div key={i} className="flex items-center justify-between gap-2 text-[12px]">
@@ -357,7 +354,7 @@ export default function RsiBacktest() {
                       </div>
                     ))}
                   </div>
-                </div>
+                </FolderCard>
               )}
               <p className="text-[11px] text-muted-foreground/70 mt-2">Regime is gauged from a 50-period EMA slope at entry; "counter-trend" = the trade fights the prevailing drift.</p>
             </div>
@@ -365,8 +362,8 @@ export default function RsiBacktest() {
 
           {/* Trades */}
           {data.trades?.length > 0 && (
-            <div className="bg-card rounded-xl overflow-hidden">
-              <div className="text-[11px] uppercase tracking-wider text-muted-foreground px-4 pt-3 pb-2">Recent trades (last {data.trades.length})</div>
+            <FolderCard title={`Recent trades (last ${data.trades.length})`}>
+              
               <div className="overflow-x-auto">
                 <table className="w-full text-[11px] font-mono">
                   <thead>
@@ -397,7 +394,7 @@ export default function RsiBacktest() {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </FolderCard>
           )}
         </>
       )}
@@ -453,8 +450,8 @@ export default function RsiBacktest() {
             )}
 
             {optData.signals?.length > 0 && (
-              <div className="bg-card rounded-xl overflow-hidden">
-                <div className="text-[11px] uppercase tracking-wider text-muted-foreground px-4 pt-3 pb-2">Recent signals (IST)</div>
+              <FolderCard title="Recent signals (IST)">
+                
                 <div className="overflow-x-auto">
                   <table className="w-full text-[11px] font-mono">
                     <thead>
@@ -481,7 +478,7 @@ export default function RsiBacktest() {
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </FolderCard>
             )}
             <p className="text-[11px] text-muted-foreground/70 mt-3">Option P&amp;L here is real premium movement (entry→exit close of the ATM contract), so it already includes theta — unlike the index-points figures above. Small sample; current expiry only.</p>
           </>

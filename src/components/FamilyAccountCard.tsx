@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FolderCard } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -66,19 +67,11 @@ export default function FamilyAccountCard({ pin }: { pin: string }) {
   const pnl = rows.filter(r => r.status === 'CLOSED' && r.mode === 'LIVE').reduce((a, r) => a + (Number(r.pnl) || 0), 0);
 
   return (
-    <div className="bg-card border border-border rounded-xl p-4 space-y-3">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2 min-w-0">
-          <Users className="w-5 h-5 text-primary shrink-0" />
-          <div className="min-w-0">
-            <h2 className="font-bold">Second account{s?.name && s.name !== 'Second account' ? ` — ${s.name}` : ''}</h2>
-            <div className="text-[11px] text-muted-foreground">
+    <FolderCard title={`Second account${s?.name && s.name !== 'Second account' ? ` — ${s.name}` : ''}`} icon={<Users className="w-4 h-4" />} className="p-4 space-y-3">
+      <div className="flex flex-col items-center gap-3 text-center"><div className="text-[11px] text-muted-foreground">
               Takes the channel's calls on her own Zerodha · {s?.lots === 'MAX' ? `max lots (cap ${s.maxLotsCap})` : `${s?.lots} lot`} · max {s?.maxTrades}/day · today {data.tradesToday}
               {rows.some(r => r.status === 'CLOSED' && r.mode === 'LIVE') && <span className={cn('ml-1 font-mono font-bold', pnl >= 0 ? 'text-emerald-400' : 'text-rose-400')}> · P&L {pnl >= 0 ? '+' : ''}{inr(pnl)}</span>}
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-1 bg-popover rounded-xl p-1">
+            </div><div className="flex items-center gap-1 bg-popover rounded-xl p-1">
           {(['OFF', 'PRACTICE', 'LIVE'] as const).map(m => (
             <button key={m} disabled={busy || (m !== 'OFF' && !data.configured)} onClick={() => setMode(m)}
               className={cn('text-xs font-bold px-3 py-2 rounded-lg transition-colors disabled:opacity-40',
@@ -86,8 +79,7 @@ export default function FamilyAccountCard({ pin }: { pin: string }) {
               {m === 'OFF' && <Power className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />}{m === 'PRACTICE' ? 'Practice' : m === 'LIVE' ? 'Live' : 'Off'}
             </button>
           ))}
-        </div>
-      </div>
+        </div></div>
 
       {!data.configured ? (
         <div className="rounded-lg border border-primary/40 bg-primary/10 text-primary text-xs p-3 space-y-1">
@@ -191,6 +183,6 @@ export default function FamilyAccountCard({ pin }: { pin: string }) {
           </div>
         </div>
       )}
-    </div>
+    </FolderCard>
   );
 }

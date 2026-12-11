@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Activity, ShieldAlert, Cpu, HardDrive, RefreshCw, Layers } from "lucide-react";
 import { performanceTracker } from "../lib/performanceTracker";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card, CardChip, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 // Injected by the `define` block in vite.config.ts at build time.
@@ -119,28 +119,22 @@ export function DiagnosticsPanel() {
 
   return (
     <Card className="bg-card border-0 backdrop-blur-xl relative overflow-hidden">
-      <CardHeader className="border-b border-0 pb-3">
-        {/* Heading row: title, build stamp, status. The multi-line readout used
-            to sit in here too, squeezed between the title and the badge — on a
-            phone that left it a ~150px column and it wrapped into the jumble in
-            Martin's screenshot. It now has its own full-width block below. */}
-        <CardTitle className="text-xs font-bold tracking-widest uppercase text-foreground/80 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <span className="flex items-center gap-1.5 min-w-0">
-            <Activity className="w-4 h-4 text-emerald-400 animate-pulse shrink-0" /> App Diagnostics
-          </span>
-          <span className="flex items-center gap-2 min-w-0">
-            <span className="text-[9px] font-mono normal-case tracking-normal text-muted-foreground whitespace-nowrap" title="When this UI bundle was built (IST).">
-              {new Date(__BUILD_TIME__).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })} IST
-            </span>
-            <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-400 border-emerald-500/20 font-mono">
-              SYS: OK
-            </Badge>
-          </span>
+      {/* A FOLDER CARD (11 Dec 2026): the name on the tab, SYS: OK on the
+          accent tab; the build stamp, version and readout open the body. */}
+      <CardHeader>
+        <CardTitle>
+          <Activity className="w-4 h-4 animate-pulse" /> App Diagnostics
         </CardTitle>
+      </CardHeader>
+      <CardChip tone="up">SYS: OK</CardChip>
 
+      <CardContent className="p-4 pt-0 space-y-4">
+        <div className="text-center text-[10px] font-mono text-muted-foreground" title="When this UI bundle was built (IST).">
+          Built {new Date(__BUILD_TIME__).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })} IST
+        </div>
         {/* VERSION. The build this copy of the app is running, against the build
             that is deployed — with a Force update for when they differ. */}
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/60 px-2.5 py-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/60 px-2.5 py-1.5">
           <div className="flex items-center gap-2 min-w-0 text-[11px]">
             <span className="text-muted-foreground">Version</span>
             <span className="font-mono font-semibold text-foreground">{__APP_VERSION__ ? `v${__APP_VERSION__}` : (__BUILD_SHA__ || `build ${__BUILD_ID__}`)}</span>
@@ -171,43 +165,41 @@ export function DiagnosticsPanel() {
         {/* The readout, full width under the heading. One line per fact, each
             label on its own row rather than a run-on paragraph — these are read
             at a glance when something looks wrong. */}
-        <div className="mt-2 rounded-md bg-muted/30 px-2.5 py-2 text-[9px] leading-relaxed font-mono text-muted-foreground whitespace-pre-line break-words">
+        <div className="rounded-md bg-muted/30 px-2.5 py-2 text-[9px] leading-relaxed font-mono text-muted-foreground whitespace-pre-line break-words">
           {useLayoutReadoutValue}
         </div>
-      </CardHeader>
-      
-      <CardContent className="p-4 space-y-4">
+
         {/* Metric Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          <div className="bg-card p-3 rounded-lg border border-0 space-y-1">
+          <div className="bg-card p-3 space-y-1 fcard-plain">
             <span className="text-[10px] text-muted-foreground block font-medium">Active API Requests</span>
             <span className="text-lg font-mono font-bold text-foreground transition-colors duration-300">
               {metrics.activeCalls}
             </span>
           </div>
 
-          <div className="bg-card p-3 rounded-lg border border-0 space-y-1">
+          <div className="bg-card p-3 space-y-1 fcard-plain">
             <span className="text-[10px] text-muted-foreground block font-medium">Avg API Latency</span>
             <span className="text-lg font-mono font-bold text-foreground">
               {metrics.averageResponseTime} ms
             </span>
           </div>
 
-          <div className="bg-card p-3 rounded-lg border border-0 space-y-1 col-span-2 md:col-span-1">
+          <div className="bg-card p-3 space-y-1 col-span-2 md:col-span-1 fcard-plain">
             <span className="text-[10px] text-muted-foreground block font-medium">Global Render Count</span>
             <span className="text-lg font-mono font-bold text-foreground">
               {metrics.renderCount}
             </span>
           </div>
 
-          <div className="bg-card p-3 rounded-lg border border-0 space-y-1">
+          <div className="bg-card p-3 space-y-1 fcard-plain">
             <span className="text-[10px] text-muted-foreground block font-medium">Telemetry Cache Rate</span>
             <span className="text-lg font-mono font-bold text-emerald-400">
               {metrics.cacheHitRate}%
             </span>
           </div>
 
-          <div className="bg-card p-3 rounded-lg border border-0 space-y-1 col-span-2">
+          <div className="bg-card p-3 space-y-1 col-span-2 fcard-plain">
             <span className="text-[10px] text-muted-foreground block font-medium">WS Subelement Subscription</span>
             <span className="text-xs font-mono font-bold text-primary truncate block mt-1" title={metrics.wsSubscriptions.join(", ")}>
               {metrics.wsSubscriptions.join(", ") || "None"}

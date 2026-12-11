@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { PageHeader, FolderCard } from '@/components/ui/card';
 import { useNotifications } from "../hooks/useNotifications";
 import { notificationService } from "../lib/notificationService";
 import { Card } from "@/components/ui/card";
@@ -141,24 +142,7 @@ export default function Notifications() {
       <div className="absolute top-40 right-10 w-96 h-96 bg-primary/5 blur-[120px] pointer-events-none -z-10 rounded-full" />
 
       {/* Header section */}
-      <div className="relative bg-card border border-border rounded-xl p-4 md:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <div className="p-1.5 bg-primary/10 border border-primary/20 rounded-xl">
-              <Bell className="w-5 h-5 text-primary" />
-            </div>
-            <h1 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight flex items-center gap-2 whitespace-nowrap">
-              Notifications
-            </h1>
-            {unreadCount > 0 && (
-              <Badge className="bg-rose-500/20 border border-rose-500/30 text-rose-400 font-mono font-medium tracking-wider">
-                {unreadCount} UNREAD
-              </Badge>
-            )}
-          </div>
-        </div>
-
-        {/* Quick Utilities */}
+      <PageHeader title="Notifications" icon={<Bell className="w-4 h-4" />} chip={unreadCount > 0 ? `${unreadCount} unread` : null} chipTone="down">
         <div className="flex items-center gap-2.5 self-stretch md:self-auto justify-end w-full md:w-auto">
           <button
             onClick={togglePopups}
@@ -188,7 +172,7 @@ export default function Notifications() {
             </>
           )}
         </div>
-      </div>
+      </PageHeader>
 
       {/* Main Grid View */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
@@ -241,13 +225,8 @@ export default function Notifications() {
           
           {/* Game Plan Display */}
           {(isGeneratingPlan || gamePlan) && (
-            <div className="bg-card border border-primary/30 p-5 rounded-xl mb-6 animate-in slide-in-from-top-4 fade-in duration-300">
-               <div className="flex items-center gap-3 mb-4">
-                 <div className="p-2 bg-primary/20 border border-primary/30 rounded-xl">
-                   <Bot className="w-5 h-5 text-primary" />
-                 </div>
-                 <h2 className="text-xl font-bold text-foreground flex items-center gap-2">Intraday Strategy Analysis</h2>
-               </div>
+            <FolderCard title="Intraday Strategy Analysis" icon={<Bot className="w-4 h-4" />} className="p-5 mb-6 animate-in slide-in-from-top-4 fade-in duration-300">
+               
                {isGeneratingPlan ? (
                  <div className="space-y-3">
                    <div className="h-4 bg-primary/10 rounded w-3/4 animate-pulse"></div>
@@ -260,7 +239,7 @@ export default function Notifications() {
                    dangerouslySetInnerHTML={{ __html: renderMarkdownFallback(gamePlan || '') }}
                  />
                )}
-            </div>
+            </FolderCard>
           )}
 
           {filteredNotifications.length === 0 ? (

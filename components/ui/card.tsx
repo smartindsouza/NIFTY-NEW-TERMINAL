@@ -2,21 +2,63 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+// THE FOLDER CARD (11 Dec 2026). Every Card is drawn in the shape of the Home
+// widget (Martin: "Use it for all cards layout in The app ... the exact curves
+// and design"). A Card whose first child is a CardHeader gets the folder tab:
+// the header becomes the tab, its title one centred line. A Card with no header
+// is the same body without a tab. The shape lives in index.css (.fcard).
 function Card({
   className,
   size = "default",
+  children,
   ...props
 }: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
+  const first = React.Children.toArray(children).find((c) => React.isValidElement(c))
+  const folder = React.isValidElement(first) && first.type === CardHeader
   return (
     <div
       data-slot="card"
       data-size={size}
       className={cn(
         "group/card flex flex-col gap-4 overflow-hidden rounded-xl bg-card py-4 text-sm text-card-foreground border-0 shadow-none has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:py-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
-        className
+        className,
+        folder ? "fcard" : "fcard-plain"
       )}
       {...props}
-    />
+    >
+      {children}
+    </div>
+  )
+}
+
+/** The glowing accent tab behind a folder card's top-right corner: one short
+ *  line (a status, a tag). Place it as a direct child of the card. */
+function CardChip({ className, tone, ...props }: React.ComponentProps<"div"> & { tone?: "accent" | "muted" | "up" | "down" }) {
+  return <div data-slot="card-chip" data-tone={tone && tone !== "accent" ? tone : undefined} className={cn("fcard-chip", className)} {...props} />
+}
+
+/** A folder card for a hand-built block: title on the tab, optional chip,
+ *  then the body. Same shape as a Card with a CardHeader. */
+function FolderCard({
+  title,
+  icon,
+  chip,
+  chipTone,
+  className,
+  children,
+  ...props
+}: Omit<React.ComponentProps<"div">, "title"> & {
+  title: React.ReactNode
+  icon?: React.ReactNode
+  chip?: React.ReactNode
+  chipTone?: "accent" | "muted" | "up" | "down"
+}) {
+  return (
+    <div data-slot="folder-card" className={cn("fcard text-card-foreground", className)} {...props}>
+      <div className="fcard-tab">{icon}<span>{title}</span></div>
+      {chip != null && chip !== false && <CardChip tone={chipTone}>{chip}</CardChip>}
+      {children}
+    </div>
   )
 }
 
@@ -92,8 +134,26 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+/** A page's title as a folder card: the name on the tab, the page's own
+ *  buttons or status in the body, centred. With nothing for the body it is the
+ *  tab on a slim strip of body, so the page still opens on a folder. */
+function PageHeader({
+  children,
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof FolderCard>, "children"> & { children?: React.ReactNode }) {
+  return (
+    <FolderCard className={cn(children ? "pb-4" : "fcard-slim", className)} {...props}>
+      {children ? <div className="px-5 flex flex-wrap items-center justify-center gap-2 [&>*]:justify-center">{children}</div> : null}
+    </FolderCard>
+  )
+}
+
 export {
   Card,
+  PageHeader,
+  CardChip,
+  FolderCard,
   CardHeader,
   CardFooter,
   CardTitle,

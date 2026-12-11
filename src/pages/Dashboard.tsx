@@ -7,6 +7,7 @@ import { Progress } from '@/components/ui/progress';
 import { computeMasterSignal } from '@/lib/decisionEngine';
 import { motion } from 'motion/react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { FolderCard } from '@/components/ui/card';
 import { notificationService } from '../lib/notificationService';
 import { TodaysBiasCard } from '../components/TodaysBiasCard';
 import { FuturesHeatmap } from '../components/FuturesHeatmap';
@@ -294,24 +295,17 @@ export function Dashboard() {
           (here), and Trend Summary and Supporting Evidence (after the decision).
           The decision is worked out as before; only those blocks are gone. */}
       {/* FINAL AI DECISION */}
-      <div className="relative bg-card border border-border rounded-xl overflow-hidden">
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
-        <div className="flex items-center justify-between p-4 border-b border-border">
-          <div className="flex items-center gap-2 text-[10px] font-bold text-foreground tracking-widest uppercase">
-            <Activity className="w-3 h-3 text-primary" />
-            FINAL AI DECISION
-            <span className="text-muted-foreground ml-2 font-mono text-[9px] lowercase">
-              live at {new Date().toLocaleTimeString()}
-            </span>
-            {!feedIssue && delaySec >= 30 && (
-              <span className="text-primary ml-1 font-mono text-[9px] normal-case">· feed delayed {delaySec}s</span>
-            )}
-          </div>
-          <div className={cn("text-[10px] font-bold tracking-widest border px-3 py-1 rounded-full uppercase", signalColor, signalBorder, signalBgMuted)}>
-            REGIME: {decision.regime}
-          </div>
-        </div>
-        
+      {/* A FOLDER CARD (11 Dec 2026): the name on the tab, the regime on the
+          glowing chip, the time it was worked out on the body's first line. */}
+      <FolderCard
+        title="Final AI decision"
+        icon={<Activity className="w-3.5 h-3.5" />}
+        chip={decision.regime}
+        chipTone={isBuyCall ? 'up' : isBuyPut ? 'down' : isRange ? 'accent' : 'muted'}>
+        <p className="px-6 -mt-1 text-[10px] text-muted-foreground font-mono">
+          live at {new Date().toLocaleTimeString()}
+          {!feedIssue && delaySec >= 30 && <span className="text-primary ml-1">· feed delayed {delaySec}s</span>}
+        </p>
         <div className="p-6">
            {/* Stacked: the signal on its own line, the score balance beneath it.
                The signal is 10% smaller than before (text-3xl is 30px / 36px). */}
@@ -393,7 +387,7 @@ export function Dashboard() {
              </div>
            </div>
 
-           <div className="space-y-4 text-xs font-mono bg-secondary/30 dark:bg-black/20 p-5 rounded-xl border border-border">
+           <div className="fglass space-y-4 text-xs font-mono p-5">
              <div className="grid grid-cols-[130px_1fr] items-center gap-4">
                <span className="text-primary uppercase tracking-wider font-bold text-[10px] bg-primary/10 px-2 py-1 rounded w-fit">ENTRY</span>
                <span className="text-muted-foreground font-sans">{decision.entry}</span>
@@ -419,7 +413,7 @@ export function Dashboard() {
              </ul>
            </div>
         </div>
-      </div>
+      </FolderCard>
 
       {/* Martin, with a recording of one: "I want this exact futures heat map
           in my homepage below at the end". */}

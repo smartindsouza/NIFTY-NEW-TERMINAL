@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { PageHeader, FolderCard } from '@/components/ui/card';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Zap, TrendingUp, TrendingDown, RefreshCw, AlertTriangle, Clock } from 'lucide-react';
@@ -6,7 +7,7 @@ import { Zap, TrendingUp, TrendingDown, RefreshCw, AlertTriangle, Clock } from '
 function Card({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: 'pos' | 'neg' | 'warn' | 'neutral' }) {
   const c = tone === 'pos' ? 'text-emerald-400' : tone === 'neg' ? 'text-rose-400' : tone === 'warn' ? 'text-primary' : 'text-foreground';
   return (
-    <div className="rounded-xl bg-card p-3">
+    <div className="bg-card p-3 fcard-plain">
       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
       <div className={cn('text-base font-bold mt-0.5 font-mono', c)}>{value}</div>
       {hint && <div className="text-[10px] text-muted-foreground mt-0.5">{hint}</div>}
@@ -98,13 +99,7 @@ export default function GammaBlast() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-5 pb-24">
-      <div className="relative bg-card border border-border rounded-xl p-4 mb-4 overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent">
-        <div className="flex items-center gap-2 mb-1">
-          <Zap className="w-5 h-5 text-primary" />
-          <h1 className="text-lg font-bold text-foreground whitespace-nowrap">Gamma Blast</h1>
-        </div>
-        
-      </div>
+      <PageHeader title="Gamma Blast" icon={<Zap className="w-4 h-4" />} className="mb-4" />
 
       {/* Window + verdict banner */}
       <div className={cn('rounded-2xl border p-4 mb-4', banner)}>
@@ -153,18 +148,15 @@ export default function GammaBlast() {
           </div>
 
           {/* Gamma regime */}
-          <div className="rounded-xl bg-card p-4 mb-4">
-            <div className="flex items-center justify-between mb-3">
-              <div className="text-sm font-bold uppercase tracking-wider text-foreground">Blast potential</div>
-              <div className="flex items-center gap-1.5">
+          <FolderCard title="Blast potential" className="p-4 mb-4">
+            <div className="flex justify-center mb-3"><div className="flex items-center gap-1.5">
                 <span className="text-[11px] text-muted-foreground">on a</span>
                 <select value={movePct} onChange={(e) => setMovePct(parseFloat(e.target.value))}
                   className="text-xs font-mono px-2 py-1 rounded-lg bg-popover text-foreground border border-border focus:border-primary outline-none">
                   {[0.2, 0.3, 0.5, 0.75].map((m) => <option key={m} value={m}>{m}%</option>)}
                 </select>
                 <span className="text-[11px] text-muted-foreground">move (~{blast?.movePts} pts)</span>
-              </div>
-            </div>
+              </div></div>
             <div className="flex items-center gap-2 mb-3">
               <span className="text-[11px] uppercase tracking-wider text-muted-foreground">Gamma regime</span>
               <span className={cn('text-xs font-bold px-2 py-0.5 rounded-md',
@@ -184,22 +176,22 @@ export default function GammaBlast() {
                 <div className="text-lg font-bold font-mono text-rose-400">{blast?.peGainPct != null ? `+${blast.peGainPct}%` : '—'}</div>
               </div>
             </div>
-          </div>
+          </FolderCard>
 
           {/* Catalyst */}
-          <div className="rounded-xl bg-card p-4 mb-4">
-            <div className="text-sm font-bold uppercase tracking-wider text-foreground mb-2">Directional catalyst</div>
+          <FolderCard title="Directional catalyst" className="p-4 mb-4">
+            
             <div className="flex items-center gap-2">
               {data.catalyst === 'UP' && <span className="flex items-center gap-1.5 text-sm font-semibold text-emerald-400"><TrendingUp className="w-4 h-4" /> Upside break (+{data.catalystStrength} pts past range)</span>}
               {data.catalyst === 'DOWN' && <span className="flex items-center gap-1.5 text-sm font-semibold text-rose-400"><TrendingDown className="w-4 h-4" /> Downside break ({data.catalystStrength} pts below range)</span>}
               {data.catalyst === 'NONE' && <span className="text-sm text-muted-foreground">No break — index inside its recent range ({data.rangePts} pts wide)</span>}
             </div>
-          </div>
+          </FolderCard>
 
           {/* Pinning / OI */}
           {data.pinning?.haveOi && (
-            <div className="rounded-xl bg-card p-4 mb-4">
-              <div className="text-sm font-bold uppercase tracking-wider text-foreground mb-3">Max-pain & OI walls</div>
+            <FolderCard title="Max-pain & OI walls" className="p-4 mb-4">
+              
               <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
                 <Card label="Max pain" value={data.pinning.maxPain != null ? String(data.pinning.maxPain) : '—'} hint={data.pinning.pinDistPts != null ? `${data.pinning.pinDistPts > 0 ? '+' : ''}${data.pinning.pinDistPts} pts` : undefined} tone={data.pinning.pinned ? 'warn' : 'neutral'} />
                 <Card label="Put wall (support)" value={data.pinning.putWall != null ? String(data.pinning.putWall) : '—'} tone="pos" />
@@ -213,7 +205,7 @@ export default function GammaBlast() {
                     ? <>Price is <span className="text-emerald-400 font-semibold">breaking away</span> from max-pain {data.pinning.maxPain} — momentum unopposed by the OI pin.</>
                     : <>Max-pain {data.pinning.maxPain} is {Math.abs(data.pinning.pinDistPts ?? 0)} pts away; watch whether price drifts back toward it (pin) or breaks the walls.</>}
               </div>
-            </div>
+            </FolderCard>
           )}
 
           <button onClick={() => refetch()} disabled={isFetching}

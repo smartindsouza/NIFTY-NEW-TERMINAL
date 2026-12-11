@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { FolderCard } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Eye } from 'lucide-react';
 
@@ -11,14 +12,8 @@ export default function GoldenSweepCard() {
   if (!data?.ok) return null;
   const bt = data.backtest, lv = data.live;
   return (
-    <div className="bg-card border border-border rounded-xl p-4 space-y-2">
-      <div className="flex items-center gap-2">
-        <Eye className="w-5 h-5 text-primary" />
-        <div>
-          <h2 className="font-bold">Golden-zone Swap-Sweep <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/20 text-primary align-middle">WATCH ONLY</span></h2>
-          <div className="text-[11px] text-muted-foreground">NIFTY 15-min Swap-Sweep whose sweep lands in the 50–61.8% zone of the last 24 candles' swing. Alerts only — no orders.</div>
-        </div>
-      </div>
+    <FolderCard title="Golden-zone Swap-Sweep" icon={<Eye className="w-4 h-4" />} chip="Watch only" className="p-4 space-y-2">
+      <div className="text-center text-[11px] text-muted-foreground">NIFTY 15-min Swap-Sweep whose sweep lands in the 50–61.8% zone of the last 24 candles' swing. Alerts only — no orders.</div>
       <div className="grid grid-cols-2 gap-2 text-xs">
         <div className="rounded-lg bg-muted/40 p-2"><div className="text-[10px] uppercase text-muted-foreground">2-year backtest</div>
           <div className="font-mono">{bt.trades} trades · avg {bt.avgPts >= 0 ? '+' : ''}{bt.avgPts} pts · win {Math.round(bt.winRate * 100)}%</div>
@@ -35,6 +30,6 @@ export default function GoldenSweepCard() {
           <span className={cn('font-mono font-bold shrink-0', s.pts == null ? 'text-muted-foreground' : s.pts >= 0 ? 'text-emerald-400' : 'text-rose-400')}>{s.pts == null ? s.status.toLowerCase() : `${s.pts >= 0 ? '+' : ''}${s.pts}`}{s.status === 'OPEN' ? ' (open)' : ''}</span>
         </div>
       ))}
-    </div>
+    </FolderCard>
   );
 }

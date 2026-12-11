@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Radar, Loader2 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card, CardChip, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 // Forward test of the "sweep at the day's high/low CONTINUES" idea. The rule is
 // frozen (server/ss_continuation.ts, src/lib/ssResearch.ts). Logs and grades
@@ -54,9 +54,9 @@ export default function SwapSweepContinuation() {
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-lg">
           <Radar className="w-5 h-5 text-primary" /> SS continuation · forward test
-          <span className="text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded border border-primary/50 text-primary">LOGS ONLY · NEVER TRADES</span>
         </CardTitle>
       </CardHeader>
+      <CardChip>LOGS ONLY · NEVER TRADES</CardChip>
       <CardContent className="space-y-4 text-sm">
         <div>
           <div className="font-semibold mb-1">The rule (fixed on {d?.rule.frozenOn ?? '2026-10-06'}, cannot be changed during the test)</div>
@@ -65,7 +65,7 @@ export default function SwapSweepContinuation() {
           </ol>
         </div>
 
-        <div className="rounded-lg border border-border p-3 space-y-2">
+        <div className="fglass p-3.5 space-y-2">
           <div className="font-semibold">1 · One-time past check {d?.holdout ? `(${d.holdout.from} – ${d.holdout.to})` : '(26 Feb – 6 Oct 2026)'}</div>
           <p className="text-[11px] text-muted-foreground">Days the idea was never seen on. It runs once only, so it cannot be repeated until it looks good.</p>
           {d?.holdout ? (
@@ -82,7 +82,7 @@ export default function SwapSweepContinuation() {
           {d?.holdJob.status === 'error' && <div className="text-red-500 text-xs">Failed: {d.holdJob.error}</div>}
         </div>
 
-        <div className="rounded-lg border border-border p-3 space-y-2">
+        <div className="fglass p-3.5 space-y-2">
           <div className="font-semibold">2 · Live log from 7 Oct 2026</div>
           <p className="text-[11px] text-muted-foreground">Graded automatically every trading day at 3:50 pm. Verdict after {d?.rule.minSignals ?? 30} signals: it passes only if the average beats zero by more than the luck range. At this rule's pace that is several months.</p>
           {d && scoreRow(d.live)}

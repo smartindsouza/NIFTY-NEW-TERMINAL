@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { PageHeader, FolderCard } from '@/components/ui/card';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Wind, RefreshCw, TrendingDown, TrendingUp, Minus } from 'lucide-react';
@@ -7,7 +8,7 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianG
 function Card({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: 'pos' | 'neg' | 'warn' | 'neutral' }) {
   const c = tone === 'pos' ? 'text-emerald-400' : tone === 'neg' ? 'text-rose-400' : tone === 'warn' ? 'text-primary' : 'text-foreground';
   return (
-    <div className="rounded-xl bg-card p-3">
+    <div className="bg-card p-3 fcard-plain">
       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
       <div className={cn('text-base font-bold mt-0.5 font-mono', c)}>{value}</div>
       {hint && <div className="text-[10px] text-muted-foreground mt-0.5">{hint}</div>}
@@ -31,13 +32,7 @@ export default function PremiumPulse() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-5 pb-24">
-      <div className="relative bg-card border border-border rounded-xl p-4 mb-4 overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent">
-        <div className="flex items-center gap-2 mb-1">
-          <Wind className="w-5 h-5 text-primary" />
-          <h1 className="text-lg font-bold text-foreground whitespace-nowrap">Premium Pulse</h1>
-        </div>
-        
-      </div>
+      <PageHeader title="Premium Pulse" icon={<Wind className="w-4 h-4" />} className="mb-4" />
 
       {/* CE/PE toggle */}
       <div className="flex items-center gap-2 mb-4">
@@ -55,7 +50,7 @@ export default function PremiumPulse() {
       </div>
 
       {!ok ? (
-        <div className="rounded-xl bg-card p-5 text-sm text-muted-foreground">{data?.error || 'Loading…'}</div>
+        <div className="bg-card p-5 text-sm text-muted-foreground fcard-plain">{data?.error || 'Loading…'}</div>
       ) : (
         <>
           {/* Verdict */}
@@ -86,8 +81,8 @@ export default function PremiumPulse() {
 
           {/* Chart: realized ₹/pt and IV over the session */}
           {Array.isArray(data.series) && data.series.length > 2 && (
-            <div className="rounded-xl bg-card p-4 mb-4">
-              <div className="text-[11px] uppercase tracking-wider text-muted-foreground mb-3">Today — realized \u20b9/pt (left) vs IV% (right)</div>
+            <FolderCard title="Realized ₹/pt vs IV%" className="p-4 mb-4">
+              <p className="mb-3 text-center text-[11px] text-muted-foreground">₹/pt on the left, IV% on the right</p>
               <ResponsiveContainer width="100%" height={220}>
                 <LineChart data={data.series} margin={{ top: 5, right: 8, left: -10, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
@@ -99,7 +94,7 @@ export default function PremiumPulse() {
                   <Line yAxisId="r" type="monotone" dataKey="iv" name="IV%" stroke="#f59e0b" dot={false} strokeWidth={1.5} connectNulls />
                 </LineChart>
               </ResponsiveContainer>
-            </div>
+            </FolderCard>
           )}
         </>
       )}

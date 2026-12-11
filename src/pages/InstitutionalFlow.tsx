@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { FolderCard, PageHeader } from '@/components/ui/card';
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, RefreshCw } from "lucide-react";
 
@@ -52,11 +53,8 @@ function FlowBars({ buy, sell }: { buy: number; sell: number }) {
 function CategoryCard({ title, subtitle, side }: { title: string; subtitle: string; side: Side }) {
   const buying = side.net >= 0;
   return (
-    <div className="rounded-xl border border-border/60 bg-card p-4 flex flex-col gap-3">
-      <div>
-        <div className="text-sm font-semibold text-foreground">{title}</div>
-        <div className="text-[11px] text-muted-foreground">{subtitle}</div>
-      </div>
+    <FolderCard title={title} className="p-4 flex flex-col gap-3">
+      <div className="text-center text-[11px] text-muted-foreground">{subtitle}</div>
       <div className="grid grid-cols-2 gap-3">
         <div>
           <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Bought</div>
@@ -74,7 +72,7 @@ function CategoryCard({ title, subtitle, side }: { title: string; subtitle: stri
           {cr(side.net, true)}
         </span>
       </div>
-    </div>
+    </FolderCard>
   );
 }
 
@@ -103,18 +101,10 @@ export function InstitutionalFlow() {
 
   return (
     <div className="w-full max-w-[1100px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold text-foreground whitespace-nowrap">Institutional Flow</h1>
-          
-        </div>
-        {latest && (
-          <span className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide ${
-            netPositive ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"}`}>
-            {netPositive ? "NET BUYING" : "NET SELLING"}
-          </span>
-        )}
-      </div>
+      {/* The page's title on a folder tab, the day's verdict on the chip (11 Dec 2026). */}
+      <PageHeader title="Institutional Flow"
+        chip={latest ? (netPositive ? 'Net buying' : 'Net selling') : null}
+        chipTone={netPositive ? 'up' : 'down'} />
 
       {isLoading && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground py-10 justify-center">
@@ -123,7 +113,7 @@ export function InstitutionalFlow() {
       )}
 
       {unavailable && (
-        <div className="rounded-2xl border border-border/60 bg-card px-5 py-8 text-center space-y-2">
+        <div className="bg-card px-5 py-8 text-center space-y-2 fcard-plain">
           <div className="text-lg font-semibold text-foreground">Unavailable</div>
           <div className="text-xs text-muted-foreground max-w-md mx-auto">
             The latest FII/DII cash report could not be fetched right now
@@ -139,14 +129,13 @@ export function InstitutionalFlow() {
 
       {latest && (
         <>
-          <div className="rounded-2xl bg-transparent border-2 border-primary/70 p-5 md:p-6">
+          <FolderCard title="Combined net flow" className="px-5 pb-5 md:px-6 md:pb-6">
             {/* The OFFICIAL REPORT / NSE / Provisional panel is gone at Martin's
                 request; the source line at the foot of the page still records
                 where the figures came from. */}
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[10px] uppercase tracking-widest text-primary font-semibold">Combined net flow</div>
-                <div className={`text-3xl md:text-4xl font-bold tabular-nums mt-2 ${netPositive ? "text-emerald-300" : "text-rose-300"}`}>
+                <div className={`text-3xl md:text-4xl font-bold tabular-nums ${netPositive ? "text-emerald-300" : "text-rose-300"}`}>
                   {cr(latest.combinedNet, true)}
                 </div>
                 <div className="text-xs text-muted-foreground mt-2 max-w-xl">{data?.explanation}</div>
@@ -161,7 +150,7 @@ export function InstitutionalFlow() {
                 <RefreshCw size={14} className={isFetching ? "animate-spin" : ""} />
               </button>
             </div>
-          </div>
+          </FolderCard>
 
           <div>
             <h2 className="text-base font-semibold text-foreground">Daily cash flow</h2>
@@ -172,7 +161,7 @@ export function InstitutionalFlow() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-border/60 bg-card px-4 py-3">
+          <div className="bg-card px-4 py-3 fcard-plain">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Combined cash</span>
               <span className="text-[10px] uppercase tracking-wide text-muted-foreground">FII/FPI + DII</span>

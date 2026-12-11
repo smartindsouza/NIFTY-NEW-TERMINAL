@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Sunrise } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card, CardChip, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 // Opening drop — forward test of the one rule from the Pattern Lab that showed a
 // (not proven) hint in the 2-year test. Rule frozen; logs and grades itself after
@@ -30,9 +30,9 @@ export default function OpeningDropForward() {
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-lg">
           <Sunrise className="w-5 h-5 text-primary" /> Opening drop · forward test
-          <span className="text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded border border-primary/50 text-primary">LOGS ONLY · NEVER TRADES</span>
         </CardTitle>
       </CardHeader>
+      <CardChip>LOGS ONLY · NEVER TRADES</CardChip>
       <CardContent className="space-y-3 text-sm">
         <div>
           <div className="font-semibold mb-1">The rule (fixed on {d?.rule.frozenOn ?? '2026-10-16'}, cannot change during the test)</div>
@@ -40,12 +40,12 @@ export default function OpeningDropForward() {
           <p className="text-xs text-muted-foreground mt-1">Graded like the 2-year test: short at the third candle's close, stop above the three candles, 2R target, out by the close, 2 pts cost.</p>
         </div>
         {d && (
-          <div className="rounded-lg border border-border p-3 text-xs text-muted-foreground">
+          <div className="fglass p-3.5 text-xs text-muted-foreground">
             Where it stands from the 2-year test ({d.backtest.note}): {d.backtest.signals} signals, fell first {d.backtest.fallFirst}% vs {d.backtest.randomFallFirst}% for any candle,
             short {sgn(d.backtest.avgR)} ± {d.backtest.luck} — a hint, not proof. Only days from <b className="text-foreground">{d.rule.liveFrom}</b> count here.
           </div>
         )}
-        <div className="rounded-lg border border-border p-3 space-y-2">
+        <div className="fglass p-3.5 space-y-2">
           <div className="font-semibold">Live log</div>
           <p className="text-[11px] text-muted-foreground">Graded automatically every trading day at 3:52 pm. Verdict after {d?.rule.minSignals ?? 30} signals — at about one a week, that is roughly 6–7 months.</p>
           {d && (

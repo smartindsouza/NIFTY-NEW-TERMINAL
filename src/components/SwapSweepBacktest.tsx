@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Play, Info } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card, CardChip, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from "recharts";
 import { detectSwapSweep, backtestSwapSweep, backtestEntries, backtestSignalExit, breakEntries, confluenceSwapSweep, ssStats, ssTime, ssIstDay, type SsTrade, type SsStats } from "../lib/swapSweep";
 
@@ -156,9 +156,10 @@ export default function SwapSweepBacktest() {
     <Card className="bg-card/60 border border-primary/40">
       <CardHeader>
         <CardTitle className="text-sm font-semibold tracking-wide text-foreground flex items-center gap-2">
-          Swap-Sweep Reversal <span className="text-[10px] font-medium text-emerald-500 border border-emerald-500/40 rounded px-1.5 py-0.5">REAL NIFTY DATA</span>
+          Swap-Sweep Reversal
         </CardTitle>
       </CardHeader>
+      <CardChip tone="up">REAL NIFTY DATA</CardChip>
       <CardContent className="space-y-4">
         <label className="block space-y-1 text-xs text-muted-foreground">Test
           <select value={mode} onChange={(e) => { setMode(e.target.value as any); setRes(null); }} className={sel}>
