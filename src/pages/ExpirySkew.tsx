@@ -3,7 +3,7 @@ import { FolderCard } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { Scale, Power, ChevronDown, ChevronRight, FlaskConical } from 'lucide-react';
+import { Scale, Power, ChevronDown, ChevronRight, FlaskConical, Clock } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 
 // EXPIRY SKEW — Martin's own option-chain indicator, PRACTICE ONLY
@@ -138,7 +138,7 @@ export default function ExpirySkew() {
 
       {/* today's line */}
       {series.length > 1 && (
-        <FolderCard title="Today — score every 5 minutes" className="p-4">
+        <FolderCard icon={<Clock className="w-4 h-4" />} title="Today — score every 5 minutes" className="p-4">
           
           <ResponsiveContainer width="100%" height={200}>
             <LineChart data={series} margin={{ top: 5, right: 8, left: -18, bottom: 0 }}>

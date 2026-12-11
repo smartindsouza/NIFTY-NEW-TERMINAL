@@ -3,7 +3,7 @@ import { FolderCard } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { Send, Power, Bot, KeyRound, LogOut, RefreshCw, Check, DoorOpen, TrendingUp, ChevronDown, ChevronRight } from 'lucide-react';
+import { Send, Power, Bot, KeyRound, LogOut, RefreshCw, Check, DoorOpen, TrendingUp, ChevronDown, ChevronRight, Activity, ListChecks, Megaphone, MessagesSquare } from 'lucide-react';
 import FamilyAccountCard from '../components/FamilyAccountCard';
 import GoldenSweepCard from '../components/GoldenSweepCard';
 
@@ -237,7 +237,7 @@ export default function TelegramSignals() {
       })}
 
       {/* today's calls */}
-      <FolderCard title="Today's calls" className="p-4">
+      <FolderCard icon={<Megaphone className="w-4 h-4" />} title="Today's calls" className="p-4">
         <div className="text-center mb-2"><span className={cn('text-xs font-mono font-bold', dayPnl >= 0 ? 'text-emerald-400' : 'text-rose-400')}>
             {closed.some((x: any) => x.mode === 'LIVE') ? `Live P&L ${dayPnl >= 0 ? '+' : ''}${inr(dayPnl)}` : ''}
           </span></div>
@@ -262,7 +262,7 @@ export default function TelegramSignals() {
 
       {/* settings */}
       {form && (
-        <FolderCard title="Rules" className="p-4">
+        <FolderCard icon={<ListChecks className="w-4 h-4" />} title="Rules" className="p-4">
           
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">
             <label className="flex flex-col gap-1 text-muted-foreground">Lots per trade
@@ -404,9 +404,9 @@ export default function TelegramSignals() {
       </div>
 
       {/* what the app is seeing */}
-      <FolderCard title="Latest channel messages" className="grid md:grid-cols-2 gap-4">
+      <FolderCard icon={<MessagesSquare className="w-4 h-4" />} title="Latest channel messages" className="grid md:grid-cols-2 gap-4">
         
-        <FolderCard title="Activity" className="p-4">
+        <FolderCard icon={<Activity className="w-4 h-4" />} title="Activity" className="p-4">
           
           <div className="space-y-1 max-h-80 overflow-y-auto">
             {(data?.events || []).map((e: any, i: number) => (

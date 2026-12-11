@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { FolderCard } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
-import { ExternalLink, Info, CheckCircle2, Key, Sparkles, LogOut } from 'lucide-react';
+import { ExternalLink, Info, CheckCircle2, Key, Sparkles, LogOut, KeyRound, PlugZap } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -131,7 +131,7 @@ export function KiteLogin() {
       <div className="p-4 md:p-8 max-w-[1600px] w-full mx-auto animate-in fade-in duration-500">
         {/* The Dhan connection card IS the header card: the title tab sat over an empty
             strip with the connection card below it (11 Dec 2026). */}
-        <FolderCard title="Broker: Dhan" chip={dhanLoading ? 'Checking' : ok ? 'Live' : 'Offline'}
+        <FolderCard icon={<PlugZap className="w-4 h-4" />} title="Broker: Dhan" chip={dhanLoading ? 'Checking' : ok ? 'Live' : 'Offline'}
           chipTone={dhanLoading ? 'muted' : ok ? 'up' : 'down'}>
           <CardContent className="space-y-5 pt-1">
             <Button variant="outline" className={ok ? "bg-green-500/10 text-green-500 border-green-500/20 pointer-events-none" : "bg-red-500/10 text-red-500 border-red-500/20 pointer-events-none"}>
@@ -166,7 +166,7 @@ export function KiteLogin() {
       <div className="space-y-6">
         {/* Step 1 is the header card's body, so the title tab is not left over an empty
             strip (11 Dec 2026). */}
-        <FolderCard title="Kite Login">
+        <FolderCard icon={<KeyRound className="w-4 h-4" />} title="Kite Login">
           <CardHeader className="pt-1">
             <div className="flex items-center gap-3">
               <div className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">1</div>

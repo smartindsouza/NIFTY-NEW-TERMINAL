@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Play, Info } from "lucide-react";
+import { Play, Info, ArrowLeftRight } from "lucide-react";
 import { Card, CardChip, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from "recharts";
 import { detectSwapSweep, backtestSwapSweep, backtestEntries, backtestSignalExit, breakEntries, confluenceSwapSweep, ssStats, ssTime, ssIstDay, type SsTrade, type SsStats } from "../lib/swapSweep";
@@ -156,7 +156,7 @@ export default function SwapSweepBacktest() {
     <Card className="bg-card/60 border border-primary/40">
       <CardHeader>
         <CardTitle className="text-sm font-semibold tracking-wide text-foreground flex items-center gap-2">
-          Swap-Sweep Reversal
+          <ArrowLeftRight className="w-4 h-4" /> Swap-Sweep Reversal
         </CardTitle>
       </CardHeader>
       <CardChip tone="up">REAL NIFTY DATA</CardChip>

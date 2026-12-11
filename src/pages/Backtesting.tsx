@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PageHeader } from '@/components/ui/card';
-import { Play, TrendingUp, Calendar, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Play, TrendingUp, Calendar, AlertTriangle, CheckCircle2, LineChart, Settings2 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
@@ -116,7 +116,7 @@ export default function Backtesting() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="bg-card/60 border-0 backdrop-blur-xl">
           <CardHeader>
-            <CardTitle className="text-sm font-semibold tracking-wide text-foreground/80">Backtest Configurations</CardTitle>
+            <CardTitle className="text-sm font-semibold tracking-wide text-foreground/80"><Settings2 className="w-4 h-4" /> Backtest Configurations</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
@@ -227,7 +227,7 @@ export default function Backtesting() {
 
               <Card className="bg-card/60 border-0 col-span-2 lg:col-span-3">
                 <CardHeader className="pb-2">
-                   <CardTitle className="text-xs font-semibold tracking-wide text-foreground/80 uppercase">Strategy Cumulative P&L Path</CardTitle>
+                   <CardTitle className="text-xs font-semibold tracking-wide text-foreground/80 uppercase"><LineChart className="w-4 h-4" /> Strategy Cumulative P&L Path</CardTitle>
                 </CardHeader>
                 <CardContent className="h-[240px] w-full pb-4">
                    <ResponsiveContainer width="100%" height="100%">

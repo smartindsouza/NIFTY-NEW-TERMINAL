@@ -3,7 +3,7 @@ import { PageHeader, FolderCard } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import { cn } from '@/lib/utils';
-import { Compass, RefreshCw, AlertTriangle, Gauge, Trash2, Plus, ExternalLink, FlaskConical } from 'lucide-react';
+import { Compass, RefreshCw, AlertTriangle, Gauge, Trash2, Plus, ExternalLink, FlaskConical, History, Radio, Target } from 'lucide-react';
 
 // All times: IST first, Dubai alongside (Dubai = IST − 1h30m).
 const fmtBoth = (ts?: number | null) => {
@@ -186,7 +186,7 @@ export default function GapScorecard() {
           )}
 
           {/* Per-signal table */}
-          <FolderCard title="Signals" className="mb-4">
+          <FolderCard icon={<Radio className="w-4 h-4" />} title="Signals" className="mb-4">
             
             <table className="w-full text-sm">
               <tbody>
@@ -209,7 +209,7 @@ export default function GapScorecard() {
       )}
 
       {/* Accuracy */}
-      <FolderCard title="Accuracy" className="mb-4">
+      <FolderCard icon={<Target className="w-4 h-4" />} title="Accuracy" className="mb-4">
         <div className="flex justify-center px-4 pb-3"><button onClick={startBacktest} disabled={btPolling} className="flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-muted/40 hover:bg-muted text-muted-foreground transition-colors disabled:opacity-50">
             <FlaskConical className={cn('w-3 h-3', btPolling && 'animate-pulse')} /> {btPolling ? (btStatus?.job?.progress || 'backtest running…') : 'Run 2-year backtest'}
           </button></div>
@@ -247,7 +247,7 @@ export default function GapScorecard() {
       </FolderCard>
 
       {/* History */}
-      <FolderCard title="History" className="mb-4">
+      <FolderCard icon={<History className="w-4 h-4" />} title="History" className="mb-4">
         
         <div className="overflow-x-auto">
           <table className="w-full text-xs">

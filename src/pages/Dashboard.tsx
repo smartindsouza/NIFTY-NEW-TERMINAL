@@ -292,7 +292,7 @@ export function Dashboard() {
           the exterior only — "Inner icons need not be copied" — so the player
           parts an earlier version put in here (a price-path tile, lyric lines,
           a range bar, back / play / next) are gone. */}
-      <FolderCard title="NIFTY 50" chip={<IstClock />} chipTone={isMarketOpen ? 'accent' : 'muted'} className="px-4 pb-5 md:px-6">
+      <FolderCard icon={<TrendingUp className="w-4 h-4" />} title="NIFTY 50" chip={<IstClock />} chipTone={isMarketOpen ? 'accent' : 'muted'} className="px-4 pb-5 md:px-6">
         <div className="flex flex-col items-center text-center">
           <motion.h1
             key={spot}

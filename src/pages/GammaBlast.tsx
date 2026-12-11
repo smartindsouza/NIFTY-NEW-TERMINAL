@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { FolderCard } from '@/components/ui/card';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { Zap, TrendingUp, TrendingDown, RefreshCw, AlertTriangle, Clock } from 'lucide-react';
+import { Zap, TrendingUp, TrendingDown, RefreshCw, AlertTriangle, Clock, BarChart3, Flame, Navigation } from 'lucide-react';
 
 function Card({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: 'pos' | 'neg' | 'warn' | 'neutral' }) {
   const c = tone === 'pos' ? 'text-emerald-400' : tone === 'neg' ? 'text-rose-400' : tone === 'warn' ? 'text-primary' : 'text-foreground';
@@ -143,7 +143,7 @@ export default function GammaBlast() {
           </div>
 
           {/* Gamma regime */}
-          <FolderCard title="Blast potential" className="p-4 mb-4">
+          <FolderCard icon={<Flame className="w-4 h-4" />} title="Blast potential" className="p-4 mb-4">
             <div className="flex justify-center mb-3"><div className="flex items-center gap-1.5">
                 <span className="text-[11px] text-muted-foreground">on a</span>
                 <select value={movePct} onChange={(e) => setMovePct(parseFloat(e.target.value))}
@@ -174,7 +174,7 @@ export default function GammaBlast() {
           </FolderCard>
 
           {/* Catalyst */}
-          <FolderCard title="Directional catalyst" className="p-4 mb-4">
+          <FolderCard icon={<Navigation className="w-4 h-4" />} title="Directional catalyst" className="p-4 mb-4">
             
             <div className="flex items-center gap-2">
               {data.catalyst === 'UP' && <span className="flex items-center gap-1.5 text-sm font-semibold text-emerald-400"><TrendingUp className="w-4 h-4" /> Upside break (+{data.catalystStrength} pts past range)</span>}
@@ -185,7 +185,7 @@ export default function GammaBlast() {
 
           {/* Pinning / OI */}
           {data.pinning?.haveOi && (
-            <FolderCard title="Max-pain & OI walls" className="p-4 mb-4">
+            <FolderCard icon={<BarChart3 className="w-4 h-4" />} title="Max-pain & OI walls" className="p-4 mb-4">
               
               <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
                 <Card label="Max pain" value={data.pinning.maxPain != null ? String(data.pinning.maxPain) : '—'} hint={data.pinning.pinDistPts != null ? `${data.pinning.pinDistPts > 0 ? '+' : ''}${data.pinning.pinDistPts} pts` : undefined} tone={data.pinning.pinned ? 'warn' : 'neutral'} />

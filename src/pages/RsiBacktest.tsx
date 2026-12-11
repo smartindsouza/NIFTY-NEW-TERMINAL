@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FolderCard } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { FlaskConical, Play, AlertTriangle, TrendingUp, TrendingDown, Info, CheckCircle2, XCircle } from 'lucide-react';
+import { FlaskConical, Play, AlertTriangle, TrendingUp, TrendingDown, Info, CheckCircle2, XCircle, BarChart3, Bell, Filter, List } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 
 const DAY_OPTIONS = [30, 60, 90, 120, 180];
@@ -24,7 +24,7 @@ const REGIME_LABEL: Record<string, string> = { withTrend: 'With the trend', coun
 function BreakdownGroup({ title, rows, labelMap }: { title: string; rows: any[]; labelMap?: (k: string) => string }) {
   const maxAbs = Math.max(1, ...rows.map((r) => Math.abs(r.net)));
   return (
-    <FolderCard title={title} className="p-4">
+    <FolderCard icon={<BarChart3 className="w-4 h-4" />} title={title} className="p-4">
       <div className="space-y-2.5">
         {rows.filter((r) => r.n > 0).map((r) => (
           <div key={r.key} className="flex items-center gap-3">
@@ -240,7 +240,7 @@ export default function RsiBacktest() {
 
           {/* Equity curve */}
           {data.equity?.length > 1 && (
-            <FolderCard title={`Cumulative points (last ${data.equity.length} trades)`} className="p-3 mb-5">
+            <FolderCard icon={<TrendingUp className="w-4 h-4" />} title={`Cumulative points (last ${data.equity.length} trades)`} className="p-3 mb-5">
               
               <ResponsiveContainer width="100%" height={220}>
                 <LineChart data={data.equity} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
@@ -319,7 +319,7 @@ export default function RsiBacktest() {
                 const enough = strong && strong.n >= 5;
                 const helps = enough && strongA > allA;
                 return (
-                  <FolderCard title="Bounce Conviction filter" chip="Long entries" className="p-4 mb-3">
+                  <FolderCard icon={<Filter className="w-4 h-4" />} title="Bounce Conviction filter" chip="Long entries" className="p-4 mb-3">
                     
                     <div className="text-[11px] text-muted-foreground mb-3 leading-relaxed">{bs.note}</div>
                     <div className="rounded-lg overflow-hidden border border-border mb-4">
@@ -344,7 +344,7 @@ export default function RsiBacktest() {
                 );
               })()}
               {data.breakdown.worst?.length > 0 && (
-                <FolderCard title="5 worst trades" className="p-4">
+                <FolderCard icon={<TrendingDown className="w-4 h-4" />} title="5 worst trades" className="p-4">
                   
                   <div className="space-y-1.5">
                     {data.breakdown.worst.map((w: any, i: number) => (
@@ -365,7 +365,7 @@ export default function RsiBacktest() {
 
           {/* Trades */}
           {data.trades?.length > 0 && (
-            <FolderCard title={`Recent trades (last ${data.trades.length})`}>
+            <FolderCard icon={<List className="w-4 h-4" />} title={`Recent trades (last ${data.trades.length})`}>
               
               <div className="overflow-x-auto">
                 <table className="w-full text-[11px] font-mono">
@@ -453,7 +453,7 @@ export default function RsiBacktest() {
             )}
 
             {optData.signals?.length > 0 && (
-              <FolderCard title="Recent signals (IST)">
+              <FolderCard icon={<Bell className="w-4 h-4" />} title="Recent signals (IST)">
                 
                 <div className="overflow-x-auto">
                   <table className="w-full text-[11px] font-mono">

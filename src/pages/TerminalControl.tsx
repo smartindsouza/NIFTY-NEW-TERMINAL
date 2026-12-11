@@ -4,8 +4,7 @@ import { useLocation } from "wouter";
 import { 
   Settings2, Cpu, Bell, Laptop, CloudOff, Info, 
   HelpCircle, Volume2, HardDrive, RefreshCw, Layers, ShieldCheck, Zap,
-  Globe, Copy, Check
-} from "lucide-react";
+  Globe, Copy, Check, RefreshCcw } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useUserSettings } from "../hooks/useUserSettings";
@@ -322,7 +321,7 @@ export default function TerminalControl() {
           {/* User parameters configuration */}
           <Card className="bg-card border-0">
             <CardHeader>
-              <CardTitle className="text-sm font-semibold tracking-wide text-foreground/90">Terminal Parameter Sync</CardTitle>
+              <CardTitle className="text-sm font-semibold tracking-wide text-foreground/90"><RefreshCcw className="w-4 h-4" /> Terminal Parameter Sync</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               

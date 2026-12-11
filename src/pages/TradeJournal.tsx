@@ -9,7 +9,7 @@ import {
   istDay, sessionDay, addDays, dayMonth, dayTitle, periodRange, shiftPeriod, dayTallies, sumDays, valueOf, quality,
   monthGrid, weekCells, monthWeeks, yearMonths, profitAndLoss, compact,
 } from '../lib/journalStats';
-import { ArrowLeft, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Eye, EyeOff, RefreshCw, X } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Eye, EyeOff, RefreshCw, X, BookOpen } from 'lucide-react';
 
 // THE TRADE JOURNAL IS LEMONN'S POSITIONS SCREEN (17 Nov 2026).
 // Martin, with four pictures of Lemonn (Positions, the wallet, Orders and
@@ -798,7 +798,7 @@ export default function TradeJournal() {
           <div className="fcard-top">
             {/* Each tab opens its own side; the one not open dims its word. */}
             <button type="button" data-journal="tab-journal" aria-pressed={!isFunds} onClick={() => navigate('/journal')} className="fcard-tab">
-              <span className={cn('transition-opacity', isFunds && 'opacity-50')}>Journal</span>
+              <BookOpen className={cn('w-4 h-4 transition-opacity', isFunds && 'opacity-50')} /><span className={cn('transition-opacity', isFunds && 'opacity-50')}>Journal</span>
             </button>
             <button type="button" data-journal="wallet" aria-pressed={isFunds} title="Funds" onClick={() => navigate('/journal/funds')} className="fcard-chip active:opacity-80" style={{ marginRight: 10 }}>
               <span className={cn('transition-opacity', !isFunds && 'opacity-70')}>Funds</span>

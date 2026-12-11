@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { Card, CardChip, CardHeader, CardTitle, PageHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowRight, ArrowDownRight, TrendingUp, TrendingDown, Building, Briefcase, Activity, AlertCircle } from 'lucide-react';
+import { ArrowRight, ArrowDownRight, TrendingUp, TrendingDown, Building, Briefcase, Activity, AlertCircle, Banknote, Landmark, Scale } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { MetricSourceBadge } from '../components/MetricSourceBadge';
@@ -63,7 +63,7 @@ export function FiiDii() {
     <div className="p-6 md:p-8 space-y-6 animate-in fade-in duration-700 max-w-[1600px] mx-auto font-sans pb-20">
       
       {/* The page's title on a folder tab (11 Dec 2026). */}
-      <PageHeader title="FII / DII">
+      <PageHeader icon={<Landmark className="w-4 h-4" />} title="FII / DII">
         <MetricSourceBadge 
               type={isUnavailable ? "UNAVAILABLE" : "STORED SNAPSHOT"} 
               source="NSE Participant OI Data"
@@ -84,7 +84,7 @@ export function FiiDii() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
            <Card className="bg-card backdrop-blur-xl border-0 p-6 rounded-xl flex flex-col md:col-span-2">
-              <CardHeader><CardTitle>Net FII positioning</CardTitle></CardHeader>
+              <CardHeader><CardTitle><Scale className="w-4 h-4" /> Net FII positioning</CardTitle></CardHeader>
               <CardChip tone="muted">Latest day</CardChip>
               <p className="text-[11px] text-muted-foreground mb-5 leading-relaxed">
                 Index <span className="text-foreground font-semibold">FUTURES positions</span> in contracts, from NSE's official
@@ -117,7 +117,7 @@ export function FiiDii() {
 
            {/* Cash-segment activity (Rs crore) — the number most websites quote */}
            <Card className="bg-card backdrop-blur-xl border-0 p-6 rounded-xl flex flex-col md:col-span-2">
-             <CardHeader><CardTitle>Cash market activity, ₹ cr</CardTitle></CardHeader>
+             <CardHeader><CardTitle><Banknote className="w-4 h-4" /> Cash market activity, ₹ cr</CardTitle></CardHeader>
              {cashData && !cashData.unavailable && cashData.date && (
                <CardChip tone="muted">{cashData.date}{cashData.stale ? ' · last known' : ''}</CardChip>
              )}

@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { FolderCard, PageHeader } from '@/components/ui/card';
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, RefreshCw } from "lucide-react";
+import { Loader2, RefreshCw, Building2, Landmark } from "lucide-react";
 
 // ============================================================================
 // INSTITUTIONAL FLOW — the latest published FII/FPI and DII cash-market day,
@@ -53,7 +53,7 @@ function FlowBars({ buy, sell }: { buy: number; sell: number }) {
 function CategoryCard({ title, subtitle, side }: { title: string; subtitle: string; side: Side }) {
   const buying = side.net >= 0;
   return (
-    <FolderCard title={title} className="p-4 flex flex-col gap-3">
+    <FolderCard icon={<Building2 className="w-4 h-4" />} title={title} className="p-4 flex flex-col gap-3">
       <div className="text-center text-[11px] text-muted-foreground">{subtitle}</div>
       <div className="grid grid-cols-2 gap-3">
         <div>
@@ -106,7 +106,7 @@ export function InstitutionalFlow() {
           net flow card with the above tab. So that the empty area below the tabs
           is removed"): once the day is in, the combined net flow is this card's
           body (below); until then the header stands alone. */}
-      {!latest && <PageHeader title="Institutional Flow" />}
+      {!latest && <PageHeader icon={<Landmark className="w-4 h-4" />} title="Institutional Flow" />}
 
       {isLoading && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground py-10 justify-center">
@@ -131,7 +131,7 @@ export function InstitutionalFlow() {
 
       {latest && (
         <>
-          <FolderCard title="Institutional Flow" chip={netPositive ? 'Net buying' : 'Net selling'} chipTone={netPositive ? 'up' : 'down'}
+          <FolderCard icon={<Landmark className="w-4 h-4" />} title="Institutional Flow" chip={netPositive ? 'Net buying' : 'Net selling'} chipTone={netPositive ? 'up' : 'down'}
             className="px-5 pb-5 md:px-6 md:pb-6">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">Combined net flow</div>
             {/* The OFFICIAL REPORT / NSE / Provisional panel is gone at Martin's

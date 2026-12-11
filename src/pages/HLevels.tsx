@@ -98,7 +98,7 @@ export default function HLevels() {
       </div>
 
       {/* History */}
-      <FolderCard title="Collected days" chip={`${rows.length} day${rows.length === 1 ? '' : 's'}`} chipTone={rows.length >= 30 ? 'up' : 'muted'}>
+      <FolderCard icon={<CalendarDays className="w-4 h-4" />} title="Collected days" chip={`${rows.length} day${rows.length === 1 ? '' : 's'}`} chipTone={rows.length >= 30 ? 'up' : 'muted'}>
         <p className="px-4 pb-3 text-center text-xs text-muted-foreground">{rows.length < 30 ? 'Analysis is meaningful from about 30 days.' : 'Enough to analyze.'}</p>
         <div className="divide-y divide-border/50">
           {rows.map((r: any) => (

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { FolderCard } from '@/components/ui/card';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { Wind, RefreshCw, TrendingDown, TrendingUp, Minus } from 'lucide-react';
+import { Wind, RefreshCw, TrendingDown, TrendingUp, Minus, Gauge } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 
 function Card({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: 'pos' | 'neg' | 'warn' | 'neutral' }) {
@@ -82,7 +82,7 @@ export default function PremiumPulse() {
 
           {/* Chart: realized ₹/pt and IV over the session */}
           {Array.isArray(data.series) && data.series.length > 2 && (
-            <FolderCard title="Realized ₹/pt vs IV%" className="p-4 mb-4">
+            <FolderCard icon={<Gauge className="w-4 h-4" />} title="Realized ₹/pt vs IV%" className="p-4 mb-4">
               <p className="mb-3 text-center text-[11px] text-muted-foreground">₹/pt on the left, IV% on the right</p>
               <ResponsiveContainer width="100%" height={220}>
                 <LineChart data={data.series} margin={{ top: 5, right: 8, left: -10, bottom: 0 }}>

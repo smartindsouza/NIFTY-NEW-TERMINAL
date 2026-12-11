@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { PageHeader, FolderCard } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
-import { Gauge, RefreshCw, AlertTriangle, Activity, ArrowLeftRight, Compass } from 'lucide-react';
+import { Gauge, RefreshCw, AlertTriangle, Activity, ArrowLeftRight, Compass, ShieldAlert } from 'lucide-react';
 import { Link } from 'wouter';
 
 interface GapRiskData {
@@ -89,7 +89,7 @@ export default function GapRisk() {
       </PageHeader>
 
       {/* Main gauge */}
-      <FolderCard title="Overnight gap risk" chip={level} chipTone={level === 'LOW' ? 'up' : level === 'HIGH' ? 'down' : level === 'UNKNOWN' ? 'muted' : 'accent'} className="px-5 pb-5 mb-4">
+      <FolderCard icon={<ShieldAlert className="w-4 h-4" />} title="Overnight gap risk" chip={level} chipTone={level === 'LOW' ? 'up' : level === 'HIGH' ? 'down' : level === 'UNKNOWN' ? 'muted' : 'accent'} className="px-5 pb-5 mb-4">
         
         <div className={cn('text-3xl md:text-4xl font-bold tracking-tight mb-2', s.text)}>{level}</div>
         <p className="text-sm text-muted-foreground">{s.blurb}</p>
