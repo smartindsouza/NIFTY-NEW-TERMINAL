@@ -18133,7 +18133,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               </div>
             </div>
           </div>, document.body)}
-        <div data-layout="head" /* The line under the tabs was white at 10% — there on the dark page, nothing on a white one (18 Nov 2026; Martin: "the horizontal line in dark theme is missing in the light theme"). In the light theme it is the tab's own outline colour, so the tab's edge runs on into it. */ data-chart-head="" className={`items-center max-md:items-end max-md:h-[80px] gap-2 px-0 pb-0 shrink-0 border-b max-md:border-b-0 border-foreground/15 dark:border-white/10 bg-background md:px-2 ${isFocusedChart || scalp ? 'hidden' : 'flex'}`}>
+        <div data-layout="head" /* The line under the tabs was white at 10% — there on the dark page, nothing on a white one (18 Nov 2026; Martin: "the horizontal line in dark theme is missing in the light theme"). In the light theme it is the tab's own outline colour, so the tab's edge runs on into it. */ data-chart-head="" className={`items-center max-md:items-end max-md:h-[98px] gap-2 px-0 pb-0 shrink-0 border-b max-md:border-b-0 border-foreground/15 dark:border-white/10 bg-background md:px-2 ${isFocusedChart || scalp ? 'hidden' : 'flex'}`}>
           {/* THE FOLDER TABS (11 Dec 2026). Martin, pointing at the Home screen's
               "Today's bias" card: "In the chart ... screen use the same tab style
               design ... Use the left tab for spot chart list and the right tab with

@@ -325,7 +325,10 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
    without touching its class list. */
 .fcard {
     --fc-top: 64px;       /* how much of the tabs shows above the body */
-    --fc-tuck: 20px;      /* how far the tabs run on under the body */
+    /* How far the tabs run on under the body: as far as the body's top corners
+       reach, so behind the curve of a corner there is always tab, never a
+       step where the tab stopped short. */
+    --fc-tuck: 34px;
     --fc-slope: 56px;     /* the width of the tab's S-curve */
     /* The body is a shade lighter than the tab in dark mode, as in the picture;
        in light mode it stays the card's white, which is what stands out
@@ -347,7 +350,11 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     position: absolute;
     inset: var(--fc-top) 0 0 0;
     background: var(--fc-front);
-    border-radius: 16px 16px 34px 34px;
+    /* 34px at every corner (11 Dec 2026; Martin: "make the top edges the same
+       way as it is rounded in the bottom edges for all the cards. The bottom
+       rounded edges are more rounded than the top corners"). It was 16px at
+       the top. */
+    border-radius: 34px;
     box-shadow:
         inset 0 1px 0 color-mix(in oklab, var(--foreground) 22%, transparent),
         inset 1px 0 0 color-mix(in oklab, var(--foreground) 5%, transparent),
@@ -434,8 +441,8 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     width: var(--fc-slope);
     height: 100%;
     background: var(--card);
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='84' viewBox='0 0 56 84'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64V84H0Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='84' viewBox='0 0 56 84'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64V84H0Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64V98H0Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64V98H0Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
     pointer-events: none;
 }
 /* 2. The accent tab, behind the tab's slope. */
@@ -444,7 +451,10 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     z-index: 0;
     flex: 1 1 0;
     min-width: 104px;
-    margin: 24px 18px 0 0;
+    /* It ends where the body's top-right corner begins to curve (34px in),
+       so none of it shows through the curve. It ended 18px in, before the
+       corners were 34px. */
+    margin: 24px 34px 0 0;
     /* Its left part lies under the slope: the left padding is the slope's
        width, so the line is centred in the part that shows. */
     padding: 0 14px var(--fc-tuck) calc(var(--fc-slope) + 6px);
@@ -501,7 +511,8 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
    NOT on screen keeps its colour and dims its words, and only the one on screen
    shows its arrow. Desktop keeps its two outlined boxes. */
 @media (max-width: 767px) {
-    [data-chart-head] { --fc-slope: 56px; --fc-tuck: 16px; }
+    /* The tuck is the body's 34px corner, as on the cards (THE FOLDER CARD). */
+    [data-chart-head] { --fc-slope: 56px; --fc-tuck: 34px; }
     [data-chart-head-body] {
         position: absolute;
         left: 0;
@@ -511,7 +522,7 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
         height: var(--fc-tuck);
         z-index: 3;
         background: var(--card);
-        border-radius: 16px 16px 0 0;
+        border-radius: 34px 34px 0 0;
         box-shadow:
             inset 0 1px 0 color-mix(in oklab, var(--foreground) 22%, transparent),
             0 -8px 18px -10px rgba(0, 0, 0, 0.45);
@@ -555,8 +566,8 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
         width: var(--fc-slope);
         height: 100%;
         background: var(--card);
-        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='80' viewBox='0 0 56 80'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64V80H0Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
-        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='80' viewBox='0 0 56 80'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64V80H0Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64V98H0Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64V98H0Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
         pointer-events: none;
     }
     /* The option charts' tab, in the accent, behind the slope. */
@@ -647,7 +658,7 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
         transition: clip-path 0s;
     }
     [data-chart-head] [data-layout='selector'][data-searching] [data-ctab='opt'] {
-        transform: translateY(72px);
+        transform: translateY(80px);
     }
 }
 
