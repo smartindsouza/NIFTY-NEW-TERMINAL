@@ -293,32 +293,44 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
 @media (max-width: 767px) { .bias-sheet, .heatmap-sheet { animation: bias-sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1); } }
 
 /* THE FOLDER CARD — every card in the app (11 Dec 2026). Martin sent a concept
-   picture of a player widget and, once it was on Home, asked for it on "all
-   cards layout in the app", in "app accent colors", with "the exact curves and
-   design", and "single line texts must be centered with proper gap on its left
-   and right". These are those curves, measured off the Home widget:
-     - the title sits on a FOLDER TAB at the top-left, top corners 30px;
-     - the tab's right side flares into the body's top edge on a 28px curve
-       (the foot — a concave fillet, drawn by a radial gradient of the card's
-       own colour, so there is no seam);
-     - the body's other three corners are 34px;
-     - an optional ACCENT TAB (.fcard-chip) stands behind the body's top-right
-       corner, top corners 26px, in the theme's accent with its glow, and
-       tucks under the body so the corner's curve shows over it;
-   The tab and the chip hold one line each, centred, with equal padding left and
-   right (24px on the tab, 20px on the chip); a title too long for the card ends
-   in an ellipsis rather than wrapping out of the tab.
+   picture of a player widget and asked for its card on "all cards layout in the
+   app", in "app accent colors", "the exact curves and design", with "single line
+   texts ... centered with proper gap on its left and right"; then, "I just want
+   the card exterior layout to be copied exactly", and with a close-up of the
+   top: "The top part of the card is still not an exact match."
 
-   Colours are the theme's tokens only — --card, --primary, --foreground — so
-   every theme and light / dark follow. The card has no border: the shape is the
-   outline. Light mode's page colour was white, the same as a card, which would
-   leave the shape invisible; it is now a pale grey (see :root above).
+   WHAT THE CLOSE-UP SHOWS, AND HOW IT IS BUILT. Three layers, back to front:
+     1. THE TAB (.fcard-tab, or a Card's header): the title, top-left corner
+        26px. Its right side is not a straight edge with a small foot (the first
+        version) but one long S-curve — a rounded shoulder, a straight slope down
+        and to the right, then flattening out — drawn by its ::after, a 56px-wide
+        piece of the tab's colour cut by an SVG mask.
+     2. THE ACCENT TAB (.fcard-chip), BEHIND the tab: it starts under the slope
+        and runs right to 18px short of the card's edge, its top 24px below the
+        tab's, its top-right corner a 36px curve, in the accent with its glow.
+        Its line is centred in the part of it that shows.
+     3. THE BODY, IN FRONT of both (.fcard::before): its own panel, laid over the
+        bottoms of the two tabs, top corners 16px, a light hairline along its top
+        edge, the bottom corners 34px. It is a shade lighter than the tab, as the
+        front card is in the picture.
+   Measured off the close-up at the width of a phone's card (about 370px): the
+   tabs show 64px above the body. The tab and the chip hold one line each,
+   centred, with equal padding either side; a line too long ends in "…".
 
-   These rules are unlayered on purpose: Tailwind's utilities are in a layer, so
-   a card that still carries bg-card / rounded-xl / border / p-6 from before is
-   reshaped here without touching its class list. */
+   Card (components/ui/card.tsx) and FolderCard gather the tab and the chip into
+   one .fcard-top row, placed absolutely so it never becomes an item of the
+   card's own grid or flex layout. Colours are the theme's tokens only. These
+   rules are unlayered on purpose: Tailwind's utilities are in a layer, so a
+   card that still carries bg-card / rounded-xl / border / p-6 is reshaped here
+   without touching its class list. */
 .fcard {
-    --fc-tab-h: 48px;
+    --fc-top: 64px;       /* how much of the tabs shows above the body */
+    --fc-tuck: 20px;      /* how far the tabs run on under the body */
+    --fc-slope: 56px;     /* the width of the tab's S-curve */
+    /* The body is a shade lighter than the tab in dark mode, as in the picture;
+       in light mode it stays the card's white, which is what stands out
+       against the grey page. */
+    --fc-front: var(--card);
     position: relative;
     isolation: isolate;
     background: transparent;
@@ -326,110 +338,138 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     border-radius: 0;
     box-shadow: none;
     overflow: visible;
-    padding-top: calc(var(--fc-tab-h) + 16px);
+    padding-top: calc(var(--fc-top) + 16px);
 }
+.dark .fcard { --fc-front: color-mix(in oklab, var(--card) 96%, var(--foreground)); }
+/* 3. The body, in front. */
 .fcard::before {
     content: '';
     position: absolute;
-    inset: var(--fc-tab-h) 0 0 0;
-    background: var(--fc-surface, var(--card));
-    border-radius: 0 34px 34px 34px;
+    inset: var(--fc-top) 0 0 0;
+    background: var(--fc-front);
+    border-radius: 16px 16px 34px 34px;
+    box-shadow:
+        inset 0 1px 0 color-mix(in oklab, var(--foreground) 22%, transparent),
+        inset 1px 0 0 color-mix(in oklab, var(--foreground) 5%, transparent),
+        inset -1px 0 0 color-mix(in oklab, var(--foreground) 5%, transparent),
+        0 -8px 18px -10px rgba(0, 0, 0, 0.45);
     z-index: -1;
     pointer-events: none;
 }
-.fcard-tab, .fcard > [data-slot='card-header']:first-child {
+/* The row behind the body that holds the tab and the chip. */
+.fcard-top {
     position: absolute;
     top: 0;
     left: 0;
-    /* One pixel deeper than the tab row, so it overlaps the body by a hair and
-       no anti-aliased seam shows where they meet. */
-    height: calc(var(--fc-tab-h) + 1px);
-    max-width: calc(100% - 72px);
+    right: 0;
+    height: calc(var(--fc-top) + var(--fc-tuck));
+    display: flex;
+    align-items: stretch;
+    z-index: -2;
+    pointer-events: none;
+}
+.fcard-top > * { pointer-events: auto; }
+/* 1. The tab. */
+.fcard-top > .fcard-tab, .fcard-top > [data-slot='card-header'] {
+    position: relative;
+    z-index: 1;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: calc(100% - var(--fc-slope) - 18px - 104px);
+    height: 100%;
     margin: 0;
-    padding: 0 24px;
+    /* Equal gaps either side of the title; the bottom padding keeps it centred
+       in the part above the body. */
+    padding: 0 22px var(--fc-tuck) 22px;
     display: flex;
     align-items: center;
-    justify-content: center;
+    /* "safe": a title wider than the tab is cut at its end with "…", not at
+       both ends (plain centring pushed "Swap-Sweep Reversal" out both sides). */
+    justify-content: safe center;
     gap: 8px;
-    background: var(--fc-surface, var(--card));
+    background: var(--card);
     border: 0;
-    border-radius: 30px 30px 0 0;
+    border-radius: 26px 0 0 0;
     /* CardHeader is a size container (@container in card.tsx), and a size
        container measures its content as zero wide: the tab, which is as wide as
-       its title, came out as an empty 48px stub. */
+       its title, came out as an empty stub. */
     container-type: normal;
     white-space: nowrap;
     text-align: center;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 800;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
     color: var(--foreground);
 }
-.fcard-tab > *, .fcard > [data-slot='card-header']:first-child > * {
+.fcard-top:not(:has(.fcard-chip)) > .fcard-tab, .fcard-top:not(:has(.fcard-chip)) > [data-slot='card-header'] {
+    max-width: calc(100% - var(--fc-slope) - 18px);
+}
+.fcard-top > .fcard-tab > *, .fcard-top > [data-slot='card-header'] > * {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-/* A CardTitle keeps its own icon-and-text row, centred. */
-.fcard > [data-slot='card-header']:first-child [data-slot='card-title'] {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    font-size: 13px;
+/* A CardTitle is one line of text with its icon inline, so "…" can end it
+   (an ellipsis does not apply to the text of a flex container). */
+.fcard-top > [data-slot='card-header'] [data-slot='card-title'] {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
     font-weight: 800;
-    line-height: 1;
-    flex-wrap: nowrap;
+    line-height: 1.2;
 }
-.fcard-tab svg, .fcard > [data-slot='card-header']:first-child svg { flex-shrink: 0; color: var(--primary); }
-.fcard-tab::after, .fcard > [data-slot='card-header']:first-child::after {
+.fcard-top > [data-slot='card-header'] [data-slot='card-title'] > svg { display: inline-block; vertical-align: -0.2em; margin-right: 8px; width: 1em; height: 1em; }
+.fcard-top > [data-slot='card-header'] [data-slot='card-title'] > * { vertical-align: middle; }
+.fcard-top > .fcard-tab svg, .fcard-top > [data-slot='card-header'] svg { flex-shrink: 0; color: var(--primary); }
+/* The tab's S-curve: shoulder, slope, flattening at the body's top edge
+   (64px down). Below that it is hidden by the body. */
+.fcard-top > .fcard-tab::after, .fcard-top > [data-slot='card-header']::after {
     content: '';
     position: absolute;
-    bottom: 0;
-    right: -28px;
-    width: 28px;
-    height: 28px;
-    background: radial-gradient(circle at 100% 0, transparent 27.5px, var(--fc-surface, var(--card)) 28px);
+    top: 0;
+    right: calc(1px - var(--fc-slope));
+    width: var(--fc-slope);
+    height: 100%;
+    background: var(--card);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='84' viewBox='0 0 56 84'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64V84H0Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='84' viewBox='0 0 56 84'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64V84H0Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
     pointer-events: none;
 }
+/* 2. The accent tab, behind the tab's slope. */
 .fcard-chip {
-    position: absolute;
-    top: 8px;
-    right: 30px;
-    z-index: -2;
-    height: calc(var(--fc-tab-h) - 8px + 26px);
-    max-width: calc(100% - 200px);
-    padding: 0 20px 26px;
+    position: relative;
+    z-index: 0;
+    flex: 1 1 0;
+    min-width: 104px;
+    margin: 24px 18px 0 0;
+    /* Its left part lies under the slope: the left padding is the slope's
+       width, so the line is centred in the part that shows. */
+    padding: 0 14px var(--fc-tuck) calc(var(--fc-slope) + 6px);
     display: flex;
     align-items: center;
-    justify-content: center;
-    border-radius: 26px 26px 0 0;
+    justify-content: safe center;
+    border-radius: 0 36px 0 0;
     background: var(--primary);
     color: var(--primary-foreground);
     box-shadow: 0 0 24px color-mix(in oklab, var(--primary) 50%, transparent);
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: 0.02em;
     white-space: nowrap;
     text-align: center;
     overflow: hidden;
     text-overflow: ellipsis;
 }
+.fcard-chip > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .fcard-chip[data-tone='muted'] { background: var(--muted); color: var(--muted-foreground); box-shadow: none; }
 .fcard-chip[data-tone='up'] { background: #10b981; color: #04140d; box-shadow: 0 0 24px rgba(16, 185, 129, 0.45); }
 .fcard-chip[data-tone='down'] { background: #f43f5e; color: #ffffff; box-shadow: 0 0 24px rgba(244, 63, 94, 0.45); }
-/* The drawn body (::before, z-index -1) and the chip (-2) paint beneath the
-   card's ordinary content inside its own stacking context (isolation), so no
-   child needs to be made position: relative — which would have broken every
-   child that is absolutely placed. */
 
-/* A page header with nothing under its title: the tab on a 22px strip of body. */
-.fcard.fcard-slim { padding-top: calc(var(--fc-tab-h) + 22px); }
-/* Its chip tucks only 12px under that strip: at the usual 26px it hung out
-   below the card (Institutional Flow's NET BUYING showed a bar under it). */
-.fcard.fcard-slim > .fcard-chip { height: calc(var(--fc-tab-h) - 8px + 12px); padding-bottom: 12px; }
+/* A page header with nothing under its title: the tabs on a 22px strip of body. */
+.fcard.fcard-slim { padding-top: calc(var(--fc-top) + 22px); }
 
 /* A card with no title: no tab, and the glass card's 26px corners, since such
    cards are mostly small tiles where 34px would cut into their content. */

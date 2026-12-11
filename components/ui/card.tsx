@@ -13,8 +13,13 @@ function Card({
   children,
   ...props
 }: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
-  const first = React.Children.toArray(children).find((c) => React.isValidElement(c))
+  const kids = React.Children.toArray(children)
+  const first = kids.find((c) => React.isValidElement(c))
   const folder = React.isValidElement(first) && first.type === CardHeader
+  // The tab (the header) and the accent tab (any CardChip) go in one row
+  // behind the body — the chip starts where the tab's slope does, so it has to
+  // sit beside it, not be placed on its own (index.css, THE FOLDER CARD).
+  const isChip = (c: React.ReactNode) => React.isValidElement(c) && c.type === CardChip
   return (
     <div
       data-slot="card"
@@ -26,15 +31,25 @@ function Card({
       )}
       {...props}
     >
-      {children}
+      {folder ? (
+        <>
+          <div className="fcard-top">{first}{kids.filter(isChip)}</div>
+          {kids.filter((c) => c !== first && !isChip(c))}
+        </>
+      ) : children}
     </div>
   )
 }
 
 /** The glowing accent tab behind a folder card's top-right corner: one short
  *  line (a status, a tag). Place it as a direct child of the card. */
-function CardChip({ className, tone, ...props }: React.ComponentProps<"div"> & { tone?: "accent" | "muted" | "up" | "down" }) {
-  return <div data-slot="card-chip" data-tone={tone && tone !== "accent" ? tone : undefined} className={cn("fcard-chip", className)} {...props} />
+function CardChip({ className, tone, children, ...props }: React.ComponentProps<"div"> & { tone?: "accent" | "muted" | "up" | "down" }) {
+  // The line is wrapped so a long one can end in "…" (index.css).
+  return (
+    <div data-slot="card-chip" data-tone={tone && tone !== "accent" ? tone : undefined} className={cn("fcard-chip", className)} {...props}>
+      <span>{children}</span>
+    </div>
+  )
 }
 
 /** A folder card for a hand-built block: title on the tab, optional chip,
@@ -55,8 +70,10 @@ function FolderCard({
 }) {
   return (
     <div data-slot="folder-card" className={cn("fcard text-card-foreground", className)} {...props}>
-      <div className="fcard-tab">{icon}<span>{title}</span></div>
-      {chip != null && chip !== false && <CardChip tone={chipTone}>{chip}</CardChip>}
+      <div className="fcard-top">
+        <div className="fcard-tab">{icon}<span>{title}</span></div>
+        {chip != null && chip !== false && <CardChip tone={chipTone}>{chip}</CardChip>}
+      </div>
       {children}
     </div>
   )
