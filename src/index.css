@@ -431,6 +431,13 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
 .fcard-top > [data-slot='card-header'] [data-slot='card-title'] > svg { display: inline-block; vertical-align: -0.2em; margin-right: 8px; width: 1em; height: 1em; }
 .fcard-top > [data-slot='card-header'] [data-slot='card-title'] > * { vertical-align: middle; }
 .fcard-top > .fcard-tab svg, .fcard-top > [data-slot='card-header'] svg { flex-shrink: 0; color: var(--primary); }
+/* "JOURNAL" IN THE MIDDLE OF ITS TAB AS IT LOOKS (11 Dec 2026; Martin: "Place
+   the journal text centered inside the tab"). A tab's title is centred in the
+   tab's box, but the box stops where the S-curve starts, and the curve's
+   shoulder reads as part of the tab for about half its width, so a short word
+   alone sat visibly left of the tab's middle. Half the curve's width (28px)
+   more on the left puts "Journal" in the middle of the tab the eye sees. */
+.fcard-top > [data-journal='tab-journal'] { padding-left: calc(22px + var(--fc-slope) / 2); }
 /* The tab's S-curve: shoulder, slope, flattening at the body's top edge
    (64px down). Below that it is hidden by the body. */
 .fcard-top > .fcard-tab::after, .fcard-top > [data-slot='card-header']::after {

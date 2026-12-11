@@ -248,6 +248,22 @@ export default function TradeJournal() {
   const isFunds = view === 'funds';
   // Which panel the sheet last came to rest on (THE SHEET SLIDES).
   const [slid, setSlid] = useState<'journal' | 'funds'>(isFunds ? 'funds' : 'journal');
+  // A SHORT LOADING SHIMMER ON SWITCHING (11 Dec 2026; Martin: "add a short loading
+  // animation inside these cards when switching between journal and funds tab").
+  // The card's two faces only cross-faded; now, for a moment after the tab
+  // changes, both are hidden and placeholder bars pulse where the figures go,
+  // then the new face fades in. Not on first arrival: the page opening on a tab
+  // is not a switch. The face shown lags the tab by 550ms, and the loading state
+  // is worked out from the two in the same render as the tab changes: set from an
+  // effect, it came a render late, and for that moment the old face was seen
+  // fading out over the bars.
+  const [shownFace, setShownFace] = useState(isFunds);
+  const cardLoading = shownFace !== isFunds;
+  useEffect(() => {
+    if (shownFace === isFunds) return;
+    const t = setTimeout(() => setShownFace(isFunds), 550);
+    return () => clearTimeout(t);
+  }, [isFunds, shownFace]);
   // ONE BUTTON REFRESHES THE JOURNAL AND THE FUNDS (11 Dec 2026). Martin: "move
   // the refresh/ update icon in the journal screen outside the tabs next to the
   // funds tab. So that it refreshes both journal as well as funds". It still
@@ -801,8 +817,31 @@ export default function TradeJournal() {
         <div className="relative h-[239px]">
         {/* THE CARD'S TWO FACES: the returns and the available margin, the same
             size, one fading into the other as the tabs change. */}
+        {/* The placeholder shown for a moment as the tabs change (A SHORT LOADING
+            SHIMMER ON SWITCHING): bars where the label, the big figure and the
+            rows of figures sit, pulsing, in the text's colour faintly. */}
+        <div data-journal-card="loading" aria-hidden="true"
+          className={cn('absolute inset-0 pointer-events-none transition-opacity', cardLoading ? 'opacity-100 duration-0' : 'opacity-0 duration-200')}>
+          {cardLoading && (
+            <div className="absolute inset-0 animate-pulse">
+              <div className="absolute left-5 top-[19px] h-3 w-24 rounded-full bg-foreground/10" />
+              <div className="absolute left-5 top-[40px] h-5 w-36 rounded-full bg-foreground/15" />
+              <div className="absolute left-5 top-[84px] h-3 w-28 rounded-full bg-foreground/10" />
+              <div className="absolute right-5 top-[84px] h-3 w-28 rounded-full bg-foreground/10" />
+              <div className="absolute left-5 top-[102px] h-4 w-20 rounded-full bg-foreground/15" />
+              <div className="absolute right-5 top-[102px] h-4 w-20 rounded-full bg-foreground/15" />
+              <div className="absolute left-5 top-[143px] h-3 w-20 rounded-full bg-foreground/10" />
+              <div className="absolute right-5 top-[143px] h-3 w-20 rounded-full bg-foreground/10" />
+              <div className="absolute left-5 top-[161px] h-4 w-12 rounded-full bg-foreground/15" />
+              <div className="absolute right-5 top-[161px] h-4 w-16 rounded-full bg-foreground/15" />
+              <div className="absolute left-5 right-5 top-[192px] h-px bg-border" />
+              <div className="absolute left-5 top-[205px] h-4 w-28 rounded-full bg-foreground/10" />
+              <div className="absolute right-5 top-[205px] h-4 w-24 rounded-full bg-foreground/10" />
+            </div>
+          )}
+        </div>
         <div data-journal-card="funds" aria-hidden={!isFunds}
-          className={cn('absolute inset-0 text-center transition-opacity duration-300', isFunds ? 'opacity-100' : 'opacity-0 pointer-events-none')}>
+          className={cn('absolute inset-0 text-center transition-opacity', cardLoading ? 'duration-0' : 'duration-300', isFunds && !cardLoading ? 'opacity-100' : 'opacity-0 pointer-events-none')}>
           <div className="absolute inset-x-0 top-[22px] text-[12px] leading-none font-semibold text-muted-foreground">Available Margin</div>
           <div data-funds="balance" className="absolute inset-x-0 top-[44px] text-[30px] leading-none font-extrabold text-foreground">{eq ? inr2(finalNet) : fundsLoading ? '…' : '—'}</div>
           {eq && todayCharges > 0 && (
@@ -810,40 +849,40 @@ export default function TradeJournal() {
               Zerodha {inr2(zNet)} − today's charges {inr2(todayCharges)}
             </div>
           )}
-          <div className={cn(label, 'left-3 top-[118px]')}>Used Margin</div>
-          <div className={cn(label, 'right-3 top-[118px]')}>Available Cash</div>
-          <div data-funds="used" className={cn(figure, 'left-3 top-[137.5px]')}>{eq ? inr2(num(ut.debits)) : '—'}</div>
-          <div data-funds="cash" className={cn(figure, 'right-3 top-[137.5px]')}>{eq ? inr2(num(av.cash)) : '—'}</div>
-          <div className="absolute left-3 right-3 top-[192px] h-px bg-border" />
-          <div className="absolute left-3 right-3 top-[205px] h-4 flex items-center justify-between text-[12px] leading-none font-medium text-muted-foreground">
+          <div className={cn(label, 'left-5 top-[118px]')}>Used Margin</div>
+          <div className={cn(label, 'right-5 top-[118px]')}>Available Cash</div>
+          <div data-funds="used" className={cn(figure, 'left-5 top-[137.5px]')}>{eq ? inr2(num(ut.debits)) : '—'}</div>
+          <div data-funds="cash" className={cn(figure, 'right-5 top-[137.5px]')}>{eq ? inr2(num(av.cash)) : '—'}</div>
+          <div className="absolute left-5 right-5 top-[192px] h-px bg-border" />
+          <div className="absolute left-5 right-5 top-[205px] h-4 flex items-center justify-between text-[12px] leading-none font-medium text-muted-foreground">
             <span>{eq ? 'Live from Zerodha' : funds && !funds.live ? 'Log in to Zerodha' : ''}</span>
             {data?.accountId && <span data-funds="account" className={cn('font-semibold', LINK)}>{data.accountId}</span>}
           </div>
         </div>
         <div data-journal-card="returns" aria-hidden={isFunds}
-          className={cn('absolute inset-0 transition-opacity duration-300', isFunds ? 'opacity-0 pointer-events-none' : 'opacity-100')}>
-          <button type="button" data-journal="basis" onClick={flipBasis} className="absolute left-3 top-[19px] flex items-center gap-[6px] text-[12px] leading-none font-semibold text-muted-foreground">
+          className={cn('absolute inset-0 transition-opacity', cardLoading ? 'duration-0' : 'duration-300', !isFunds && !cardLoading ? 'opacity-100' : 'opacity-0 pointer-events-none')}>
+          <button type="button" data-journal="basis" onClick={flipBasis} className="absolute left-5 top-[19px] flex items-center gap-[6px] text-[12px] leading-none font-semibold text-muted-foreground">
             {basis === 'net' ? 'Net Returns' : 'Total Returns'}<span className="text-foreground/90"><SortMark /></span>
           </button>
-          <div data-journal="total" className={cn('absolute left-3 top-[40px] text-[20px] leading-none font-extrabold', tone(total))}>{signed(total)}</div>
-          <div data-journal-seg="period" className="absolute right-3 top-4 h-[34px] rounded-full border border-foreground/[0.2] p-1 flex">
+          <div data-journal="total" className={cn('absolute left-5 top-[40px] text-[20px] leading-none font-extrabold', tone(total))}>{signed(total)}</div>
+          <div data-journal-seg="period" className="absolute right-5 top-4 h-[34px] rounded-full border border-foreground/[0.2] p-1 flex">
             {(['D', 'W', 'M', 'Y'] as const).map((k) => (
               <button key={k} type="button" data-seg={k} aria-pressed={period === k} onClick={() => setPeriod(k)}
                 className={cn('h-6 w-6 rounded-full text-[9.5px] leading-none font-semibold', period === k ? 'bg-primary text-primary-foreground' : 'text-foreground/90')}>{k}</button>
             ))}
           </div>
-          <div className={cn(label, 'left-3 top-[82px]')}>Unrealised Returns</div>
-          <div className={cn(label, 'right-3 top-[82px]')}>Realised Returns</div>
-          <div data-journal="unrealised" className={cn(figure, 'left-3 top-[101.5px]')}>{signed(unrealised)}</div>
-          <div data-journal="realised" className={cn(figure, 'right-3 top-[101.5px]')}>{signed(realised)}</div>
-          <div className={cn(label, 'left-3 top-[141px]')}>Total Trades</div>
+          <div className={cn(label, 'left-5 top-[82px]')}>Unrealised Returns</div>
+          <div className={cn(label, 'right-5 top-[82px]')}>Realised Returns</div>
+          <div data-journal="unrealised" className={cn(figure, 'left-5 top-[101.5px]')}>{signed(unrealised)}</div>
+          <div data-journal="realised" className={cn(figure, 'right-5 top-[101.5px]')}>{signed(realised)}</div>
+          <div className={cn(label, 'left-5 top-[141px]')}>Total Trades</div>
           <div className={cn(label, 'left-1/2 -translate-x-1/2 top-[141px]')}>Win Rate</div>
-          <div className={cn(label, 'right-3 top-[141px]')}>Charges</div>
-          <div data-journal="trades" className={cn(figure, 'left-3 top-[160.5px]')}>{tally.trades}</div>
+          <div className={cn(label, 'right-5 top-[141px]')}>Charges</div>
+          <div data-journal="trades" className={cn(figure, 'left-5 top-[160.5px]')}>{tally.trades}</div>
           <div data-journal="winrate" className={cn(figure, 'left-1/2 -translate-x-1/2 top-[160.5px]')}>{q.winRate === null ? '—' : `${Math.round(q.winRate)}%`}</div>
-          <div data-journal="charges" className={cn(figure, 'right-3 top-[160.5px]')}>{inr2(tally.charges)}</div>
-          <div className="absolute left-3 right-3 top-[192px] h-px bg-border" />
-          <div className="absolute left-3 top-[205px] h-4 flex items-center">
+          <div data-journal="charges" className={cn(figure, 'right-5 top-[160.5px]')}>{inr2(tally.charges)}</div>
+          <div className="absolute left-5 right-5 top-[192px] h-px bg-border" />
+          <div className="absolute left-5 top-[205px] h-4 flex items-center">
             <div className="flex items-center gap-2">
               {week.map((c, i) => (
                 <span key={c.from} data-dot={c.from} title={c.sub} className={cn('h-4 w-4 rounded-full flex items-center justify-center text-[8.5px] leading-none font-semibold', dotClass(c))}>{'MTWTF'[i]}</span>
@@ -855,7 +894,7 @@ export default function TradeJournal() {
             </button>
           </div>
           <button type="button" data-journal="analysis" onClick={() => { setAPeriod(period); setAAnchor(session); navigate('/journal/analysis'); }}
-            className="absolute right-[12.5px] top-[198px] h-8 pl-3 flex items-center gap-px text-[12px] leading-none font-medium text-muted-foreground">
+            className="absolute right-[20.5px] top-[198px] h-8 pl-3 flex items-center gap-px text-[12px] leading-none font-medium text-muted-foreground">
             P&L Analysis <ChevronRight size={15} strokeWidth={2.4} />
           </button>
         </div>
