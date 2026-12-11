@@ -628,6 +628,24 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     [data-chart-head] [data-ctab] > button:has(> [data-head='name']), [data-chart-head] [data-ctab='opt'] > button:first-child { flex: 1 1 auto; }
     [data-chart-head] [data-ctab] > button:last-child:not(:first-child) { margin-left: 4px; }
     [data-chart-head] [data-ctab][data-head-tab='off'] > button { opacity: 0.6; }
+    /* THE ARROW BESIDE THE NAME, IN BOTH TABS (11 Dec 2026). Martin: "The dropdown
+       arrow next to the options text is too far towards the edge of the tab.
+       Keep it next to the text like the nifty tab." The accent tab's name
+       stretched to fill the tab, centring the words in all of it and pushing the
+       arrow to the far end. Now the name is only as wide as its words and the
+       name and arrow are centred together, as in the index's tab, which is only
+       as wide as what it holds. */
+    [data-chart-head] [data-ctab='opt'] { justify-content: center; }
+    [data-chart-head] [data-ctab='opt'] > button:first-child { flex: 0 1 auto; }
+    /* Search: in the accent colour, a little apart from the name (Martin: "keep a
+       little space between the search icon and the nifty text. Change the search
+       icon color to accent color"). 8px gap + 4px. Search works whichever tab is
+       open, so it is not dimmed with the index's name when the option tab is up. */
+    [data-chart-head] [data-ctab='spot'] > button[data-head='search'] {
+        color: var(--primary) !important;
+        margin-right: 4px;
+        opacity: 1;
+    }
 
     /* THE LISTS HANG FROM THEIR TABS (11 Dec 2026). Martin: "Move the spot chart
        list upwards to stay just below the nifty tab and keep it centered to the
