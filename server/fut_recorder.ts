@@ -32,7 +32,16 @@ const IST = 19800000;
 const istDay = (ms = Date.now()) => new Date(ms + IST).toISOString().slice(0, 10);
 const istMin = (ms: number) => { const d = new Date(ms + IST); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 const KEEP_DAYS = 45;
-const COLS = ['ts', 'ex_ts', 'ltt', 'ltp', 'ltq', 'vol', 'bid', 'bid_q', 'ask', 'ask_q', 'tbq', 'tsq', 'oi'];
+// THE WHOLE 5-LEVEL BOOK (11 Dec 2026). Martin, after a course video that said
+// big players watch the pending orders in the bid/ask list and push the price to
+// where the most orders sit: "Yes test the big orders." Nobody sells a history of
+// the order book, so as with the footprint the only evidence is to start keeping
+// it: every update now also stores the number of orders at the best bid and ask,
+// and price / quantity / orders at levels 2-5 on each side (Zerodha's full mode
+// sends five). About three times the old row; still a few MB a day.
+const DEPTH_COLS: string[] = ['bid_o', 'ask_o'];
+for (let lv = 2; lv <= 5; lv++) for (const side of ['bid', 'ask']) DEPTH_COLS.push(`${side}${lv}`, `${side}${lv}_q`, `${side}${lv}_o`);
+const COLS = ['ts', 'ex_ts', 'ltt', 'ltp', 'ltq', 'vol', 'bid', 'bid_q', 'ask', 'ask_q', 'tbq', 'tsq', 'oi', ...DEPTH_COLS];
 
 let fdb: any = null, buf: any[][] = [], day = '', dayOk = false, tokenToday = 0;
 // Replaced only by the test (a fixed clock, a fixed contract).
@@ -53,8 +62,10 @@ function tap(t: any) {
   if (env.kind() !== 'kite') return;                                 // Dhan's tick has a different shape
   if (tok !== tokenToday) { tokenToday = tok; try { fdb.prepare('INSERT OR REPLACE INTO fut_days (day, token) VALUES (?, ?)').run(d, tok); } catch { } }
   const b = t.depth?.buy?.[0], a = t.depth?.sell?.[0];
+  const deep: any[] = [Number(b?.orders) || 0, Number(a?.orders) || 0];
+  for (let lv = 1; lv < 5; lv++) for (const lvl of [t.depth?.buy?.[lv], t.depth?.sell?.[lv]]) deep.push(p100(lvl?.price), Number(lvl?.quantity) || 0, Number(lvl?.orders) || 0);
   buf.push([now, secs(t.exchange_timestamp), secs(t.last_trade_time), p100(t.last_price), Number(t.last_traded_quantity) || 0, Number(t.volume_traded) || 0,
-    p100(b?.price), Number(b?.quantity) || 0, p100(a?.price), Number(a?.quantity) || 0, Number(t.total_buy_quantity) || 0, Number(t.total_sell_quantity) || 0, Number(t.oi) || 0]);
+    p100(b?.price), Number(b?.quantity) || 0, p100(a?.price), Number(a?.quantity) || 0, Number(t.total_buy_quantity) || 0, Number(t.total_sell_quantity) || 0, Number(t.oi) || 0, ...deep]);
   st.rows++; st.lastTickAt = now;
   if (buf.length > 20000) buf = buf.slice(-20000);                   // disk stuck: keep memory bounded
 }
@@ -76,6 +87,9 @@ function openStore(file: string) {
     bid INTEGER, bid_q INTEGER, ask INTEGER, ask_q INTEGER, tbq INTEGER, tsq INTEGER, oi INTEGER);
     CREATE INDEX IF NOT EXISTS idx_fut_ticks_ts ON fut_ticks(ts);
     CREATE TABLE IF NOT EXISTS fut_days (day TEXT PRIMARY KEY, token INTEGER);`);
+  // Depth columns added 11 Dec 2026: rows from before then read them as null.
+  const have = new Set((fdb.prepare('PRAGMA table_info(fut_ticks)').all() as any[]).map((c) => c.name));
+  for (const c of DEPTH_COLS) if (!have.has(c)) fdb.exec(`ALTER TABLE fut_ticks ADD COLUMN ${c} INTEGER`);
 }
 function dayRows(d: string) {
   flush(); const [a, b] = dayBounds(d);
