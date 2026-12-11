@@ -134,9 +134,11 @@ function patch() {
   }
 }
 
-export function setAccentMode(opts: { on: boolean; accent: string; theme: 'dark' | 'light'; up: string; down: string }) {
+export function setAccentMode(opts: { on: boolean; accent: string; theme: 'dark' | 'light'; up: string; down: string; upLight?: string; upDark?: string }) {
   const accent = parseColor(opts.accent)?.rgb ?? state.accent;
-  const neutral: RGB = opts.theme === 'light' ? [148, 150, 158] : [240, 240, 240];
+  const neutral: RGB = opts.theme === 'light'
+    ? (parseColor(opts.upLight || '')?.rgb ?? [148, 150, 158])
+    : (parseColor(opts.upDark || '')?.rgb ?? [240, 240, 240]);
   const up = parseColor(opts.up)?.rgb ?? null;
   const down = parseColor(opts.down)?.rgb ?? null;
   const changed = opts.on !== state.on || !same(state.accent, accent) || !same(state.neutral, neutral)

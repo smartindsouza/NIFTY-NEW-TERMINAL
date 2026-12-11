@@ -231,58 +231,41 @@ html.accent-mode {
     --color-rose-900: color-mix(in oklab, var(--primary) 45%, black);
     --color-rose-950: color-mix(in oklab, var(--primary) 30%, black);
 }
-html.accent-mode.dark {
-    --color-green-50: #fafafa;
-    --color-green-100: #f4f4f5;
-    --color-green-200: #f4f4f5;
-    --color-green-300: #fafafa;
-    --color-green-400: #f4f4f5;
-    --color-green-500: #e4e4e7;
-    --color-green-600: #d4d4d8;
-    --color-green-700: #a1a1aa;
-    --color-green-800: #52525b;
-    --color-green-900: #3f3f46;
-    --color-green-950: #27272a;
-    --color-emerald-50: #fafafa;
-    --color-emerald-100: #f4f4f5;
-    --color-emerald-200: #f4f4f5;
-    --color-emerald-300: #fafafa;
-    --color-emerald-400: #f4f4f5;
-    --color-emerald-500: #e4e4e7;
-    --color-emerald-600: #d4d4d8;
-    --color-emerald-700: #a1a1aa;
-    --color-emerald-800: #52525b;
-    --color-emerald-900: #3f3f46;
-    --color-emerald-950: #27272a;
-}
-html.accent-mode.light {
-    --color-green-50: #fafafa;
-    --color-green-100: #f4f4f5;
-    --color-green-200: #e4e4e7;
-    --color-green-300: #a1a1aa;
-    --color-green-400: #8b8b94;
-    --color-green-500: #7c7c85;
-    --color-green-600: #63636b;
-    --color-green-700: #52525b;
-    --color-green-800: #3f3f46;
-    --color-green-900: #27272a;
-    --color-green-950: #18181b;
-    --color-emerald-50: #fafafa;
-    --color-emerald-100: #f4f4f5;
-    --color-emerald-200: #e4e4e7;
-    --color-emerald-300: #a1a1aa;
-    --color-emerald-400: #8b8b94;
-    --color-emerald-500: #7c7c85;
-    --color-emerald-600: #63636b;
-    --color-emerald-700: #52525b;
-    --color-emerald-800: #3f3f46;
-    --color-emerald-900: #27272a;
-    --color-emerald-950: #18181b;
+/* The green alternative is the user's own (11 Dec 2026; Martin: "I want to
+   change the color for the green alternative in the light or dark mode"):
+   --accent-up-light and --accent-up-dark are set by App.tsx from Settings,
+   one per theme, defaulting to grey and white. The scale is built from it the
+   way the red one is built from the accent. */
+html.accent-mode.dark { --accent-up: var(--accent-up-dark, #f0f0f0); }
+html.accent-mode.light { --accent-up: var(--accent-up-light, #94969e); }
+html.accent-mode {
+    --color-green-50: color-mix(in oklab, var(--accent-up) 10%, white);
+    --color-green-100: color-mix(in oklab, var(--accent-up) 20%, white);
+    --color-green-200: color-mix(in oklab, var(--accent-up) 40%, white);
+    --color-green-300: color-mix(in oklab, var(--accent-up) 70%, white);
+    --color-green-400: color-mix(in oklab, var(--accent-up) 88%, white);
+    --color-green-500: var(--accent-up);
+    --color-green-600: color-mix(in oklab, var(--accent-up) 88%, black);
+    --color-green-700: color-mix(in oklab, var(--accent-up) 72%, black);
+    --color-green-800: color-mix(in oklab, var(--accent-up) 45%, black);
+    --color-green-900: color-mix(in oklab, var(--accent-up) 30%, black);
+    --color-green-950: color-mix(in oklab, var(--accent-up) 18%, black);
+    --color-emerald-50: color-mix(in oklab, var(--accent-up) 10%, white);
+    --color-emerald-100: color-mix(in oklab, var(--accent-up) 20%, white);
+    --color-emerald-200: color-mix(in oklab, var(--accent-up) 40%, white);
+    --color-emerald-300: color-mix(in oklab, var(--accent-up) 70%, white);
+    --color-emerald-400: color-mix(in oklab, var(--accent-up) 88%, white);
+    --color-emerald-500: var(--accent-up);
+    --color-emerald-600: color-mix(in oklab, var(--accent-up) 88%, black);
+    --color-emerald-700: color-mix(in oklab, var(--accent-up) 72%, black);
+    --color-emerald-800: color-mix(in oklab, var(--accent-up) 45%, black);
+    --color-emerald-900: color-mix(in oklab, var(--accent-up) 30%, black);
+    --color-emerald-950: color-mix(in oklab, var(--accent-up) 18%, black);
 }
 /* The light theme's own fixes for pale red and green text are literal hex with
    !important (LIGHT MODE above); in accent mode they follow the mode instead. */
 html.accent-mode.light :is(.text-red-300, .text-red-400, .text-rose-300, .text-rose-400) { color: color-mix(in oklab, var(--primary) 85%, black) !important; }
-html.accent-mode.light :is(.text-emerald-300, .text-emerald-400) { color: #63636b !important; }
+html.accent-mode.light :is(.text-emerald-300, .text-emerald-400) { color: color-mix(in oklab, var(--accent-up) 80%, black) !important; }
 /* A solid green made white on the dark theme would swallow the white text or
    tick drawn on it, so what sits on one is drawn dark instead. */
 html.accent-mode.dark :is(.bg-emerald-400, .bg-emerald-500, .bg-emerald-600, .bg-green-500, .bg-green-600):is(.text-white, .text-black),

@@ -94,7 +94,7 @@ export default function TerminalControl() {
   // The candle preview shows what the chart will draw: in accent mode, down is
   // the accent and up the neutral of the theme on screen.
   const resolvedTheme = useResolvedTheme();
-  const upShown = settings.accentMode ? (resolvedTheme === 'light' ? '#94969e' : '#f0f0f0') : settings.candleUpColor;
+  const upShown = settings.accentMode ? (resolvedTheme === 'light' ? settings.accentUpLight : settings.accentUpDark) : settings.candleUpColor;
   const downShown = settings.accentMode ? settings.accentColor : settings.candleDownColor;
   const [onlineStatus, setOnlineStatus] = useState<boolean>(true);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -349,6 +349,38 @@ export default function TerminalControl() {
                     </div>
                   </div>
                 </div>
+
+                {/* THE GREEN ALTERNATIVE, one per theme: what green becomes while
+                    accent mode is on (red becomes the accent itself). Shown only
+                    while the mode is on, the theme on screen marked. */}
+                {settings.accentMode && (
+                  <div className="space-y-1.5" data-accent-up="">
+                    <label className="text-xs text-muted-foreground font-medium">Green becomes (accent mode)</label>
+                    <div className="flex items-center gap-4">
+                      {([
+                        { key: "accentUpLight" as const, label: "Light theme", theme: "light" },
+                        { key: "accentUpDark" as const, label: "Dark theme", theme: "dark" },
+                      ]).map((c) => (
+                        <div key={c.key} className="flex items-center gap-2">
+                          <div className={cn("relative w-9 h-9 rounded-full overflow-hidden border cursor-pointer shrink-0", resolvedTheme === c.theme ? "border-primary border-2" : "border-muted-foreground/15")}>
+                            <input
+                              type="color"
+                              value={settings[c.key]}
+                              onChange={(e) => updateSetting(c.key, e.target.value)}
+                              aria-label={`Green becomes, ${c.label}`}
+                              className="absolute inset-0 w-[200%] h-[200%] -translate-x-1/4 -translate-y-1/4 cursor-pointer p-0 border-0 outline-none bg-transparent"
+                              style={{ appearance: "none", WebkitAppearance: "none" }}
+                            />
+                          </div>
+                          <div className="leading-tight">
+                            <div className="text-xs text-foreground/90">{c.label}{resolvedTheme === c.theme ? " · now" : ""}</div>
+                            <div className="text-[10px] font-mono text-muted-foreground">{settings[c.key]}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Candle & volume colours. One pair drives both: the volume
                     histogram uses the same hues at 40% opacity, so a green

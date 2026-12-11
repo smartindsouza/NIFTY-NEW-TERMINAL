@@ -14781,7 +14781,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     };
     // Re-run if chartData structure changes drastically, but memo keeps it stable
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chartData, divergences, showRsi, showBB, bbData, bbColor, showVwap, showEma, vwapColor, emaPeriod1, emaPeriod2, emaColor1, emaColor2, rsiColor, rsiLineWidth, rsiLineStyle, rsiSmaLineWidth, rsiSmaLineStyle, rsiOverbought1, rsiOverbought2, rsiOversold1, rsiOversold2, rsiSmaColor, rsiOverboughtColor, rsiOversoldColor, showHLevels, hLevels, hLevelsStyle, hLevelsWidth, selectedStrikeOnChart, showVolume, settings.candleUpColor, settings.candleDownColor, settings.customFontUrl, resolvedTheme, settings.accentMode, settings.accentMode ? settings.accentColor : '']);
+  }, [chartData, divergences, showRsi, showBB, bbData, bbColor, showVwap, showEma, vwapColor, emaPeriod1, emaPeriod2, emaColor1, emaColor2, rsiColor, rsiLineWidth, rsiLineStyle, rsiSmaLineWidth, rsiSmaLineStyle, rsiOverbought1, rsiOverbought2, rsiOversold1, rsiOversold2, rsiSmaColor, rsiOverboughtColor, rsiOversoldColor, showHLevels, hLevels, hLevelsStyle, hLevelsWidth, selectedStrikeOnChart, showVolume, settings.candleUpColor, settings.candleDownColor, settings.customFontUrl, resolvedTheme, settings.accentMode, settings.accentMode ? `${settings.accentColor}${settings.accentUpLight}${settings.accentUpDark}` : '']);
 
   // THE OLD CHART STAYS UP UNTIL THE RIGHT CANDLES ARE IN (25 Nov 2026). Martin:
   // "Whenever I switch charts or time frames for a brief moment it shows wrong

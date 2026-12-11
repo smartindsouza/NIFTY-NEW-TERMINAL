@@ -196,7 +196,7 @@ export default function App() {
   // and React runs a child's effects before its parent's, so an effect here
   // would set the mode one rebuild too late. setAccentMode does nothing when
   // nothing changed, so a render costs a comparison.
-  setAccentMode({ on: !!settings.accentMode, accent: settings.accentColor, theme: resolvedTheme, up: settings.candleUpColor, down: settings.candleDownColor });
+  setAccentMode({ on: !!settings.accentMode, accent: settings.accentColor, theme: resolvedTheme, up: settings.candleUpColor, down: settings.candleDownColor, upLight: settings.accentUpLight, upDark: settings.accentUpDark });
   useEffect(() => {
     document.documentElement.classList.toggle('accent-mode', !!settings.accentMode);
   }, [settings.accentMode]);
@@ -233,6 +233,8 @@ export default function App() {
             --ring: ${settings.accentColor}80;
           }
           :root {
+            --accent-up-light: ${settings.accentUpLight || '#94969e'};
+            --accent-up-dark: ${settings.accentUpDark || '#f0f0f0'};
             --primary: ${settings.accentColor};
             --chart-1: ${settings.accentColor};
             --sidebar-primary: ${settings.accentColor};

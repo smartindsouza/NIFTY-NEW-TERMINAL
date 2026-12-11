@@ -20,6 +20,10 @@ export interface UserSettings {
   // on the chart's canvas and across the app's red/green classes. See
   // src/lib/accentMode.ts.
   accentMode: boolean;
+  // What green becomes in accent mode, one per theme (Martin: "I want to change
+  // the color for the green alternative in the light or dark mode").
+  accentUpLight: string;
+  accentUpDark: string;
 }
 
 export const DEFAULT_SETTINGS: UserSettings = {
@@ -35,6 +39,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   candleUpColor: '#22c55e',
   candleDownColor: '#ef4444',
   accentMode: false,
+  accentUpLight: '#94969e',
+  accentUpDark: '#f0f0f0',
 };
 
 // Global state mechanism
