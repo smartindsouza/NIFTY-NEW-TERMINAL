@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { notificationService } from '../lib/notificationService';
 import { TodaysBiasCard } from '../components/TodaysBiasCard';
 import { FuturesHeatmap } from '../components/FuturesHeatmap';
+import { IndexWidget } from '../components/IndexWidget';
 
 export function Dashboard() {
   const [timeframe, setTimeframe] = useState(() => {
@@ -277,37 +278,16 @@ export function Dashboard() {
           the screen so it is seen without scrolling; collapsible. */}
       <TodaysBiasCard />
 
-      {/* Header — elevated hero */}
-      <div className="relative bg-card border border-border rounded-xl overflow-hidden">
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
-        <div className="flex justify-between items-center gap-3 p-4 md:p-6">
-          <div className="min-w-0">
-            <h1 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight whitespace-nowrap">NIFTY 50</h1>
-            {/* One line under the name: "Expiry: Live Data" while the market is
-                open, the MARKET CLOSED badge otherwise. The badge used to sit
-                beside the name, where it ran into the spot price on a phone. */}
-            {isMarketOpen ? (
-              <p className="text-xs text-muted-foreground whitespace-nowrap mt-1.5">Expiry: Live Data</p>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 mt-1.5 text-[9px] font-bold bg-muted text-muted-foreground px-2 py-1 rounded-full uppercase tracking-wider whitespace-nowrap">
-                <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/60" /> Market Closed
-              </span>
-            )}
-          </div>
-          <div className="text-right flex flex-col items-end shrink-0">
-            <motion.h1 
-              key={spot}
-              initial={{ color: '#4ade80', scale: 1.05 }}
-              animate={{ color: 'var(--foreground)', scale: 1 }}
-              transition={{ duration: 0.8, ease: "easeOut" }}
-              className="text-3xl md:text-5xl font-mono font-bold tracking-tighter whitespace-nowrap"
-            >
-              {spot.toFixed(2)}
-            </motion.h1>
-            <p className="text-[10px] uppercase text-muted-foreground tracking-widest mt-1">SPOT PRICE</p>
-          </div>
-        </div>
-      </div>
+      {/* THE NIFTY WIDGET (11 Dec 2026), in place of the plain NIFTY 50 / spot
+          hero: Martin's concept picture of a player widget, given market
+          meaning. See src/components/IndexWidget.tsx. */}
+      <IndexWidget
+        spot={spot}
+        candles={taData?.isMock ? undefined : taData?.candles}
+        support={Number(supportZone?.strikePrice) || null}
+        resistance={Number(resistanceZone?.strikePrice) || null}
+        signal={feedIssue ? null : decision.signal}
+      />
 
       {/* THREE BLOCKS TAKEN OFF (17 Nov 2026). Martin, with pictures of them:
           "Remove these 3 cards from the homepage" — Open Interest Distribution

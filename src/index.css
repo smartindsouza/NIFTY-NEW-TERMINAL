@@ -290,3 +290,32 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .chain-sheet-up, .chain-dim-in, .chain-sheet-down, .chain-dim-out { animation: none; } }
 @keyframes bias-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (max-width: 767px) { .bias-sheet, .heatmap-sheet { animation: bias-sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1); } }
+
+/* THE NIFTY WIDGET ON HOME (11 Dec 2026) — see src/components/IndexWidget.tsx.
+   Dark in both themes on purpose: it is drawn as a device widget sitting on the
+   page, after the concept picture Martin sent, and its neon accent only reads
+   on a dark face. The accent follows the market: green up, red down, grey flat;
+   the clock tab is green while NSE is open and grey when it is shut. */
+.index-widget {
+    --iw-surface: #141416;
+    --iw-muted: #9a9aa3;
+    --iw-accent: #b5b5bd;
+    --iw-glow: rgba(181, 181, 189, 0.35);
+    --iw-on-accent: #0b0b0c;
+    --iw-clock: #3a3a40;
+    --iw-clock-glow: transparent;
+    --iw-on-clock: #e8e8ec;
+}
+.index-widget[data-tone='up'] { --iw-accent: #1ee36b; --iw-glow: rgba(30, 227, 107, 0.45); }
+.index-widget[data-tone='down'] { --iw-accent: #ff4d6a; --iw-glow: rgba(255, 77, 106, 0.45); }
+.index-widget[data-open='1'] { --iw-clock: #1ee36b; --iw-clock-glow: rgba(30, 227, 107, 0.55); --iw-on-clock: #06140b; }
+.index-widget-glass {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)), #1a1a1d;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 32px -12px rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(14px);
+}
+.index-widget-art {
+    background: radial-gradient(120% 100% at 30% 20%, #2a2a30 0%, #0c0c0e 100%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
