@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { LoadingBars } from '@/components/ui/loading-bars';
 import { Compass, ChevronDown, TrendingUp, TrendingDown, MoveHorizontal, Bell, BellRing, BellOff, TriangleAlert, History, Clock } from 'lucide-react';
 import { FolderCard } from '@/components/ui/card';
+import { UpdatePill } from './UpdatePill';
 import { cn } from '@/lib/utils';
 import { useTodayBias, useBiasHistory, isRecord, istToday, hhmmIST, time12IST, fmtLevel, type BiasRecord, type BiasRead } from '../lib/bias';
 
@@ -226,6 +227,7 @@ export function TodaysBiasCard() {
       icon={<Compass size={15} />}
       chip={live && ToneIcon ? <span className="inline-flex items-center gap-1"><ToneIcon size={12} /> {tone!.word}</span> : rev ? 'Reversed' : stale ? 'Stale' : warn ? (rec!.status === 'no_session' ? 'No session' : 'Error') : null}
       chipTone={live ? (rec!.bias === 'bullish' ? 'up' : rec!.bias === 'bearish' ? 'down' : 'accent') : 'muted'}
+      topRight={<UpdatePill />}
       className="pb-1">
       <button
         onClick={() => setCollapsed((c) => !c)}

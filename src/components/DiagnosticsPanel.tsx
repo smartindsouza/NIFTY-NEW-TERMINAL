@@ -10,47 +10,9 @@ declare const __BUILD_ID__: string;
 declare const __BUILD_SHA__: string;
 declare const __APP_VERSION__: string;
 
-// Is this running copy the deployed one? The bundle carries its build ID; the
-// server's dist/version.json carries the deployed build's. Fetched uncached.
-// Different = an older copy is still running (an app left open across a deploy,
-// or a phone holding a cached copy).
-function useDeployedVersion() {
-  const [deployed, setDeployed] = useState<{ id: string; version?: string | null; sha: string | null; builtAt: string } | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    const check = async () => {
-      try {
-        const r = await fetch(`/version.json?ts=${Date.now()}`, { cache: 'no-store' });
-        if (!r.ok) throw new Error(String(r.status));
-        const d = await r.json();
-        if (alive && d?.id) { setDeployed(d); setFailed(false); }
-      } catch (e) { if (alive) setFailed(true); }
-    };
-    check();
-    const t = setInterval(check, 60000);
-    return () => { alive = false; clearInterval(t); };
-  }, []);
-  return { deployed, failed };
-}
-
-// FORCE UPDATE: drop the service worker's cached files and reload past every
-// cache. Settings live in localStorage, which is deliberately not touched.
-async function forceUpdate() {
-  try {
-    const regs = (await navigator.serviceWorker?.getRegistrations?.()) || [];
-    await Promise.all(regs.map((r) => r.update().catch(() => {})));
-  } catch (e) {}
-  try {
-    if ('caches' in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
-    }
-  } catch (e) {}
-  const u = new URL(window.location.href);
-  u.searchParams.set('v', String(Date.now()));
-  window.location.replace(u.toString());
-}
+// The deployed-version check and Force update live in src/lib/appUpdate.ts
+// (12 Dec 2026), shared with the Update pill on Home.
+import { useDeployedVersion, forceUpdate } from '../lib/appUpdate';
 import { lastFrequencyDecision, isFrequencyExempt } from '../lib/apiInterceptor';
 import { zoomDiag } from '../lib/zoomDiag';
 
