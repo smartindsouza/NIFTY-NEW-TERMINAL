@@ -717,7 +717,7 @@ export default function MarketContext({ tabHidden = false }: { tabHidden?: boole
           </div>
           <button
             onClick={() => setOpen(false)}
-            className="flex items-center gap-1 px-2 py-1.5 rounded-md bg-white/5 hover:bg-white/10 text-slate-300 hover:text-foreground transition-colors"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground/80 hover:text-foreground transition-colors"
             aria-label="Close"
           >
             <X className="w-4 h-4" />

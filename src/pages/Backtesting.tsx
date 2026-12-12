@@ -152,7 +152,7 @@ export default function Backtesting() {
             <button
               onClick={runBacktest}
               disabled={running}
-              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold py-2.5 px-4 rounded-full transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <Play className="w-4 h-4 fill-current" />
               {running ? "Simulating Strategy..." : "Run Backtest Analysis"}

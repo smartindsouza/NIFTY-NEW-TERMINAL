@@ -241,7 +241,7 @@ export default function SwapSweepBacktest() {
         </div>
 
         <button onClick={run} disabled={running}
-          className="w-full md:w-auto bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold py-2.5 px-6 rounded-lg flex items-center justify-center gap-2 disabled:opacity-50">
+          className="w-full md:w-auto bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold py-2.5 px-6 rounded-full flex items-center justify-center gap-2 disabled:opacity-50">
           <Play className="w-3.5 h-3.5" /> {running ? 'Running on real candles…' : 'Run backtest'}
         </button>
         {err && <div className="text-xs text-rose-500">{err}</div>}

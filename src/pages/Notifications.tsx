@@ -213,7 +213,7 @@ export default function Notifications() {
           <button
             onClick={generateGamePlan}
             disabled={isGeneratingPlan || notifications.length === 0}
-            className="flex items-center gap-2 justify-center lg:justify-start px-3 py-2 text-xs bg-primary/20 hover:bg-primary/30 text-primary font-bold border border-primary/30 rounded-lg transition-all whitespace-nowrap min-w-max w-full disabled:opacity-50"
+            className="flex items-center gap-2 justify-center lg:justify-start px-3 py-2 text-xs bg-primary/20 hover:bg-primary/30 text-primary font-bold border border-primary/30 rounded-full transition-all whitespace-nowrap min-w-max w-full disabled:opacity-50"
           >
             <Bot className={cn("w-4 h-4", isGeneratingPlan && "animate-bounce")} />
             {isGeneratingPlan ? "Thinking..." : "AI Game Plan"}

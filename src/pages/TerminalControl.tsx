@@ -669,7 +669,7 @@ export default function TerminalControl() {
 
               <button
                 onClick={testAlert}
-                className="w-full bg-card hover:bg-accent hover:text-accent-foreground border border-0 text-xs font-semibold py-2.5 px-4 rounded-lg text-foreground/90 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full bg-card hover:bg-accent hover:text-accent-foreground border border-0 text-xs font-semibold py-2.5 px-4 rounded-full text-foreground/90 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Volume2 className="w-4 h-4 text-primary" />
                 Trigger Sample Strike Alert
@@ -812,9 +812,12 @@ export default function TerminalControl() {
               <h2 id="unsaved-title" className="text-base font-bold">Save your changes?</h2>
               <p className="text-xs text-muted-foreground leading-relaxed">You changed settings on this screen. Save them, or discard them and go back to how they were.</p>
             </div>
+            {/* PILLS (12 Dec 2026; Martin: "Make these bottom buttons into pill
+                shaped. Always remember to make the buttons pill shaped when there
+                is a single line text inside it"). They were square-cornered. */}
             <div className="grid grid-cols-2 gap-2">
-              <button onClick={() => finishMove(false)} className="py-2.5 text-sm font-semibold bg-foreground/5 hover:bg-foreground/10 text-foreground transition-colors">Discard</button>
-              <button onClick={() => finishMove(true)} className="py-2.5 text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 transition-opacity">Save</button>
+              <button onClick={() => finishMove(false)} className="rounded-full py-2.5 text-sm font-semibold bg-foreground/5 hover:bg-foreground/10 text-foreground transition-colors">Discard</button>
+              <button onClick={() => finishMove(true)} className="rounded-full py-2.5 text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 transition-opacity">Save</button>
             </div>
           </div>
         </div>
