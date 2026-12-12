@@ -403,9 +403,9 @@ export default function TradeJournal() {
     return (
       <div key={t.id} data-trade={t.id} data-trade-state={open ? 'open' : 'closed'} className="rounded-[12px] bg-card border border-border">
         <button type="button" onClick={() => { setOpenId(expanded ? null : t.id); setCostOpen(null); }}
-          className="relative block w-full text-left pl-[12.5px] pr-3 pt-[16px] pb-[13px] text-[12px] leading-none">
+          className="relative block w-full text-left pl-[12.5px] pr-3 pt-[14px] pb-[11px] text-[12px] leading-none">
           <div data-trade-line="when" className="font-medium text-muted-foreground/80 pr-[150px] lg:pr-[112px] truncate">{t.product || 'NRML'} • {timeOf(t.entry_time)}{out}</div>
-          <div className="absolute right-3 top-3 flex items-center gap-2">
+          <div className="absolute right-3 top-[10px] flex items-center gap-2">
             {t.test_mode ? <span className={cn(CHIP, CHIP_AMBER)}>Test</span> : null}
             {t.simulated ? <span className={cn(CHIP, CHIP_AMBER)}>Sim</span> : null}
             {/* Entry is Kite's previous close, not a price this account paid: the
@@ -414,11 +414,11 @@ export default function TradeJournal() {
             <span data-trade-chip="state" className={cn(CHIP, CHIP_BLUE)}>{open ? 'Open' : reasonWord(t.exit_reason)}</span>
             <span data-trade-chip="side" className={cn(CHIP, t.side === 'SELL' ? CHIP_RED : CHIP_GREEN)}>{t.side === 'SELL' ? 'Sell' : 'Buy'}</span>
           </div>
-          <div className="mt-[13px] flex items-center justify-between gap-3">
+          <div className="mt-[11px] flex items-center justify-between gap-3">
             <span data-trade-line="name" className="font-semibold text-foreground truncate" title={t.tradingsymbol}>{orderName(t.tradingsymbol)}</span>
             <span data-trade-line="qty" className="shrink-0 font-medium text-foreground">Qty {t.qty}</span>
           </div>
-          <div className="mt-3 flex items-center justify-between gap-3">
+          <div className="mt-[10px] flex items-center justify-between gap-3">
             <span data-trade-line="prices" className="font-semibold text-muted-foreground/80 truncate">Entry {inr2(t.entry_price)}{open ? '' : ` • Exit ${inr2(t.exit_price)}`}</span>
             <span data-trade-returns="" className={cn('shrink-0 font-semibold', tone(r))}>{signed(r)}</span>
           </div>
@@ -540,12 +540,12 @@ export default function TradeJournal() {
           const isOpen = openDays[key] ?? i === 0;
           return (
             <div key={g.day} data-day={g.day} data-day-open={isOpen ? '1' : '0'} className="border-b border-border">
-              <button type="button" onClick={() => setOpenDays((o) => ({ ...o, [key]: !isOpen }))} className="relative block w-full text-left pt-[15px] pb-[13px]">
+              <button type="button" onClick={() => setOpenDays((o) => ({ ...o, [key]: !isOpen }))} className="relative block w-full text-left pt-[12px] pb-[11px]">
                 <span className="block text-[12px] leading-none font-semibold text-foreground/90">{dayTitle(g.day, today)}</span>
                 {/* Lemonn's arrowhead is 12pt across, its stroke included — this
                     one in a 20.5px box — and it is hung on the row, not set in
                     it, so the row is as tall as the day's name and no taller. */}
-                <span className="absolute right-[1.7px] top-[9.8px] text-muted-foreground/80">{isOpen ? <ChevronUp size={20.5} strokeWidth={2} /> : <ChevronDown size={20.5} strokeWidth={2} />}</span>
+                <span className="absolute right-[1.7px] top-[6.8px] text-muted-foreground/80">{isOpen ? <ChevronUp size={20.5} strokeWidth={2} /> : <ChevronDown size={20.5} strokeWidth={2} />}</span>
               </button>
               {isOpen && (
                 <div className="space-y-3 pb-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:items-start">
@@ -940,8 +940,12 @@ export default function TradeJournal() {
           of Open / History, which Martin marked as a glitch. With them went the
           sheet's 24px top padding, the "huge gap" he marked between the card
           and the buttons: it is the card's 14px now. That, 8px less above "All
-          Trades" and 12px less around each day's title, brings the trades up
-          about 44px, so on his phone the first three end above the bottom bar. */}
+          Trades" and 17px less around each day's title, brings the trades up
+          about 49px. Each trade card is also 8px shorter (14px / 11px / 10px
+          between its edges and lines, from 16 / 13 / 13 / 12), Martin: "None of
+          the cards should sit behind the bottom bar". On his iPhone (430 x 932pt,
+          59pt status bar, 34pt home indicator, the bar's top at 838pt) the
+          third card of the day now ends about 50pt above the bar. */}
       <div>
         <div className="bg-background px-4 max-md:px-[var(--card-gutter,16px)] lg:px-0 pb-8 overflow-hidden">
           {/* THE SHEET SLIDES (see FUNDS ARE PART OF THE JOURNAL PAGE NOW). Two

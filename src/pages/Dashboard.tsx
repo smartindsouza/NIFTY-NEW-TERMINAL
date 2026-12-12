@@ -387,8 +387,13 @@ export function Dashboard() {
             exactly above the bottom bar with a small gap". So the body starts
             12px under the "live at" line (it was 24px), the signal is 23px (it
             was 27px), and the gaps above, inside and below the range bar are 4
-            to 8px smaller: about 42px in all, which on his 402px-wide phone
-            leaves about 19px between the card and the bar. */}
+            to 8px smaller: about 42px in all. Then (Martin: "None of the cards
+            should sit behind the bottom bar") the trade plan's box has 16px
+            padding (20px), 12px between rows (16px), and an 112px label column
+            (130px), so "Decisive 15-min close beyond support/resistance" wraps
+            less: about 20px more. Simulated at his iPhone's 430 x 932pt with its
+            59pt status bar and 34pt home indicator, the card ends 28pt above
+            the bar's top (838pt). */}
         <div className="px-6 pt-3 pb-6">
            {/* Stacked: the signal on its own line, the score balance beneath it.
                The signal is 10% smaller than before (text-3xl is 30px / 36px). */}
@@ -460,20 +465,20 @@ export function Dashboard() {
              );
            })()}
 
-           <div className="space-y-4 text-xs font-mono bg-secondary/30 dark:bg-black/20 p-5 rounded-xl border border-border">
-             <div className="grid grid-cols-[130px_1fr] items-center gap-4">
+           <div className="space-y-3 text-xs font-mono bg-secondary/30 dark:bg-black/20 p-4 rounded-xl border border-border">
+             <div className="grid grid-cols-[112px_1fr] items-center gap-3">
                <span className="text-primary uppercase tracking-wider font-bold text-[10px] bg-primary/10 px-2 py-1 rounded w-fit">ENTRY</span>
                <span className="text-muted-foreground font-sans">{decision.entry}</span>
              </div>
-             <div className="grid grid-cols-[130px_1fr] items-center gap-4">
+             <div className="grid grid-cols-[112px_1fr] items-center gap-3">
                <span className="text-primary uppercase tracking-wider font-bold text-[10px] bg-primary/10 px-2 py-1 rounded w-fit">STOP LOSS</span>
                <span className="text-muted-foreground font-sans">{decision.stopLoss}</span>
              </div>
-             <div className="grid grid-cols-[130px_1fr] items-center gap-4">
+             <div className="grid grid-cols-[112px_1fr] items-center gap-3">
                <span className="text-primary uppercase tracking-wider font-bold text-[10px] bg-primary/10 px-2 py-1 rounded w-fit">TARGET 1</span>
                <span className="text-muted-foreground font-sans">{decision.target1}</span>
              </div>
-             <div className="grid grid-cols-[130px_1fr] items-center gap-4">
+             <div className="grid grid-cols-[112px_1fr] items-center gap-3">
                <span className="text-primary uppercase tracking-wider font-bold text-[10px] bg-primary/10 px-2 py-1 rounded w-fit flex gap-1">INVALIDATION</span>
                <span className="text-muted-foreground font-sans">{decision.invalidation}</span>
              </div>
