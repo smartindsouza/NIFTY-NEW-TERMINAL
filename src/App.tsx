@@ -180,7 +180,6 @@ export default function App() {
   // every tick, and watching the whole page would measure on each.
   const [toastSpace, setToastSpace] = useState(0);
   useEffect(() => {
-    if (!onChart) { setToastSpace(0); return; }
     let raf = 0;
     const phone = () => window.matchMedia('(max-width: 767px)').matches;
     const measure = () => {
@@ -191,7 +190,7 @@ export default function App() {
         const h = live.reduce((m, t) => Math.max(m, t.offsetHeight), 0);
         // Phone: the toast sits where the page begins and the chart page's own
         // 16px top padding is the gap under it. Desktop: 12px above and below.
-        setToastSpace(h ? (phone() ? h : h + 24) : 0);
+        setToastSpace(h ? (phone() ? h : onChart ? h + 24 : h) : 0);
       });
     };
     const mo = new MutationObserver(measure);
@@ -210,6 +209,19 @@ export default function App() {
     const t = window.setInterval(attach, 1000);
     return () => { mo.disconnect(); cancelAnimationFrame(raf); window.clearInterval(t); };
   }, [onChart]);
+  // EVERY SCREEN, NOT ONLY THE CHART (12 Dec 2026; Martin, with "Settings saved"
+  // over Home's first card: "I had told previously to show all notifications at
+  // the top of the screen by sliding the rest of the cards below"). The chart
+  // was the only route with the spacer; other pages kept the toast floating
+  // 100px down over their cards. Now every route has it. On a scrolled page the
+  // spacer is above the screen, and Chrome's scroll anchoring would hold the
+  // content still (so the toast would cover it); anchoring is switched off
+  // while a toast shows, so what is on screen slides down under it there too.
+  // (iOS Safari has no scroll anchoring, so it already behaves this way.)
+  useEffect(() => {
+    const el = document.documentElement;
+    if (toastSpace > 0) { el.style.overflowAnchor = 'none'; return () => { el.style.overflowAnchor = ''; }; }
+  }, [toastSpace > 0]);
   // The chart page's mobile toolbar has a diagnostics icon that dispatches this
   // event (the Cpu state lives here in the shell).
   useEffect(() => {
@@ -329,7 +341,7 @@ export default function App() {
             ENDS WHERE THE FIXED BUTTONS BEGIN in AdvancedChart). The desktop is as
             it was: a fixed-height column that does not scroll. */}
         <main className={`flex-1 w-full relative bg-transparent pl-0 ${isFocusedChart ? '' : 'md:pl-[80px]'} pt-[max(env(safe-area-inset-top),12px)] ${onChart ? 'md:pt-0 md:pb-0 md:h-screen md:min-h-0 md:flex-none md:flex md:flex-col md:overflow-hidden' : 'md:pt-8 md:pb-12 overflow-y-auto'} pr-0 ${onChart ? '' : 'md:pr-6 lg:pr-8'} ${onChart ? 'pb-24 max-md:pb-0' : 'pb-24'}`}>
-          {onChart && <div aria-hidden="true" data-toast-space={toastSpace} className="shrink-0" style={{ height: toastSpace, transition: 'height 0.3s ease' }} />}
+          {<div aria-hidden="true" data-toast-space={toastSpace} className="shrink-0" style={{ height: toastSpace, transition: 'height 0.3s ease' }} />}
           <ActivePositions />
           <Suspense fallback={<TerminalLoader />}>
             <Switch>
@@ -454,7 +466,7 @@ export default function App() {
         visibleToasts={1}
         duration={2500}
         gap={4}
-        offset={{ top: onChart ? '12px' : '72px' }}
+        offset={{ top: '12px' }}
         /* 84px on a phone (11 Dec 2026; Martin: "Bring this notification ribbon
            slightly below so the gap between the sides and the top are the same
            with respect to the card behind it"). The chart's card begins 76px down,
@@ -465,10 +477,10 @@ export default function App() {
            100px since the chart page took the 16px gap under the status bar that
            every other page has (THE GAP UNDER THE STATUS BAR, AdvancedChart.tsx):
            its card now begins at 92px. */
-        /* On the chart route the toast sits at the top, where the page begins,
-           and the page moves down to make room (NOTIFICATIONS PUSH THE CHART
-           DOWN, above). */
-        mobileOffset={{ top: onChart ? 'max(env(safe-area-inset-top, 0px), 12px)' : 'calc(env(safe-area-inset-top, 0px) + 100px)', left: '12px', right: '12px' }}
+        /* On every route the toast sits at the top, where the page begins, and
+           the page moves down to make room (NOTIFICATIONS PUSH THE CHART DOWN
+           and EVERY SCREEN, above). */
+        mobileOffset={{ top: 'max(env(safe-area-inset-top, 0px), 12px)', left: '12px', right: '12px' }}
         toastOptions={{
           classNames: { toast: "cn-toast" },
           style: { fontSize: '12px', padding: '7px 12px', minHeight: '0', width: 'fit-content', maxWidth: 'calc(100vw - 24px)', margin: '0 auto', borderRadius: '9999px' },
