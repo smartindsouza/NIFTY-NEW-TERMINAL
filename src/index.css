@@ -530,6 +530,15 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
 }
 .fcard-top:not(:has(.fcard-chip)) > .fcard-tab, .fcard-top:not(:has(.fcard-chip)) > [data-slot='card-header'] {
     max-width: calc(100% - var(--fc-slope) - 18px);
+    /* AS WIDE AS A TAB BESIDE A CHIP (12 Dec 2026). Martin, with Home's three
+       cards stacked: "the today's bias tab width is not inline with the nifty
+       50 and ai decision tabs. Make them uniform width". A tab with a chip
+       beside it is the card less the 164px chip and its 34px margin (rules
+       below); a tab with no chip was only as wide as its title, so Today's
+       bias stopped about 50px short of the two under it. It is now at least
+       that wide, its slope over the same spot, and a longer title may still
+       take it further, up to the cap above. */
+    min-width: calc(100% - 164px - 34px);
 }
 .fcard-top > .fcard-tab > *, .fcard-top > [data-slot='card-header'] > * {
     min-width: 0;
