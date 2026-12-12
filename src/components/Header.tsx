@@ -465,13 +465,19 @@ export function Header() {
                 // where the bar begins, so the bar's buttons are live under it —
                 // and they changed the page without closing the sheet over it.
                 onClick={() => { closeDiagnostics(); setMoreOpen(false); }}
-                className="flex-1 min-w-0 flex flex-col items-center justify-center relative"
+                className="flex-1 min-w-0 flex flex-col items-center justify-center relative pt-[2px]"
               >
                 {showBlink && <span className="absolute top-2 left-1/2 translate-x-2 w-1.5 h-1.5 bg-primary rounded-full z-10" />}
-                <Icon className={cn('w-5 h-5 transition-colors', active ? 'text-primary' : 'text-foreground/85')} strokeWidth={active ? 2.3 : 1.8} />
+                {/* SMALLER, TO SIT IN THE MIDDLE OF THE DOME (12 Dec 2026; Martin:
+                    "Keep the icons and its labels smaller to fit them in the
+                    center"). At 20px with 9.5px names the open tab's icon and
+                    name came close to the dome's top and its S-curves; at 17px
+                    and 8.5px the stack sits clear of the line all round, centred
+                    on the line's height rather than the bar's. */}
+                <Icon className={cn('w-[17px] h-[17px] transition-colors', active ? 'text-primary' : 'text-foreground/85')} strokeWidth={active ? 2.3 : 1.8} />
                 {/* The open tab's dot, under its icon, in the accent. */}
-                <span className={cn('mt-[3px] h-[4px] w-[4px] rounded-full transition-opacity', active ? 'bg-primary opacity-100' : 'opacity-0')} />
-                <span className={cn('mt-[2px] text-[9.5px] leading-none font-medium truncate max-w-full', active ? 'text-foreground' : 'text-foreground/80')}>{shortLabels[link.href] || link.label}</span>
+                <span className={cn('mt-[3px] h-[3.5px] w-[3.5px] rounded-full transition-opacity', active ? 'bg-primary opacity-100' : 'opacity-0')} />
+                <span className={cn('mt-[2.5px] text-[8.5px] leading-none font-medium truncate max-w-full', active ? 'text-foreground' : 'text-foreground/80')}>{shortLabels[link.href] || link.label}</span>
               </Link>
             );
           })}
