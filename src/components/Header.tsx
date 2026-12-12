@@ -674,8 +674,14 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
       const lean = Hl * 0.44;
       const C1 = [midX - lean / 2, bot], C2 = [midX + lean / 2, top];
       const rr = mid - top;
-      line += ` L ${f(start[0] + 2)} ${f(bot)}`;
-      line += corner([start[0], bot], C1, C2, Hl * 0.3) + corner(C1, C2, [endX, top], Hl * 0.32);
+      // ONE SMOOTH S (12 Dec 2026; Martin, circling it: "Make this curve much
+      // smoother. The line looks like straight line joined by curved on the
+      // either sides"). It was two rounded corners with a straight slope between
+      // them. It is now a single cubic over the same span, leaving the bottom
+      // flat and arriving at the top flat, its handles each 55% of the span, so
+      // it bends all the way up with no straight stretch.
+      const x0 = C1[0] - Hl * 0.3, x1 = C2[0] + Hl * 0.32, d = (x1 - x0) * 0.55;
+      line += ` L ${f(x0)} ${f(bot)} C ${f(x0 + d)} ${f(bot)} ${f(x1 - d)} ${f(top)} ${f(x1)} ${f(top)}`;
       line += ` L ${f(endX)} ${f(top)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(endX + rr)} ${f(mid)}`;
       // the tail round the end, fading, drawn on its own with a gradient down it
       const ea = 58 * Math.PI / 180;
