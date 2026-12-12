@@ -27,23 +27,24 @@ Rules Martin has asked to be followed on every change, not only the one where he
 ## Saved designs
 
 Martin can ask to go back to a saved design by its name ("revert to Folder
-Cards"). Each one is an annotated git tag on the commit where he signed it off.
+Cards"). Each one is a branch on GitHub, pinned at the commit he signed off on (tags are
+refused by this environment's git proxy, so they are branches). Never commit to one.
 
-| Name | Tag | Version | Saved |
+| Name | Branch | Version | Saved |
 |---|---|---|---|
-| **Folder Cards** | `design/folder-cards` | 582 | 12 Dec 2026, Martin: "Right now everything looks perfect" |
+| **Folder Cards** | `design/folder-cards` (7eef265) | 582 | 12 Dec 2026, Martin: "Right now everything looks perfect" |
 
 Folder Cards: every card a folder card (tab on the left, glowing accent chip,
 34px corners on tab and body alike), the curved bottom bar with the accent line,
 the option chain as the NIFTY 50 card's body, the More sheet as a folder card,
 Today's bias closed by default, every page opening at its top.
 
-**How to revert to one.** The tag holds the whole app, features included, so do not
+**How to revert to one.** The branch holds the whole app, features included, so do not
 check the whole tree out: restore the LOOK and keep any work done since. Run
-`git diff design/folder-cards -- src/index.css src/components src/pages src/App.tsx`.
+`git fetch origin design/folder-cards && git diff FETCH_HEAD -- src/index.css src/components src/pages src/App.tsx`.
 Put back the styling and layout changes (CSS, class names, markup, card shapes),
-and keep any new features and data logic since the tag. Bump VERSION, verify with
-screenshots against the tag's look, and deploy as usual.
+and keep any new features and data logic since then. Bump VERSION, verify with
+screenshots against that commit's look, and deploy as usual.
 
 Martin's own picks (accent colour, theme, the temporary dark colour pickers) live
 in his browser's settings, not in the code. A revert neither saves nor resets them.
