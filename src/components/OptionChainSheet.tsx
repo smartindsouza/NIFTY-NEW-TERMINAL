@@ -792,14 +792,24 @@ export function OptionChainSheet({ onClose, start }: { onClose: () => void; star
   // With the top in use the sheet begins where the price line ends, measured
   // (and again if the screen changes); the layer behind its rounded corners is
   // the price line's own colour.
+  // INSIDE THE NIFTY 50 CARD (12 Dec 2026). Martin, with the chain up under the
+  // chart's tabs: "show it within the card style but with the nifty 50 tab above
+  // it". It ran the full width of the screen in a block of its own under the
+  // price row. It is now the rest of that card's body: the same left and right
+  // edges as the price row (measured, with the top), the body's colour, the
+  // card's 34px corners at its foot, and the page's own colour round it, so the
+  // tab, the price and the chain read as one folder card.
   const [topPx, setTopPx] = useState<number | null>(null);
+  const [sidePx, setSidePx] = useState<{ l: number; r: number } | null>(null);
   useEffect(() => {
     if (!openTop) return;
     const read = () => {
       try {
         const el = document.querySelector('[data-layout="price"]') as HTMLElement | null;
-        const b = el ? Math.round(el.getBoundingClientRect().bottom) : 0;
+        const rc = el ? el.getBoundingClientRect() : null;
+        const b = rc ? Math.round(rc.bottom) : 0;
         setTopPx(b > 60 && b < window.innerHeight * 0.4 ? b : null);
+        setSidePx(rc && rc.width > 200 ? { l: Math.max(0, Math.round(rc.left)), r: Math.max(0, Math.round(window.innerWidth - rc.right)) } : null);
       } catch (e) {}
     };
     read();
@@ -821,12 +831,12 @@ export function OptionChainSheet({ onClose, start }: { onClose: () => void; star
   return createPortal(
     <div data-chain-sheet={wide ? 'wide' : openTop ? 'open-top' : fullTop ? 'full' : ''}
       className={openTop
-        ? `${leaving ? 'chain-sheet-down' : 'chain-sheet-up'} fixed inset-x-0 bottom-0 z-[150] flex flex-col justify-end ${topPx != null ? 'bg-card' : ''}`
+        ? `${leaving ? 'chain-sheet-down' : 'chain-sheet-up'} fixed inset-x-0 bottom-0 z-[150] flex flex-col justify-end ${topPx != null ? (sidePx ? 'bg-background' : 'bg-card') : ''}`
         : `${leaving ? 'chain-dim-out' : 'chain-dim-in'} fixed inset-0 z-[150] flex flex-col justify-end md:items-center md:justify-center bg-black/75`}
-      style={openTop && topPx != null ? { top: topPx } : undefined}
+      style={openTop && topPx != null ? { top: topPx, ...(sidePx ? { paddingLeft: sidePx.l, paddingRight: sidePx.r, paddingBottom: 'max(env(safe-area-inset-bottom), 12px)' } : {}) } : undefined}
       onAnimationEnd={(e) => { if (leaving && e.animationName === 'chain-sheet-down') onClose(); }}
       onClick={openTop ? undefined : leave}>
-      <div style={openTop && topPx != null ? { height: '100%', minHeight: 0 } : fullTop ? { height: '100dvh', paddingTop: 'env(safe-area-inset-top)' } : undefined} className={wide
+      <div style={openTop && topPx != null ? { height: '100%', minHeight: 0, ...(sidePx ? { background: 'var(--card)', borderRadius: '0 0 34px 34px' } : {}) } : fullTop ? { height: '100dvh', paddingTop: 'env(safe-area-inset-top)' } : undefined} className={wide
         ? 'w-[min(1600px,calc(100vw-48px))] h-[calc(100dvh-48px)] rounded-xl overflow-hidden border border-foreground/10'
         : `${openTop ? '' : leaving ? 'chain-sheet-down ' : 'chain-sheet-up '}w-full md:w-[430px] h-[calc(100dvh-152px)] min-h-[60dvh] md:h-[min(780px,90dvh)] ${openTop || fullTop ? 'rounded-none' : 'rounded-t-xl'} ${fullTop ? 'bg-card ' : ''}md:rounded-xl overflow-hidden`} onClick={(e) => e.stopPropagation()}>
         <OptionChainView key={`${wide ? 'wide' : 'narrow'}|${underlyingOf(shown?.underlying).name}`} onPicked={onClose} start={shown} wide={wide} onClose={leave}
