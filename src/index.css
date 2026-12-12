@@ -760,6 +760,13 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
         margin-top: 0;
         min-width: 0;
         border-radius: 26px;
+        /* AN OUTLINE (12 Dec 2026). Martin, with the options list open on the
+           light theme: "I also need a outline for this drop down list since it
+           blends in with the background". Its edge was border-white/10, white
+           on a white card in the light theme and next to nothing in the dark,
+           so the list read as part of the card under it. A hairline in the
+           text's own colour shows in every theme. Both lists, so they match. */
+        border: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent) !important;
     }
     /* The accent tab's box clips (BEHIND THE CHART, NOT OVER IT below), and a
        clip walls in its contents as a z-index does; its list is never open while
