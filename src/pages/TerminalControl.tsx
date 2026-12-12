@@ -350,6 +350,44 @@ export default function TerminalControl() {
                   </div>
                 </div>
 
+                {/* TEMPORARY (12 Dec 2026; Martin: "give me temporary background
+                    color picker when in dark mode. Once I set the perfect
+                    background. I will tell you to remove it"). The page and the
+                    card colour of the dark theme, shown only while it is on
+                    screen. Remove with darkBg/darkCard in useUserSettings and
+                    the style in App.tsx. */}
+                {resolvedTheme === 'dark' && (
+                  <div className="space-y-1.5" data-dark-colours="">
+                    <label className="text-xs text-muted-foreground font-medium">Dark theme colours (temporary)</label>
+                    <div className="flex items-center gap-4 flex-wrap">
+                      {([
+                        { key: "darkBg" as const, label: "Background", def: "#111116" },
+                        { key: "darkCard" as const, label: "Cards", def: "#1d1d26" },
+                      ]).map((c) => (
+                        <div key={c.key} className="flex items-center gap-2">
+                          <div className="relative w-9 h-9 rounded-full overflow-hidden border border-muted-foreground/25 cursor-pointer shrink-0">
+                            <input
+                              type="color"
+                              value={settings[c.key] || c.def}
+                              onChange={(e) => updateSetting(c.key, e.target.value)}
+                              aria-label={`Dark theme ${c.label.toLowerCase()} colour`}
+                              className="absolute inset-0 w-[200%] h-[200%] -translate-x-1/4 -translate-y-1/4 cursor-pointer p-0 border-0 outline-none bg-transparent"
+                              style={{ appearance: "none", WebkitAppearance: "none" }}
+                            />
+                          </div>
+                          <div className="leading-tight">
+                            <div className="text-xs text-foreground/90">{c.label}</div>
+                            <div className="text-[10px] font-mono text-muted-foreground">{settings[c.key] || c.def}</div>
+                          </div>
+                        </div>
+                      ))}
+                      {(settings.darkBg || settings.darkCard) && (
+                        <button type="button" onClick={() => { updateSetting("darkBg", ""); updateSetting("darkCard", ""); }} className="text-xs text-primary px-3 py-1.5">Reset</button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {/* THE GREEN ALTERNATIVE, one per theme: what green becomes while
                     accent mode is on (red becomes the accent itself). Shown only
                     while the mode is on, the theme on screen marked. */}

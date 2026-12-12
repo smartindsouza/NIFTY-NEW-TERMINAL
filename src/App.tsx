@@ -287,6 +287,14 @@ export default function App() {
             --sidebar-primary: ${settings.accentColor};
             --ring: ${settings.accentColor}80;
           }
+          ${settings.darkBg || settings.darkCard ? `
+          /* TEMPORARY dark colour pickers (Design & Theme). html.dark .dark as
+             well, because the app's own wrapper carries the theme class and
+             index.css's .dark would set the tokens again on it. */
+          html.dark, html.dark .dark {
+            ${settings.darkBg ? `--background: ${settings.darkBg}; --sidebar: ${settings.darkBg};` : ''}
+            ${settings.darkCard ? `--card: ${settings.darkCard}; --popover: ${settings.darkCard};` : ''}
+          }` : ''}
           :root {
             --accent-up-light: ${settings.accentUpLight || '#94969e'};
             --accent-up-dark: ${settings.accentUpDark || '#f0f0f0'};
