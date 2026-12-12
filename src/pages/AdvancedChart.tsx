@@ -20093,7 +20093,17 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               Lemonn has them, and the clock that used to sit beside the title.
               The two spans are filled in by a timer (see THE PRICE IN THE HEADER). */}
           {!isPane && !isFocusedChart && (
-            <div data-layout="price" className="relative md:hidden shrink-0 flex items-end justify-between gap-3 px-2.5 pt-1.5 pb-1.5 bg-card">
+            /* SHORTER, AND 20px IN (12 Dec 2026). Martin, with the price row:
+               "reduce the height of this part and increase the padding for this
+               text on the left side". Under the tabs the card's body begins as
+               the 34px strip at the foot of the header (data-chart-head-body),
+               and this row started below it, so the price stood 40px under the
+               body's top edge. The row now rises 20px into that strip and is
+               drawn above it, its top 20px see-through so the strip's curved
+               corners and top edge still show (a solid row would square them
+               off); the chart below gains the 20px. The price starts 20px in
+               from the card's edge instead of 10, clear of the body's corner. */
+            <div data-layout="price" className="relative z-[4] md:hidden shrink-0 flex items-end justify-between gap-3 pl-5 pr-2.5 pt-0 pb-1.5 -mt-5" style={{ background: 'linear-gradient(to bottom, transparent 20px, var(--card) 20px)' }}>
               <div className="min-w-0 flex items-baseline gap-2 whitespace-nowrap">
                 <span ref={headPriceRef} data-head="price" className="text-[22px] leading-7 font-bold tracking-tight text-foreground tabular-nums">—</span>
                 <span ref={headChangeRef} data-head="change" className="text-[11px] font-semibold tabular-nums" />
