@@ -193,6 +193,8 @@ export function Header() {
     .map((h) => orderedLinks.find((l) => l.href === h))
     .filter(Boolean) as typeof links;
   const moreLinks = orderedLinks.filter((l) => !primaryHrefs.includes(l.href));
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const activeHref = primaryHrefs.find((h) => isActive(h)) || null;
 
   return (
     <>
@@ -418,48 +420,129 @@ export function Header() {
     {!(scalpOpen && location === '/advanced-chart') && (
     <nav
       data-bottom-nav=""
-      className="md:hidden fixed bottom-0 left-0 right-0 z-50 h-[calc(4rem+env(safe-area-inset-bottom))] bg-sidebar border-t border-sidebar-border flex items-stretch justify-around px-1"
+      // THE FLOATING BAR WITH THE RAISED TAB (12 Dec 2026). Martin, with a picture
+      // of a dark floating pill bar (a round raised button at its left end, the
+      // icons with their names under them, and the open tab drawn as a tab that
+      // stands up out of the bar, outlined by a coloured line that rises over it
+      // in S-curves and runs along the bar's bottom on either side): "Use this
+      // exact design for the bottom bar with accent color for the curved line".
+      // The <nav> keeps the footprint the whole app is laid out around (4rem
+      // plus the home-indicator inset: sheets, pages and the chart's buttons all
+      // stop there), and is see-through; the pill floats inside it, at the card
+      // gutter so its sides line up with the cards. The round button at the left
+      // is More (it was the last tab). The line is drawn by BottomBarLine below.
+      className="md:hidden fixed bottom-0 left-0 right-0 z-50 h-[calc(4rem+env(safe-area-inset-bottom))] pointer-events-none"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      {primaryLinks.map((link) => {
-        const Icon = link.icon;
-        const active = isActive(link.href);
-        const showBlink = (link.href === '/notifications' && unreadCount > 0);
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            // …and puts the More sheet away (18 Nov 2026). Martin: "When more
-            // option is selected and tap on an icon like chart from the bottom
-            // bar, it switches the screen behind without opening the actual
-            // screen. I need to manually close this screen". The sheet ends
-            // where the bar begins, so the bar's buttons are live under it —
-            // and they changed the page without closing the sheet over it.
-            onClick={() => { closeDiagnostics(); setMoreOpen(false); }}
-            className={cn(
-              'flex-1 flex flex-col items-center justify-center gap-1 relative transition-colors',
-              active ? 'text-primary' : 'text-muted-foreground'
-            )}
-          >
-            {showBlink && <span className="absolute top-2.5 left-1/2 translate-x-2.5 w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse z-10" />}
-            <Icon className={cn('w-5 h-5 transition-transform', active && 'scale-110')} />
-            <span className="text-[9px] font-medium">{shortLabels[link.href] || link.label}</span>
-          </Link>
-        );
-      })}
-      <button
-        type="button"
-        onClick={() => { closeDiagnostics(); setMoreOpen((v) => !v); }}
-        className={cn(
-          'flex-1 flex flex-col items-center justify-center gap-1 transition-colors',
-          moreOpen ? 'text-primary' : 'text-muted-foreground'
-        )}
-      >
-        <Menu className="w-5 h-5" />
-        <span className="text-[9px] font-medium">More</span>
-      </button>
+      <div ref={barRef} data-bottom-bar="" className="pointer-events-auto absolute top-1 bottom-[calc(env(safe-area-inset-bottom)+4px)] left-[var(--card-gutter,16px)] right-[var(--card-gutter,16px)] rounded-full bg-card flex items-stretch pl-1.5 pr-3"
+        style={{ boxShadow: '0 10px 24px -8px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.25), inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent)' }}>
+        <BottomBarLine barRef={barRef} activeKey={activeHref} />
+        <button
+          type="button"
+          data-bottom-more=""
+          aria-label="More"
+          aria-pressed={moreOpen}
+          onClick={() => { closeDiagnostics(); setMoreOpen((v) => !v); }}
+          className="relative z-[1] self-center shrink-0 h-11 w-11 rounded-full flex items-center justify-center text-primary bg-foreground/[0.07] active:scale-95 transition-transform"
+          style={{ boxShadow: '0 4px 10px rgba(0,0,0,0.45), inset 0 1px 0 color-mix(in srgb, var(--foreground) 10%, transparent)' }}
+        >
+          <Menu className="w-5 h-5" strokeWidth={2.4} />
+        </button>
+        <div className="relative z-[1] flex-1 flex items-stretch ml-1">
+          {primaryLinks.map((link) => {
+            const Icon = link.icon;
+            const active = isActive(link.href);
+            const showBlink = (link.href === '/notifications' && unreadCount > 0);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                data-bottom-tab={link.href}
+                // …and puts the More sheet away (18 Nov 2026). Martin: "When more
+                // option is selected and tap on an icon like chart from the bottom
+                // bar, it switches the screen behind without opening the actual
+                // screen. I need to manually close this screen". The sheet ends
+                // where the bar begins, so the bar's buttons are live under it —
+                // and they changed the page without closing the sheet over it.
+                onClick={() => { closeDiagnostics(); setMoreOpen(false); }}
+                className="flex-1 min-w-0 flex flex-col items-center justify-center relative"
+              >
+                {showBlink && <span className="absolute top-2 left-1/2 translate-x-2 w-1.5 h-1.5 bg-primary rounded-full z-10" />}
+                <Icon className={cn('w-5 h-5 transition-colors', active ? 'text-primary' : 'text-foreground/85')} strokeWidth={active ? 2.3 : 1.8} />
+                {/* The open tab's dot, under its icon, in the accent. */}
+                <span className={cn('mt-[3px] h-[4px] w-[4px] rounded-full transition-opacity', active ? 'bg-primary opacity-100' : 'opacity-0')} />
+                <span className={cn('mt-[2px] text-[9.5px] leading-none font-medium truncate max-w-full', active ? 'text-foreground' : 'text-foreground/80')}>{shortLabels[link.href] || link.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
     </nav>
     )}
     </>
+  );
+}
+
+// THE LINE ROUND THE OPEN TAB (12 Dec 2026; see THE FLOATING BAR WITH THE RAISED
+// TAB). One accent stroke: along the bar's bottom from the round button, up in
+// an S-curve to the bar's top just before the open tab, across over it, down in
+// an S-curve after it, and along the bottom again round into the bar's right
+// end. Measured from the tab's own box, so it fits whatever width the tabs have
+// on the phone in hand. On a change of tab the raised part glides to the new
+// one: the two ends are eased from where they were (by hand, a frame at a time,
+// because iOS Safari cannot animate an SVG path's shape from CSS). With no tab
+// open (a page reached from More) the line runs flat along the bottom.
+function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivElement | null>; activeKey: string | null }) {
+  const [size, setSize] = useState({ w: 0, h: 0, left: 0 });
+  const span = useRef<{ a: number; b: number } | null>(null);
+  const [shape, setShape] = useState<{ a: number; b: number } | null>(null);
+  useEffect(() => {
+    const bar = barRef.current; if (!bar) return;
+    let raf = 0;
+    const measure = () => {
+      const r = bar.getBoundingClientRect();
+      const more = bar.querySelector('[data-bottom-more]') as HTMLElement | null;
+      const m = more ? more.getBoundingClientRect() : null;
+      setSize({ w: r.width, h: r.height, left: m ? m.right - r.left + 2 : r.height / 2 });
+      const tab = activeKey ? bar.querySelector(`[data-bottom-tab="${CSS.escape(activeKey)}"]`) as HTMLElement | null : null;
+      const to = tab ? (() => { const t = tab.getBoundingClientRect(); return { a: t.left - r.left + 2, b: t.right - r.left - 2 }; })() : null;
+      const from = span.current;
+      cancelAnimationFrame(raf);
+      if (!to || !from || (Math.abs(from.a - to.a) < 0.5 && Math.abs(from.b - to.b) < 0.5)) { span.current = to; setShape(to); return; }
+      const t0 = performance.now(), D = 320;
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+        const cur = { a: from.a + (to.a - from.a) * e, b: from.b + (to.b - from.b) * e };
+        span.current = cur; setShape(cur);
+        if (k < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    };
+    measure();
+    const ro = new ResizeObserver(() => measure());
+    ro.observe(bar);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+  }, [barRef, activeKey]);
+  const { w, h, left } = size;
+  if (!w || !h) return null;
+  const sw = 1.6, top = sw / 2 + 0.5, bot = h - sw / 2 - 1.5, rad = h / 2 - sw / 2 - 1.5;
+  const s = Math.min(22, h * 0.42); // how wide each S-curve is
+  const endX = w - h / 2;
+  let d = `M ${left} ${bot}`;
+  // The last tab has no room for an S-curve down after it: its raised part runs
+  // on along the top and turns down round the bar's right end instead.
+  const lastTab = !!shape && shape.b + s > endX;
+  if (shape) {
+    const a = Math.max(left + s, shape.a);
+    d += ` L ${a - s} ${bot} C ${a - s * 0.45} ${bot} ${a - s * 0.55} ${top} ${a} ${top}`;
+    if (!lastTab) { const b = shape.b; d += ` L ${b} ${top} C ${b + s * 0.55} ${top} ${b + s * 0.45} ${bot} ${b + s} ${bot}`; }
+  }
+  if (lastTab) d += ` L ${endX} ${top} A ${rad} ${rad} 0 0 1 ${endX + rad * Math.SQRT1_2} ${h / 2 - rad * Math.SQRT1_2}`;
+  // along the bottom, then a quarter round into the bar's right end
+  else d += ` L ${endX} ${bot} A ${rad} ${rad} 0 0 0 ${endX + rad * Math.SQRT1_2} ${h / 2 + rad * Math.SQRT1_2}`;
+  return (
+    <svg aria-hidden="true" data-bottom-line="" width={w} height={h} className="absolute inset-0 pointer-events-none" style={{ overflow: 'visible' }}>
+      <path d={d} fill="none" stroke="var(--primary)" strokeWidth={sw} strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 3px color-mix(in srgb, var(--primary) 55%, transparent))' }} />
+    </svg>
   );
 }
