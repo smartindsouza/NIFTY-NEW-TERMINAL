@@ -961,3 +961,16 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
 }
 .shade-slider::-moz-range-track { background: transparent; }
 .shade-slider:focus-visible { box-shadow: 0 0 0 2px var(--primary); }
+
+/* THE CHAIN CARD STANDS OUT FROM THE PAGE (12 Dec 2026). Martin: "if you look
+   at the option chain card closely, you cannot distinguish between the card
+   background and the actual background color. Because both have the same color.
+   I need the card to stand out in the background color". The chain's rows are
+   painted in the page's own colour (bg-background on its root), with only its
+   top row and the Strike column in the card's, so as the NIFTY 50 card's body
+   (OptionChainSheet, open-top) it melted into the page round it. There the rows
+   are the card's colour, like every card's body, and the Strike column, which
+   was the card's colour against them, is that a shade towards the text so it
+   still reads as its own column. The chain on other screens is unchanged. */
+[data-chain-sheet='open-top'] [data-chain=''] { background: var(--card); }
+[data-chain-sheet='open-top'] [data-chain-strikecol] { background: color-mix(in oklab, var(--card) 94%, var(--foreground)); }

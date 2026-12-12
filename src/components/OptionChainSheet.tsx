@@ -563,7 +563,7 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
       <div className="flex-1 min-h-0 flex flex-col" style={{ touchAction: 'pan-y' }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
         <div className="shrink-0 h-10 flex border-b border-foreground/[0.07]">
           <div className="overflow-hidden" style={{ width: sideW }}><div ref={(el) => { strips.current.callHead = el; }} className="flex h-full will-change-transform" style={{ width: cols.length * colW }}>{[...cols].reverse().map((c) => headCell(c, false))}</div></div>
-          <div className="shrink-0 flex items-center justify-center bg-card text-[12px] leading-none font-semibold" style={{ width: strikeW }}>Strike</div>
+          <div data-chain-strikecol="" className="shrink-0 flex items-center justify-center bg-card text-[12px] leading-none font-semibold" style={{ width: strikeW }}>Strike</div>
           <div className="overflow-hidden" style={{ width: sideW }}><div ref={(el) => { strips.current.putHead = el; }} className="flex h-full will-change-transform" style={{ width: cols.length * colW }}>{cols.map((c) => headCell(c, true))}</div></div>
         </div>
         {/* The list is a scroller of its own, so it must say for itself that only
@@ -574,7 +574,7 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
             : (
               <div className="relative flex" style={{ height: total }}>
                 {side(false)}
-                <div className="relative shrink-0 bg-card" style={{ width: strikeW, height: total }}>
+                <div data-chain-strikecol="" className="relative shrink-0 bg-card" style={{ width: strikeW, height: total }}>
                   {strikes.map((k, i) => {
                     const t = tags(k);
                     return (
