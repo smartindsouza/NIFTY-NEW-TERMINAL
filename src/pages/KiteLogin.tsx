@@ -137,25 +137,25 @@ export function KiteLogin() {
               last line sat on the card's bottom edge (Martin's screenshot, 12 Dec
               2026). */}
           <CardContent className="space-y-5 pt-1 pb-6">
-            <Button variant="outline" className={ok ? "bg-green-500/10 text-green-500 border-green-500/20 pointer-events-none" : "bg-red-500/10 text-red-500 border-red-500/20 pointer-events-none"}>
-              {ok ? <CheckCircle2 className="w-4 h-4 mr-2" /> : <Info className="w-4 h-4 mr-2" />}
+            <Button variant="outline" size="sm" className={ok ? "bg-green-500/10 text-green-500 border-green-500/20 pointer-events-none" : "bg-red-500/10 text-red-500 border-red-500/20 pointer-events-none"}>
+              {ok ? <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" /> : <Info className="w-3.5 h-3.5 mr-1.5" />}
               {dhanLoading ? 'Checking Dhan…' : ok ? 'Dhan Connected (Live)' : 'Dhan not connected'}
             </Button>
             {!dhanLoading && !ok && (
-              <p className="text-sm text-red-500">{dhan?.error || dhan?.lastLoginError || 'Dhan did not answer.'}</p>
+              <p className="text-xs text-red-500">{dhan?.error || dhan?.lastLoginError || 'Dhan did not answer.'}</p>
             )}
             <div className="divide-y divide-border rounded-md border border-border">
               {rows.map(([k, v]) => (
-                <div key={k} className="flex items-center justify-between gap-4 px-3 py-2.5 text-sm">
+                <div key={k} className="flex items-center justify-between gap-4 px-3 py-2.5 text-xs">
                   <span className="text-muted-foreground">{k}</span>
                   <span className="text-foreground text-right">{v}</span>
                 </div>
               ))}
             </div>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Prices, charts, positions and orders all go through Dhan. It logs in by itself every day, so there is nothing to do here, and no Zerodha login is needed.
             </p>
-            <Button onClick={() => setLocation('/')} className="bg-primary text-primary-foreground hover:bg-primary/90">
+            <Button onClick={() => setLocation('/')} className="text-xs h-8 bg-primary text-primary-foreground hover:bg-primary/90">
               Go to Dashboard
             </Button>
           </CardContent>
@@ -172,21 +172,21 @@ export function KiteLogin() {
         <FolderCard icon={<KeyRound className="w-4 h-4" />} title="Kite Login">
           <CardHeader className="pt-1">
             <div className="flex items-center gap-3">
-              <div className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">1</div>
-              <CardTitle className="text-lg">Set Redirect URL</CardTitle>
+              <div className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold">1</div>
+              <CardTitle className="text-sm font-semibold">Set Redirect URL</CardTitle>
             </div>
           </CardHeader>
           <CardContent className="space-y-4 pb-6">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Go to <a href="https://developers.kite.trade" target="_blank" rel="noreferrer" className="text-primary hover:underline">developers.kite.trade</a>, open your app, and set the redirect URL to this app's <code className="bg-muted px-1.5 py-0.5 rounded text-primary">/kite-login</code> page:
             </p>
             {/* The address breaks where it reads naturally, after "https://" and
                 before "/kite-login", not mid-word ("railway.ap" / "p/kite-login"
                 with break-all). A part still too wide for the box breaks inside. */}
-            <div className="bg-background rounded-xl p-3 font-mono text-sm text-primary [overflow-wrap:break-word] select-all">
+            <div className="bg-background rounded-xl p-3 font-mono text-xs text-primary [overflow-wrap:break-word] select-all">
               {(() => { const m = /^(https?:\/\/)?(.*?)(\/[^/]*)?$/.exec(appUrl || ''); return m ? <>{m[1]}<wbr />{m[2]}<wbr />{m[3]}</> : appUrl; })()}
             </div>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Copy the above URL and paste it as the redirect URL in your Kite app settings. After saving, come back here and click Login.
             </p>
           </CardContent>
@@ -195,25 +195,25 @@ export function KiteLogin() {
         <Card className="bg-card border-0 relative overflow-hidden">
           <CardHeader>
             <div className="flex items-center gap-3">
-              <div className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">2</div>
-              <CardTitle className="text-lg">Login with Zerodha</CardTitle>
+              <div className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold">2</div>
+              <CardTitle className="text-sm font-semibold">Login with Zerodha</CardTitle>
             </div>
 </CardHeader>
           <CardContent className="space-y-6">
             {error && (
-              <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-500 flex items-start gap-2">
+              <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-md text-xs text-red-500 flex items-start gap-2">
                  <Info className="w-4 h-4 mt-0.5 shrink-0" />
                  <p>{error}</p>
               </div>
             )}
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               After setting the redirect URL, click below. Kite will redirect you back here automatically with your token — no copy-pasting needed.
             </p>
             
             {authStatus?.status === 'connected' ? (
               <div className="flex flex-col items-start gap-3">
-                <Button variant="outline" className={authStatus.simulated ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20 hover:bg-emerald-500/20 pointer-events-none" : "bg-green-500/10 text-green-500 border-green-500/20 hover:bg-green-500/20 pointer-events-none"}>
-                  <CheckCircle2 className="w-4 h-4 mr-2" />
+                <Button variant="outline" size="sm" className={authStatus.simulated ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20 hover:bg-emerald-500/20 pointer-events-none" : "bg-green-500/10 text-green-500 border-green-500/20 hover:bg-green-500/20 pointer-events-none"}>
+                  <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
                   {/* The server reports which broker is live (11 Nov 2026, Zerodha -> Dhan
                       move). This label used to say "Kite Connected" for any connected
                       status, so with Dhan running it still claimed a Zerodha session. */}
@@ -228,13 +228,13 @@ export function KiteLogin() {
                     : "Your live Zerodha Kite session is authenticated and active for today."}
                 </p>
                 <div className="flex flex-wrap gap-3">
-                  <Button onClick={() => setLocation('/')} className="bg-primary text-primary-foreground hover:bg-primary/90">
+                  <Button onClick={() => setLocation('/')} className="text-xs h-8 bg-primary text-primary-foreground hover:bg-primary/90">
                     Go to Dashboard
                   </Button>
                   {/* Disconnect clears the Zerodha token only — meaningless on Dhan. */}
                   {authStatus.broker !== 'dhan' && (
-                  <Button variant="outline" onClick={() => handleDisconnect()} className="border-0 text-muted-foreground hover:text-foreground">
-                    <LogOut className="w-4 h-4 mr-2" />
+                  <Button variant="outline" onClick={() => handleDisconnect()} className="text-xs h-8 border-0 text-muted-foreground hover:text-foreground">
+                    <LogOut className="w-3.5 h-3.5 mr-1.5" />
                     Disconnect Session
                   </Button>
                   )}
@@ -248,9 +248,9 @@ export function KiteLogin() {
                       if (authStatus?.loginUrl) window.location.href = authStatus.loginUrl;
                     }}
                     disabled={!authStatus?.loginUrl}
-                    className="bg-primary text-primary-foreground hover:bg-primary/90"
+                    className="text-xs h-8 bg-primary text-primary-foreground hover:bg-primary/90"
                   >
-                    <ExternalLink className="w-4 h-4 mr-2" />
+                    <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
                     Connect Active Zerodha Account
                   </Button>
                   
@@ -258,9 +258,9 @@ export function KiteLogin() {
                     variant="outline"
                     onClick={handleSimulateAuth}
                     disabled={isAuthenticating}
-                    className="border-emerald-500/30 text-emerald-500 bg-emerald-500/5 hover:bg-emerald-500/10 hover:text-emerald-400"
+                    className="text-xs h-8 border-emerald-500/30 text-emerald-500 bg-emerald-500/5 hover:bg-emerald-500/10 hover:text-emerald-400"
                   >
-                    <Sparkles className="w-4 h-4 mr-2" />
+                    <Sparkles className="w-3.5 h-3.5 mr-1.5" />
                     Activate High-Fidelity Simulator
                   </Button>
                 </div>
@@ -282,16 +282,16 @@ export function KiteLogin() {
         <Card className="bg-card border-0 relative overflow-hidden">
           <CardHeader>
              <div className="flex items-center gap-3">
-              <div className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">3</div>
-              <CardTitle className="text-lg">Paste a Token</CardTitle>
+              <div className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold">3</div>
+              <CardTitle className="text-sm font-semibold">Paste a Token</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
-            <CardDescription>If the redirect didn't work or you already have a token from another source.</CardDescription>
+            <CardDescription className="text-xs">If the redirect didn't work or you already have a token from another source.</CardDescription>
             <Tabs defaultValue="request_token" className="w-full mt-2">
               <TabsList className="mb-4 bg-background">
-                <TabsTrigger value="request_token" className="data-[state=active]:bg-card rounded-full px-6">Request Token</TabsTrigger>
-                <TabsTrigger value="access_token" className="data-[state=active]:bg-card rounded-full px-6 opacity-50 cursor-not-allowed">Access Token</TabsTrigger>
+                <TabsTrigger value="request_token" className="data-[state=active]:bg-card rounded-full px-6 text-xs">Request Token</TabsTrigger>
+                <TabsTrigger value="access_token" className="data-[state=active]:bg-card rounded-full px-6 text-xs opacity-50 cursor-not-allowed">Access Token</TabsTrigger>
               </TabsList>
               <TabsContent value="request_token" className="space-y-4">
                 <div className="flex items-start gap-3 p-3 bg-secondary/30 rounded-md border border-0">
@@ -316,7 +316,7 @@ export function KiteLogin() {
                 <Button 
                   onClick={() => handleManualAuth()} 
                   disabled={!requestToken || isAuthenticating}
-                  className="bg-muted text-foreground hover:bg-muted/80"
+                  className="text-xs h-8 bg-muted text-foreground hover:bg-muted/80"
                 >
                   {isAuthenticating ? 'Authenticating...' : 'Authenticate'}
                 </Button>
