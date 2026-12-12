@@ -23,3 +23,12 @@ Rules Martin has asked to be followed on every change, not only the one where he
 - **Notifications appear at the top** of the screen and push the content down.
 - **Loading placeholders match the cards** they stand for, in size and position
   (`components/ui/loading-bars.tsx`).
+
+## Releasing
+
+- **Deploy without asking.** Martin, 12 Dec 2026: "Don't ask me to deploy in
+  future. Just deploy once your work is done." Once a change is verified (typecheck
+  shows only the known errors, the build passes, the change is checked by running
+  it) and committed with the version bump, push it to `main` (Railway deploys
+  `main`) and confirm the deployment succeeded. Do not end with "Do you want me to
+  deploy?".
