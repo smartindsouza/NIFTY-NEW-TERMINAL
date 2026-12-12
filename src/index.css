@@ -209,6 +209,22 @@
   box-shadow: none !important;
   filter: none !important;
 }
+/* EXCEPT THE CARDS' SILVER EDGE (12 Dec 2026). Martin: "Why is the silver
+   lining missing in the top part of the cards in the light theme". The rule
+   above takes every box-shadow off, and the cards draw their top hairline (and
+   the faint ones down their sides) as inset box-shadows, so in light mode the
+   body's top edge vanished into the white tab. These put back the hairlines
+   alone, not the soft shadows: the folder cards' bodies, the chart header's
+   body strip and the option chain card's edge layer. More specific than the
+   rule above, so their !important wins. */
+.light .fcard::before,
+.light [data-chart-head-body],
+.light [data-chain-edge] {
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--foreground) 22%, transparent),
+    inset 1px 0 0 color-mix(in oklab, var(--foreground) 5%, transparent),
+    inset -1px 0 0 color-mix(in oklab, var(--foreground) 5%, transparent) !important;
+}
 
 /* LIGHT MODE: the pale -300/-400 tints were chosen for dark surfaces and land
    at 1.5-3:1 against white — the sync icon and the FLAT badge in Martin's

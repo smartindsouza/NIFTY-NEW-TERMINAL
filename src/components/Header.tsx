@@ -711,6 +711,7 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
     line += ` L ${f(b0[0] + 12)} ${f(bot)}` + toEnd;
   }
   // the darker strip under the bottom run, tapering out at the bar's end
+  void stripFrom;
   const strip = stripFrom < endX ? `M ${f(stripFrom)} ${f(bot)}${toEnd} L ${f(w + 1)} ${f(endPt[1])} L ${f(w + 1)} ${f(h + 1)} L ${f(stripFrom)} ${f(h + 1)} Z` : '';
   const gx1 = startTip[0], gx2 = lastTab ? w + 20 : lineEnd;
   const at = (x: number) => Math.min(1, Math.max(0, (x - gx1) / (gx2 - gx1)));
@@ -735,7 +736,12 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
         </linearGradient>
       </defs>
       <g clipPath="url(#bb-clip)">
-        {strip && <path d={strip} fill="url(#bb-strip)" />}
+        {/* NO DARK STRIP UNDER THE BOTTOM RUN (12 Dec 2026). It filled the
+            band between the run and the bar's foot; since the run moved onto
+            the foot (v575) the band is a pixel or two, and its square start,
+            left of where the line curves down off the dome, showed as a short
+            grey line in the light theme (Martin: "There a small additional line
+            popping out in the area marked"). It is no longer drawn. */}
         {endTail && <path d={endTail} fill="none" stroke="url(#bb-tail)" strokeWidth={2} strokeLinecap="round"
           style={{ filter: 'drop-shadow(0 0 2.5px color-mix(in srgb, var(--primary) 60%, transparent))' }} />}
         <path d={line} fill="none" stroke="url(#bb-fade)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"

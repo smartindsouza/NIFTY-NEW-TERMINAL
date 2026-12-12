@@ -876,10 +876,12 @@ export function OptionChainSheet({ onClose, start }: { onClose: () => void; star
         // under the card: "Remove this bottom dark bar at the bottom of the screen
         // when the option chain card appears". The card stopped above the home
         // indicator and the page's colour showed below it. It now runs to the
-        // screen's foot, its corners nested in the phone's own, and keeps that
-        // room inside, in its own colour, so the rows and the cross stay clear
-        // of the indicator.
-        ...(sidePx ? { background: 'var(--card)', borderRadius: '34px', paddingBottom: 'env(safe-area-inset-bottom)', boxSizing: 'border-box' as const, position: 'relative' as const } : {}) } : fullTop ? { height: '100dvh', paddingTop: 'env(safe-area-inset-top)' } : undefined} className={wide
+        // screen's foot, its corners nested in the phone's own. The room for
+        // the indicator is the chain's own (its list's bottom padding and the
+        // cross's bottom offset both add the inset): v573 added it here as
+        // well, and in the light theme that showed as a blank white band under
+        // the last rows (Martin: "the bottom blank bar is still visible").
+        ...(sidePx ? { background: 'var(--card)', borderRadius: '34px', position: 'relative' as const } : {}) } : fullTop ? { height: '100dvh', paddingTop: 'env(safe-area-inset-top)' } : undefined} className={wide
         ? 'w-[min(1600px,calc(100vw-48px))] h-[calc(100dvh-48px)] rounded-xl overflow-hidden border border-foreground/10'
         : `${openTop ? '' : leaving ? 'chain-sheet-down ' : 'chain-sheet-up '}w-full md:w-[430px] h-[calc(100dvh-152px)] min-h-[60dvh] md:h-[min(780px,90dvh)] ${openTop || fullTop ? 'rounded-none' : 'rounded-t-xl'} ${fullTop ? 'bg-card ' : ''}md:rounded-xl overflow-hidden`} onClick={(e) => e.stopPropagation()}>
         <OptionChainView key={`${wide ? 'wide' : 'narrow'}|${underlyingOf(shown?.underlying).name}`} onPicked={onClose} start={shown} wide={wide} onClose={leave}
@@ -891,7 +893,7 @@ export function OptionChainSheet({ onClose, start }: { onClose: () => void; star
             of its own over the chain, the same 22% hairline along the top and
             5% down the sides as .fcard::before, taking no taps. */}
         {openTop && topPx != null && sidePx && (
-          <div aria-hidden="true" className="absolute inset-0 pointer-events-none z-[5]" style={{ borderRadius: 34,
+          <div aria-hidden="true" data-chain-edge="" className="absolute inset-0 pointer-events-none z-[5]" style={{ borderRadius: 34,
             boxShadow: 'inset 0 1px 0 color-mix(in oklab, var(--foreground) 22%, transparent), inset 1px 0 0 color-mix(in oklab, var(--foreground) 5%, transparent), inset -1px 0 0 color-mix(in oklab, var(--foreground) 5%, transparent)' }} />
         )}
       </div>
