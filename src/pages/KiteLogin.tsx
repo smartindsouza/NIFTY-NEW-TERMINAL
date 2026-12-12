@@ -133,7 +133,10 @@ export function KiteLogin() {
             strip with the connection card below it (11 Dec 2026). */}
         <FolderCard icon={<PlugZap className="w-4 h-4" />} title="Broker: Dhan" chip={dhanLoading ? 'Checking' : ok ? 'Live' : 'Offline'}
           chipTone={dhanLoading ? 'muted' : ok ? 'up' : 'down'}>
-          <CardContent className="space-y-5 pt-1">
+          {/* pb-6: a FolderCard body has no padding of its own at the foot, so its
+              last line sat on the card's bottom edge (Martin's screenshot, 12 Dec
+              2026). */}
+          <CardContent className="space-y-5 pt-1 pb-6">
             <Button variant="outline" className={ok ? "bg-green-500/10 text-green-500 border-green-500/20 pointer-events-none" : "bg-red-500/10 text-red-500 border-red-500/20 pointer-events-none"}>
               {ok ? <CheckCircle2 className="w-4 h-4 mr-2" /> : <Info className="w-4 h-4 mr-2" />}
               {dhanLoading ? 'Checking Dhan…' : ok ? 'Dhan Connected (Live)' : 'Dhan not connected'}
@@ -173,12 +176,15 @@ export function KiteLogin() {
               <CardTitle className="text-lg">Set Redirect URL</CardTitle>
             </div>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 pb-6">
             <p className="text-sm text-muted-foreground">
               Go to <a href="https://developers.kite.trade" target="_blank" rel="noreferrer" className="text-primary hover:underline">developers.kite.trade</a>, open your app, and set the redirect URL to this app's <code className="bg-muted px-1.5 py-0.5 rounded text-primary">/kite-login</code> page:
             </p>
-            <div className="bg-background rounded-md p-3 border border-0 font-mono text-sm text-primary break-all select-all">
-              {appUrl}
+            {/* The address breaks where it reads naturally, after "https://" and
+                before "/kite-login", not mid-word ("railway.ap" / "p/kite-login"
+                with break-all). A part still too wide for the box breaks inside. */}
+            <div className="bg-background rounded-xl p-3 font-mono text-sm text-primary [overflow-wrap:break-word] select-all">
+              {(() => { const m = /^(https?:\/\/)?(.*?)(\/[^/]*)?$/.exec(appUrl || ''); return m ? <>{m[1]}<wbr />{m[2]}<wbr />{m[3]}</> : appUrl; })()}
             </div>
             <p className="text-sm text-muted-foreground">
               Copy the above URL and paste it as the redirect URL in your Kite app settings. After saving, come back here and click Login.
