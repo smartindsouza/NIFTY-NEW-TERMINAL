@@ -70,10 +70,11 @@ interface JournalTrade {
   locked?: number;
   // Charges and capital — worked out by the server (server/trade_charges.ts) and
   // sent with each row. charges_src says where the figure came from: 'zerodha'
-  // is Zerodha's own calculation for the trade's orders; anything else is the
-  // formula at that day's rates, shown as "est.".
+  // is Zerodha's own calculation for the trade's orders; 'note' is what Zerodha
+  // actually took for the day, read back from the next morning's balance
+  // ("Settled"); anything else is the formula at that day's rates, shown as "est.".
   charges?: number | null;
-  charges_src?: 'zerodha' | 'rates' | 'builtin' | null;
+  charges_src?: 'note' | 'zerodha' | 'rates' | 'builtin' | null;
   charges_breakdown?: { brokerage: number; stt: number; exchange: number; sebi: number; stamp: number; gst: number; total: number } | null;
   charges_orders?: number | null;
   net_pnl?: number | null;
@@ -422,7 +423,8 @@ export default function TradeJournal() {
               <div className="flex items-center gap-x-4 gap-y-1 flex-wrap">
                 <button type="button" data-trade-act="charges" onClick={() => setCostOpen(costOpen === t.id ? null : t.id)} className="flex items-center gap-1">
                   Charges <span className="text-foreground">{inr2(t.charges)}</span>
-                  {t.charges_src !== 'zerodha' && <span className={cn(CHIP, CHIP_AMBER)}>est.</span>}
+                  {t.charges_src === 'note' ? <span className={cn(CHIP, CHIP_GREEN)}>Settled</span>
+                    : t.charges_src !== 'zerodha' && <span className={cn(CHIP, CHIP_AMBER)}>est.</span>}
                   <ChevronDown className={cn('w-3 h-3 transition-transform', costOpen === t.id && 'rotate-180')} />
                 </button>
                 {t.pnl != null && <span>Gross <span className={tone(t.pnl)}>{signed(t.pnl)}</span></span>}
@@ -749,7 +751,7 @@ export default function TradeJournal() {
   const realised = valueOf(tally, basis);
   const total = realised + unrealised;
   const week = weekCells(byDay, today);
-  const anyEstimate = trades.some((t) => t.charges != null && t.charges_src !== 'zerodha');
+  const anyEstimate = trades.some((t) => t.charges != null && t.charges_src !== 'zerodha' && t.charges_src !== 'note');
   const openTrades = trades.filter((t) => t.status !== 'CLOSED');
   const tab = tabPick ?? (openTrades.length ? 'OPEN' : 'HISTORY');
   const history = trades.filter((t) => {

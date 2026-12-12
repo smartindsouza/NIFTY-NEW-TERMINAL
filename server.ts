@@ -2474,7 +2474,7 @@ setInterval(() => {
           held, points: points == null ? null : Math.round(points * 100) / 100,
           pnl: r.pnl, status: r.status, reason: r.exit_reason,
           charges: cost?.charges ?? null, net: cost?.net ?? null, capital: cost?.capitalAfter ?? null,
-          csrc: cost?.chargesSrc === 'zerodha' ? 'Zerodha' : cost?.chargesSrc ? 'Estimate' : '',
+          csrc: cost?.chargesSrc === 'note' ? 'Zerodha (settled)' : cost?.chargesSrc === 'zerodha' ? 'Zerodha' : cost?.chargesSrc ? 'Estimate' : '',
           // entry_spot is the column; ctx.spot is where the app's own capture
           // landed on older rows. Either is the same observation.
           espot: r.entry_spot ?? (typeof ctx?.spot === 'number' ? ctx.spot : null),

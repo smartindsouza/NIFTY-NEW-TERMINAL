@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';
 import {
-  estimateOrder, fromZerodha, cardFromReference, rateChanges, segOf, BUILTIN, allocateRow, accountRows, rowCharges,
+  estimateOrder, fromZerodha, cardFromReference, rateChanges, segOf, BUILTIN, allocateRow, accountRows, rowCharges, settleFactors,
   initTradeCharges, cardFor, chargesForOrders, captureCapital, journalAccounts, ratesInfo, checkedOn, addCharges, scaleCharges,
   __test, type Charges, type RateCard, type ExecOrder, type OrderCharge, type RowDetail,
 } from './trade_charges';
@@ -227,4 +227,31 @@ J({ ep: 100, et: ist(day, '14:30'), xp: null, xt: ist(day, '14:45'), pnl: null }
 assert.equal(journalAccounts('ZZ0001', ist(day, '00:00'), ist(day, '23:59')).days[day].complete, false);
 // helpers
 near(addCharges(scaleCharges(oc('BUY', 65, 100).charges, 0.25), scaleCharges(oc('BUY', 65, 100).charges, 0.75)).total, oc('BUY', 65, 100).charges.total, 1e-9);
+// THE NEXT MORNING'S CORRECTION: the next opening balance says what Zerodha took
+{
+  const D1 = '2026-12-11', D2 = '2026-12-14';
+  const tr = (id: number, ep: number, xp: number, h: string) => ({ id, tradingsymbol: 'NIFTY26D1625100CE', exchange: 'NFO', side: 'BUY', qty: 65, entry_price: ep, entry_time: ist(D1, h), status: 'CLOSED', exit_price: xp, exit_time: ist(D1, h.slice(0, 3) + '30'), pnl: 65 * (xp - ep), test_mode: 0, simulated: 0 });
+  const rows = [tr(1, 100, 120, '10:00'), tr(2, 150, 140, '11:00'), tr(3, 90, 95, '12:00')];
+  const capital = [{ day: D1, opening: 20000, payin: 0, payout: 0 }];
+  const raw = accountRows(rows, capital);
+  const est = rows.reduce((a, r) => a + raw.byId.get(r.id)!.charges!, 0);
+  // Zerodha took ₹1.51 more than the journal worked out
+  const nextOpening = raw.days[D1].left - 1.51;
+  const f = settleFactors(rows, capital, raw, () => ({ day: D2, opening: nextOpening }), () => false);
+  near(f[D1].actual, est + 1.51, 0.006, 'actual:'); near(f[D1].estimated, est, 0.006);
+  const done = accountRows(rows, capital, { [D1]: f[D1].factor });
+  near(done.days[D1].left, nextOpening, 0.02, 'after the correction the day ends on the next opening:');
+  near(rows.reduce((a, r) => a + done.byId.get(r.id)!.charges!, 0), est + 1.51, 0.02, 'charges sum to what was taken:');
+  for (const r of rows) assert.equal(done.byId.get(r.id)!.chargesSrc, 'note');
+  near(done.byId.get(3)!.capitalAfter!, nextOpening, 0.02);
+  // a gap too big to be rounding (a withdrawal after hours) is left alone
+  assert.equal(settleFactors(rows, capital, raw, () => ({ day: D2, opening: raw.days[D1].left - 500 }), () => false)[D1], undefined);
+  // trades between the two days, or no next balance yet: left alone
+  assert.equal(settleFactors(rows, capital, raw, () => ({ day: D2, opening: nextOpening }), () => true)[D1], undefined);
+  assert.equal(settleFactors(rows, capital, raw, () => null, () => false)[D1], undefined);
+  // a trade still open at the close: its premium is in the next balance too, so no correction
+  const open = [...rows, { ...tr(4, 80, 0, '13:00'), status: 'OPEN', exit_price: null, exit_time: null, pnl: null }];
+  const rawO = accountRows(open, capital);
+  assert.equal(settleFactors(open, capital, rawO, () => ({ day: D2, opening: rawO.days[D1].left - 1 }), () => false)[D1], undefined);
+}
 console.log('trade_charges: all checks passed');

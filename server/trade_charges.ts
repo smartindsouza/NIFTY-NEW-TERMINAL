@@ -44,7 +44,10 @@
 // calculator, and writes to its own three tables and two journal columns.
 
 export type Charges = { brokerage: number; stt: number; exchange: number; sebi: number; stamp: number; gst: number; total: number };
-export type ChargeSource = 'zerodha' | 'rates' | 'builtin';
+/** 'note' (12 Dec 2026): the day's charges as Zerodha actually took them, read
+ *  back the next morning from the change in the account's balance (see THE
+ *  NEXT MORNING'S CORRECTION below). The most exact figure there is. */
+export type ChargeSource = 'note' | 'zerodha' | 'rates' | 'builtin';
 export type Seg = 'NFO-OPT' | 'BFO-OPT' | 'NFO-FUT' | 'BFO-FUT';
 /** Rates are fractions of traded value (0.0015 = 0.15%). brokeragePct is null where
  *  brokerage is a flat fee; where set, brokerage is the lower of the two. */
@@ -71,7 +74,7 @@ const withTotal = (c: Omit<Charges, 'total'>): Charges => ({ ...c, total: c.brok
 export const addCharges = (a: Charges, b: Charges): Charges => withTotal({ brokerage: a.brokerage + b.brokerage, stt: a.stt + b.stt, exchange: a.exchange + b.exchange, sebi: a.sebi + b.sebi, stamp: a.stamp + b.stamp, gst: a.gst + b.gst });
 export const scaleCharges = (c: Charges, f: number): Charges => withTotal({ brokerage: c.brokerage * f, stt: c.stt * f, exchange: c.exchange * f, sebi: c.sebi * f, stamp: c.stamp * f, gst: c.gst * f });
 const tidy = (c: Charges): Charges => ({ brokerage: r4(c.brokerage), stt: r4(c.stt), exchange: r4(c.exchange), sebi: r4(c.sebi), stamp: r4(c.stamp), gst: r4(c.gst), total: r4(c.total) });
-const worst = (a: ChargeSource, b: ChargeSource): ChargeSource => (a === 'builtin' || b === 'builtin' ? 'builtin' : a === 'rates' || b === 'rates' ? 'rates' : 'zerodha');
+const worst = (a: ChargeSource, b: ChargeSource): ChargeSource => (a === 'builtin' || b === 'builtin' ? 'builtin' : a === 'rates' || b === 'rates' ? 'rates' : a === 'zerodha' || b === 'zerodha' ? 'zerodha' : 'note');
 
 export function segOf(exchange: string | null | undefined, tradingsymbol: string): Seg {
   const sym = String(tradingsymbol || '').toUpperCase();
@@ -371,7 +374,9 @@ export type RowAccount = { charges: number | null; chargesSrc: ChargeSource | nu
 /** carriedIn: what positions bought on an earlier day and sold today put back
  *  into the account (proceeds less today's charges). It is part of `left` but
  *  not of the day's own trades, so the page names it or the day would not add up. */
-export type DayAccount = { opening: number; added: number; withdrawn: number; left: number; inOpen: number; openTrades: number; carriedIn: number; carriedTrades: number; complete: boolean };
+export type DayAccount = { opening: number; added: number; withdrawn: number; left: number; inOpen: number; openTrades: number; carriedIn: number; carriedTrades: number; complete: boolean;
+  /** Set once the day's charges have been corrected to what Zerodha took (THE NEXT MORNING'S CORRECTION). */
+  settled?: { estimated: number; actual: number; nextDay: string } };
 
 /** Charges for one stored row: what the import priced, else the formula on the
  *  row's own prices (one entry order, one exit order). */
@@ -405,12 +410,20 @@ export function rowCharges(r: any): { entry: Charges; exit: Charges | null; src:
 /** Charges, net P&L and capital for a set of journal rows (one account).
  *  `rows` must hold every row entered OR closed on the days being shown, or the
  *  running balance will miss a trade. */
-export function accountRows(rows: any[], capital: any[]): { byId: Map<number, RowAccount>; days: Record<string, DayAccount> } {
+export function accountRows(rows: any[], capital: any[], settledFactor: Record<string, number> = {}): { byId: Map<number, RowAccount>; days: Record<string, DayAccount> } {
   const byId = new Map<number, RowAccount>();
   const parts = new Map<number, { entry: number; exit: number }>();
   for (const r of rows) {
-    const c = rowCharges(r);
+    let c = rowCharges(r);
     if (!c) { byId.set(r.id, { charges: null, chargesSrc: null, breakdown: null, orders: null, net: null, capitalAfter: null }); continue; }
+    // A day whose charges Zerodha has since settled: this row's share of the
+    // correction, in proportion to its own charges (see THE NEXT MORNING'S
+    // CORRECTION). Only rows bought and sold on that day are on such a day.
+    const sDay = r.status === 'CLOSED' && r.entry_time && r.exit_time && !r.test_mode && !r.simulated && istDay(Number(r.entry_time)) === istDay(Number(r.exit_time)) ? istDay(Number(r.exit_time)) : null;
+    const f = sDay ? settledFactor[sDay] : undefined;
+    if (f !== undefined && Number.isFinite(f) && f > 0) {
+      c = { entry: scaleCharges(c.entry, f), exit: c.exit ? scaleCharges(c.exit, f) : null, src: 'note', orders: c.orders, total: r4(c.total * f) };
+    }
     const all = c.exit ? addCharges(c.entry, c.exit) : c.entry;
     const total = c.total;
     parts.set(r.id, { entry: c.entry.total, exit: c.exit ? c.exit.total : 0 });
@@ -453,13 +466,81 @@ export function accountRows(rows: any[], capital: any[]): { byId: Map<number, Ro
   return { byId, days };
 }
 
+// THE NEXT MORNING'S CORRECTION (12 Dec 2026). Martin worked it out by hand:
+// the evening's available margin less the journal's charges for the day
+// (₹18,094.70 − ₹559.59 = ₹17,535.11) against what Zerodha showed the next
+// morning (₹17,533.60) — the charges Zerodha took were ₹561.10, ₹1.51 more.
+// The day's figure adds up Zerodha's calculator one order at a time; the contract
+// note at the end of the day works the whole day out at once and rounds
+// differently (stamp duty to the rupee on the day's buys, GST and the exchange
+// fee on the day's totals), so a busy day comes out a rupee or two apart. No
+// per-order figure can know that. The next morning's opening balance can: it is
+// the evening's balance less exactly what the contract note took.
+//
+// So for a finished day P with a balance recorded, and the next recorded day N:
+//   what the journal says was left on P (opening + added − withdrawn + each
+//   closed trade's P&L less its charges)  −  N's opening balance
+// is how far the journal's charges for P were off, and P's charges become the
+// journal's plus that, spread over P's trades in proportion to their own. Only
+// where it can only mean the charges:
+//   - every trade of P bought and sold on P (nothing carried in or left open,
+//     whose premium also moves the balance), and every one accounted for;
+//   - nothing traded between P and N (a day the app did not record would be in
+//     N's opening too);
+//   - the gap no more than ₹10 or 5% of the day's charges, whichever is larger:
+//     a withdrawal after 18:00 (when pay-outs stop being read), an AMC or DP
+//     charge, would be bigger and is left alone rather than called charges.
+// Nothing is stored: it is worked out from the journal and the balances each
+// time, so a day corrects itself as soon as the next morning's balance is in.
+const dayStartMs = (day: string) => Date.parse(`${day}T00:00:00+05:30`);
+export const settleTolerance = (estimated: number) => Math.max(10, estimated * 0.05);
+export function settleFactors(rows: any[], capital: any[], raw: { byId: Map<number, RowAccount>; days: Record<string, DayAccount> },
+  nextCapital: (day: string) => any | null, tradedBetween: (fromDay: string, toDay: string) => boolean): Record<string, { factor: number; estimated: number; actual: number; nextDay: string }> {
+  const out: Record<string, { factor: number; estimated: number; actual: number; nextDay: string }> = {};
+  const real = rows.filter(r => !r.test_mode && !r.simulated);
+  for (const cap of capital) {
+    const day = String(cap.day); const d = raw.days[day];
+    if (!d || !d.complete || d.openTrades > 0 || d.carriedTrades > 0) continue;
+    const next = nextCapital(day);
+    const nextOpening = Number(next?.opening);
+    if (!next || !Number.isFinite(nextOpening)) continue;
+    if (tradedBetween(day, String(next.day))) continue;
+    const ours = real.filter(r => r.status === 'CLOSED' && r.exit_time && istDay(Number(r.exit_time)) === day);
+    if (!ours.length) continue;
+    let estimated = 0;
+    for (const r of ours) { const a = raw.byId.get(r.id); if (!a || a.charges == null) { estimated = NaN; break; } estimated += a.charges; }
+    if (!(estimated > 0)) continue;
+    const gap = d.left - nextOpening;
+    if (Math.abs(gap) > settleTolerance(estimated)) continue;
+    const actual = r2(estimated + gap);
+    if (!(actual > 0)) continue;
+    out[day] = { factor: actual / estimated, estimated: r2(estimated), actual, nextDay: String(next.day) };
+  }
+  return out;
+}
+
 /** Everything the journal needs for one account over a date range. */
 export function journalAccounts(owner: string, fromMs: number, toMs: number): { byId: Map<number, RowAccount>; days: Record<string, DayAccount> } {
   const rows = D!.db.prepare(
     `SELECT * FROM trade_journal WHERE kite_user_id = ? AND ((entry_time >= ? AND entry_time <= ?) OR (exit_time >= ? AND exit_time <= ?))`
   ).all(owner, fromMs, toMs, fromMs, toMs) as any[];
   const capital = D!.db.prepare('SELECT * FROM journal_capital WHERE kite_user_id = ? AND day >= ? AND day <= ?').all(owner, istDay(Math.max(0, fromMs)), istDay(toMs)) as any[];
-  return accountRows(rows, capital);
+  const raw = accountRows(rows, capital);
+  let settled: ReturnType<typeof settleFactors> = {};
+  try {
+    const nextQ = D!.db.prepare('SELECT * FROM journal_capital WHERE kite_user_id = ? AND day > ? ORDER BY day ASC LIMIT 1');
+    const betweenQ = D!.db.prepare(`SELECT COUNT(*) AS n FROM trade_journal WHERE kite_user_id = ? AND COALESCE(test_mode, 0) = 0 AND COALESCE(simulated, 0) = 0
+      AND ((entry_time >= ? AND entry_time < ?) OR (exit_time >= ? AND exit_time < ?))`);
+    settled = settleFactors(rows, capital, raw,
+      (day) => nextQ.get(owner, day) || null,
+      (a, b) => { const lo = dayStartMs(a) + 86400000, hi = dayStartMs(b); if (!(hi > lo)) return false; return Number((betweenQ.get(owner, lo, hi, lo, hi) as any)?.n || 0) > 0; });
+  } catch (e: any) { console.error('[charges] next-morning correction skipped:', e?.message || e); settled = {}; }
+  if (!Object.keys(settled).length) return raw;
+  const factors: Record<string, number> = {};
+  for (const [day, s] of Object.entries(settled)) factors[day] = s.factor;
+  const done = accountRows(rows, capital, factors);
+  for (const [day, s] of Object.entries(settled)) if (done.days[day]) done.days[day].settled = { estimated: s.estimated, actual: s.actual, nextDay: s.nextDay };
+  return done;
 }
 
 /** The rates in force today, for the note under the journal. */
