@@ -434,7 +434,7 @@ export function Header() {
       className="md:hidden fixed bottom-0 left-0 right-0 z-50 h-[calc(4rem+env(safe-area-inset-bottom))] pointer-events-none"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <div ref={barRef} data-bottom-bar="" className="pointer-events-auto absolute top-1 bottom-[calc(env(safe-area-inset-bottom)+4px)] left-[var(--card-gutter,16px)] right-[var(--card-gutter,16px)] rounded-full bg-[color-mix(in_srgb,var(--card)_90%,black)] dark:bg-[color-mix(in_srgb,var(--card)_48%,black)] flex items-stretch pl-1.5 pr-3"
+      <div ref={barRef} data-bottom-bar="" className="pointer-events-auto absolute top-1 bottom-[calc(env(safe-area-inset-bottom)+4px)] left-[var(--card-gutter,16px)] right-[var(--card-gutter,16px)] rounded-full bg-card flex items-stretch pl-2 pr-3"
         style={{ boxShadow: '0 10px 24px -8px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.25), inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent)' }}>
         <BottomBarLine barRef={barRef} activeKey={activeHref} />
         <button
@@ -443,12 +443,12 @@ export function Header() {
           aria-label="More"
           aria-pressed={moreOpen}
           onClick={() => { closeDiagnostics(); setMoreOpen((v) => !v); }}
-          className="relative z-[1] self-center shrink-0 h-11 w-11 rounded-full flex items-center justify-center text-primary bg-foreground/[0.07] active:scale-95 transition-transform"
+          className="relative z-[1] self-center shrink-0 h-[38px] w-[38px] rounded-full flex items-center justify-center text-primary bg-foreground/[0.07] active:scale-95 transition-transform"
           style={{ boxShadow: '0 4px 10px rgba(0,0,0,0.45), inset 0 1px 0 color-mix(in srgb, var(--foreground) 10%, transparent)' }}
         >
           <Menu className="w-5 h-5" strokeWidth={2.4} />
         </button>
-        <div className="relative z-[1] flex-1 flex items-stretch ml-1">
+        <div className="relative z-[1] flex-1 flex items-stretch ml-2.5">
           {primaryLinks.map((link) => {
             const Icon = link.icon;
             const active = isActive(link.href);
@@ -541,73 +541,91 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   const { w, h, cx, cr } = size;
   if (!w || !h) return null;
   const f = (n: number) => n.toFixed(2);
-  const top = 4.5, bot = h - 5, H = bot - top, mid = h / 2;
-  const endX = w - h / 2;                       // where the bar's right end starts to round
-  // THE TWO ENDS, AS IN THE PICTURE (12 Dec 2026; Martin, circling them: "still
-  // doesn't look exactly the same in these areas"). The left end is all base:
-  // the raised button sits on the dark, with no lighter panel or ring round it,
-  // and the line comes out from under the button's right half, faint at first.
-  // At the right end the line does not turn up round the end: it fades out
-  // along the bottom before the end, and the panel fills the end right down to
-  // the bar's bottom edge, the dark strip under the line tapering away into it.
-  // Above and in the pocket is base too; only the panel is lighter.
-  const startX = cx + cr * 0.45;                 // the line comes out from under the button
-  const leftEdge = cx + cr + 9;                  // where a panel left of the pocket may begin, at the top
-  let lineEnd = endX - 6;
-  const rTL = H * 0.24, rBL = H * 0.26, slL = H * 0.05;
-  const rTR = H * 0.32, rBR = H * 0.36, slR = H * 0.3;
-  const toward = (c: number[], q: number[], r: number) => { const dx = q[0] - c[0], dyy = q[1] - c[1], L = Math.hypot(dx, dyy) || 1; return [c[0] + dx / L * r, c[1] + dyy / L * r]; };
-  // Only the last tab runs round the end; the one before it comes down just short of it.
+  // THE CURVE, READ OFF MARTIN'S TOP-DOWN VIEW (12 Dec 2026; "Make this curve
+  // perfectly matching", with five views of the bar). It is one line on a bar
+  // of one colour, not a pocket and a panel: it comes out from behind the
+  // raised button, wraps round it a little way off, climbs the open tab's left
+  // side into a domed top with big rounded corners, comes down the right side
+  // in an S, and runs along the bottom to the bar's right end, fading. Only the
+  // strip under that bottom run is a shade darker. Proportions taken from the
+  // picture (bar height 350 there): the line's top is 13% of the bar's height
+  // inside it and its bottom run 10%; the dome is as wide as one tab's spacing,
+  // its top corners about 38% of the line's height and the S's lower turn 30%.
+  const top = h * 0.13, bot = h - h * 0.1, Hl = bot - top, mid = h / 2;
+  const endX = w - h / 2;
+  const R = cr + 6;                                      // the line's ring round the button
+  const k = 0.5523;                                      // circle-ish cubic corners
+  const rT = Hl * 0.38, rB = Hl * 0.3, sl = Hl * 0.16;   // dome corners, the S's foot, the side's lean (the dome is wider at its foot)
+  const lineEnd = endX + h * 0.18;
+  const ring = (deg: number) => [cx + R * Math.cos(deg * Math.PI / 180), mid + R * Math.sin(deg * Math.PI / 180)];
+  const start = ring(118);
+  // a rounded corner at c, coming in from a and leaving towards b, of radius r
+  const corner = (a: number[], c: number[], b: number[], r: number) => {
+    const u = (p: number[], q: number[]) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; };
+    const ui = u(c, a), uo = u(c, b);
+    const p1 = [c[0] + ui[0] * r, c[1] + ui[1] * r], p2 = [c[0] + uo[0] * r, c[1] + uo[1] * r];
+    return ` L ${f(p1[0])} ${f(p1[1])} C ${f(p1[0] - ui[0] * r * k)} ${f(p1[1] - ui[1] * r * k)} ${f(p2[0] - uo[0] * r * k)} ${f(p2[1] - uo[1] * r * k)} ${f(p2[0])} ${f(p2[1])}`;
+  };
+  let line = `M ${f(start[0])} ${f(start[1])}`;
+  let stripFrom = cx + R;
   const lastTab = !!shape && isLast;
-  if (shape && !lastTab) lineEnd = Math.max(lineEnd, shape.b + slR / 2 + rBR + 4);
-  let line = `M ${f(startX)} ${f(bot)}`;
-  const panels: string[] = [];
-  // the panel's right end: from the line's end, down into the bar's bottom edge, round the end, back along the top
-  const rightEnd = (fromTopX: number) => ` L ${f(lineEnd)} ${f(bot)} C ${f(lineEnd + 8)} ${f(bot)} ${f(lineEnd + 12)} ${f(h)} ${f(lineEnd + 20)} ${f(h + 1)} L ${f(w + 1)} ${f(h + 1)} L ${f(w + 1)} -1 L ${f(fromTopX)} -1 Z`;
-  let fadeOutFrom = Math.max(w * 0.62, startX + 40);
   if (shape) {
-    const A = Math.max(startX + rBL + 8, shape.a + slL / 2);  // the left side's foot
-    const Lt = [A + slL, top], Lb = [A, bot];
-    const p1 = toward(Lb, Lt, rBL), p2 = toward(Lt, Lb, rTL);
-    const leftSide = ` L ${f(A - rBL)} ${f(bot)} Q ${f(Lb[0])} ${f(Lb[1])} ${f(p1[0])} ${f(p1[1])} L ${f(p2[0])} ${f(p2[1])} Q ${f(Lt[0])} ${f(Lt[1])} ${f(Lt[0] + rTL)} ${f(top)}`;
-    line += leftSide;
-    // The panel left of the pocket, when there is room for one (not for the first tab).
-    if (A - rBL - (leftEdge + 6) > 0) {
-      panels.push(`M ${f(Lt[0] + rTL)} -1 L ${f(Lt[0] + rTL)} ${f(top)} Q ${f(Lt[0])} ${f(Lt[1])} ${f(p2[0])} ${f(p2[1])} L ${f(p1[0])} ${f(p1[1])} Q ${f(Lb[0])} ${f(Lb[1])} ${f(A - rBL)} ${f(bot)} L ${f(startX + 10)} ${f(bot)} C ${f(leftEdge - 2)} ${f(bot)} ${f(leftEdge - 4)} ${f(mid)} ${f(leftEdge)} -1 Z`);
+    // The dome's sides lean out a little, standing mostly inside the tab so the
+    // S's foot does not run under the next tab's name (the tabs here are
+    // narrower for the bar's height than in the picture).
+    const Lfoot = [shape.a - sl * 0.3, bot], Ltop = [shape.a + sl * 0.7, top];
+    const Rtop = [shape.b - sl * 0.7, top], Rfoot = [shape.b + sl * 0.3, bot];
+    if (Lfoot[0] - rB <= cx + R + 4) {
+      // The first tab: the line wraps the button's lower right a little way
+      // off, leaves the ring heading up and out, and sweeps in one smooth S
+      // into the dome's left corner (in the picture there is no step where
+      // the ring ends and the side begins).
+      const lt = [Math.max(Ltop[0], cx + R + sl * 0.7), top];
+      const leave = 30, p0 = ring(leave), d0 = [Math.sin(leave * Math.PI / 180), -Math.cos(leave * Math.PI / 180)];
+      const sx = lt[0] - (Lfoot[0] - sl / 2 < p0[0] ? sl * 0.45 : sl), sy = bot;  // where the side would stand
+      const su = (() => { const dx = lt[0] - sx, dy = lt[1] - sy, L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; })();
+      const q = [lt[0] - su[0] * rT, lt[1] - su[1] * rT];
+      const len = Math.hypot(q[0] - p0[0], q[1] - p0[1]) * 0.45;
+      line += ` A ${f(R)} ${f(R)} 0 0 0 ${f(p0[0])} ${f(p0[1])} C ${f(p0[0] + d0[0] * len)} ${f(p0[1] + d0[1] * len)} ${f(q[0] - su[0] * len)} ${f(q[1] - su[1] * len)} ${f(q[0])} ${f(q[1])}`;
+      line += corner([sx, sy], lt, Rtop, rT);
+      Ltop[0] = lt[0];
+    } else {
+      // Any other tab: round the button's foot onto the bottom run, then up the dome's left side.
+      const b0 = ring(68);
+      line += ` A ${f(R)} ${f(R)} 0 0 0 ${f(b0[0])} ${f(b0[1])} C ${f(b0[0] + 4)} ${f(bot)} ${f(b0[0] + 8)} ${f(bot)} ${f(b0[0] + 12)} ${f(bot)}`;
+      line += corner([b0[0], bot], [Lfoot[0] - sl, bot], Ltop, rB) + corner([Lfoot[0] - sl, bot], Ltop, Rtop, rT);
     }
     if (!lastTab) {
-      const Rt = [shape.b - slR / 2, top], Rb = [shape.b + slR / 2, bot];
-      const q1 = toward(Rt, Rb, rTR), q2 = toward(Rb, Rt, rBR);
-      const rightSide = ` L ${f(Rt[0] - rTR)} ${f(top)} Q ${f(Rt[0])} ${f(Rt[1])} ${f(q1[0])} ${f(q1[1])} L ${f(q2[0])} ${f(q2[1])} Q ${f(Rb[0])} ${f(Rb[1])} ${f(Rb[0] + rBR)} ${f(bot)}`;
-      line += rightSide + ` L ${f(lineEnd)} ${f(bot)}`;
-      panels.push(`M ${f(Rt[0] - rTR)} -1 L ${f(Rt[0] - rTR)} ${f(top)} Q ${f(Rt[0])} ${f(Rt[1])} ${f(q1[0])} ${f(q1[1])} L ${f(q2[0])} ${f(q2[1])} Q ${f(Rb[0])} ${f(Rb[1])} ${f(Rb[0] + rBR)} ${f(bot)}` + rightEnd(Rt[0] - rTR));
-      fadeOutFrom = Math.max(fadeOutFrom, Rb[0] + rBR + 30);
+      const Rout = [Rfoot[0] + sl, bot];
+      line += corner([Ltop[0], top], Rtop, Rout, rT) + corner(Rtop, Rout, [lineEnd, bot], rB) + ` L ${f(lineEnd)} ${f(bot)}`;
+      stripFrom = Rout[0];
     } else {
-      // the last tab's pocket runs on to the bar's end along the top, and the line fades there
       const rr = mid - top;
       line += ` L ${f(endX)} ${f(top)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(endX + rr * 0.92)} ${f(mid - rr * 0.4)}`;
-      fadeOutFrom = w + 10;
+      stripFrom = w;
     }
   } else {
-    line += ` L ${f(lineEnd)} ${f(bot)}`;
-    panels.push(`M ${f(startX + 10)} ${f(bot)} C ${f(leftEdge - 2)} ${f(bot)} ${f(leftEdge - 4)} ${f(mid)} ${f(leftEdge)} -1 L ${f(w + 1)} -1 L ${f(w + 1)} ${f(h + 1)} L ${f(lineEnd + 20)} ${f(h + 1)} C ${f(lineEnd + 12)} ${f(h)} ${f(lineEnd + 8)} ${f(bot)} ${f(lineEnd)} ${f(bot)} Z`);
+    const b0 = ring(68);
+    line += ` A ${f(R)} ${f(R)} 0 0 0 ${f(b0[0])} ${f(b0[1])} C ${f(b0[0] + 4)} ${f(bot)} ${f(b0[0] + 8)} ${f(bot)} ${f(b0[0] + 12)} ${f(bot)} L ${f(lineEnd)} ${f(bot)}`;
   }
-  const fadeEnd = lastTab ? w + 20 : lineEnd;
-  const gx1 = startX, gx2 = Math.max(fadeEnd, startX + 1);
+  // the darker strip under the bottom run, tapering out at the bar's end
+  const strip = stripFrom < lineEnd ? `M ${f(stripFrom)} ${f(bot)} L ${f(lineEnd)} ${f(bot)} C ${f(lineEnd + 10)} ${f(bot)} ${f(lineEnd + 14)} ${f(h)} ${f(lineEnd + 24)} ${f(h + 1)} L ${f(stripFrom)} ${f(h + 1)} Z` : '';
+  const gx1 = start[0], gx2 = lastTab ? w + 20 : lineEnd;
   const at = (x: number) => Math.min(1, Math.max(0, (x - gx1) / (gx2 - gx1)));
+  const fadeOutFrom = Math.max(w * 0.6, stripFrom + 30);
   return (
     <svg aria-hidden="true" data-bottom-line="" width={w} height={h} className="absolute inset-0 pointer-events-none">
       <defs>
         <clipPath id="bb-clip"><rect x="0" y="0" width={w} height={h} rx={h / 2} ry={h / 2} /></clipPath>
         <linearGradient id="bb-fade" gradientUnits="userSpaceOnUse" x1={gx1} y1="0" x2={gx2} y2="0">
-          <stop offset="0" stopColor="var(--primary)" stopOpacity="0.15" />
-          <stop offset={at(gx1 + 34)} stopColor="var(--primary)" stopOpacity="1" />
-          <stop offset={Math.max(at(gx1 + 34), at(fadeOutFrom))} stopColor="var(--primary)" stopOpacity="1" />
+          <stop offset="0" stopColor="var(--primary)" stopOpacity="0.35" />
+          <stop offset={at(gx1 + 26)} stopColor="var(--primary)" stopOpacity="1" />
+          <stop offset={Math.max(at(gx1 + 26), at(fadeOutFrom))} stopColor="var(--primary)" stopOpacity="1" />
           <stop offset="1" stopColor="var(--primary)" stopOpacity={lastTab ? 1 : 0} />
         </linearGradient>
       </defs>
       <g clipPath="url(#bb-clip)">
-        {panels.map((d, k) => <path key={k} data-bottom-panel="" d={d} fill="var(--card)" />)}
+        {strip && <path d={strip} fill="black" fillOpacity={0.22} />}
         <path d={line} fill="none" stroke="url(#bb-fade)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
           style={{ filter: 'drop-shadow(0 0 2.5px color-mix(in srgb, var(--primary) 60%, transparent))' }} />
       </g>
