@@ -590,7 +590,12 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   // picture (bar height 350 there): the line's top is 13% of the bar's height
   // inside it and its bottom run 10%; the dome is as wide as one tab's spacing,
   // its top corners and the S's lower turn each about 30% of the line's height, its sides nearly upright.
-  const top = h * 0.13, bot = h - h * 0.1, Hl = bot - top, mid = h / 2;
+  // ON THE BAR'S FOOT (12 Dec 2026). Martin: "Make the accent colored line
+  // touch the bottom of the bar instead keeping a slight gap between the line
+  // and the bottom edge of the bar". The bottom run sat 10% of the bar's height
+  // inside it; it is now 1px in, so the 2px line meets the edge, and the end
+  // ring (ri, below) follows the bar's own rounded end.
+  const top = h * 0.13, bot = h - 1, Hl = bot - top, mid = h / 2;
   const endX = w - h / 2;
   const R = cr + 5;                                      // the line's ring round the button
   const k = 0.5523;                                      // circle-ish cubic corners
