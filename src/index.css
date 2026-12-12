@@ -180,7 +180,15 @@
    gives a 72px bar, 5.1. Every sheet, page and toast that stops at the bar
    reads this, so the bar's height is changed here and nowhere else. */
 :root { --nav-h: 4rem; }
-@media (max-width: 767px) { :root { --nav-h: 5rem; } }
+@media (max-width: 767px) { :root { --nav-h: calc(5rem - min(env(safe-area-inset-bottom), 16px)); } }
+/* CLOSER TO THE SCREEN'S BOTTOM EDGE (12 Dec 2026; Martin: "bring the bottom
+   [bar] a little more downwards towards the bottom edge of the screen"). On a
+   phone with a home indicator the bar stood the whole inset (34px on an
+   iPhone) plus 4px above the edge. It now takes up to 16px of that inset, so it
+   sits 16px lower, partly over the indicator's band as other apps' bars do.
+   --nav-h gives the 16px back, so the footprint (--nav-h + the inset), and
+   with it every page and sheet that stops at the bar, moves down by the same
+   16px and the bar keeps its 72px. On a phone with no inset nothing moves. */
 
 /* Lift Sonner toasts clear of the mobile bottom navigation bar.
    The bar (Header.tsx) is `fixed bottom-0`, `md:hidden` and var(--nav-h) tall + safe area,
