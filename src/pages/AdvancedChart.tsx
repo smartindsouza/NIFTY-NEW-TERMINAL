@@ -3,7 +3,7 @@ import { accentMapped } from '../lib/accentMode';
 import { LoadingBars } from '@/components/ui/loading-bars';
 import { useTodayBias, isRecord as isBiasRecord, istToday as biasIstToday, BIAS_LINES_KEY } from "../lib/bias";
 import { useQuery, keepPreviousData, useQueryClient } from "@tanstack/react-query";
-import { Loader2, X, Plus, ChevronDown, Check, Eye, Settings, Edit2, Zap, SlidersHorizontal, RefreshCw, Cpu, ChevronsUp, ChevronsDown, ChevronRight, Copy, Trash2, Search, PencilRuler, Minus, Slash, RectangleHorizontal, AlignJustify, TrendingDown, Type as TypeIcon, Move as MoveIcon, ArrowLeft, CalendarRange, ChartNoAxesCombined, TrendingUp, Star, Bell, Link2, CandlestickChart, GripVertical, RotateCw } from "lucide-react";
+import { Loader2, X, Plus, ChevronDown, Check, Eye, Settings, Edit2, Zap, SlidersHorizontal, RefreshCw, Cpu, ChevronsUp, ChevronsDown, ChevronRight, Copy, Trash2, Search, PencilRuler, Minus, Slash, RectangleHorizontal, AlignJustify, TrendingDown, Type as TypeIcon, Move as MoveIcon, CalendarRange, ChartNoAxesCombined, TrendingUp, Star, Bell, Link2, CandlestickChart, GripVertical, RotateCw } from "lucide-react";
 import { navigate } from "wouter/use-browser-location";
 import { TradeGuardButton } from "../components/TradeGuard";
 import { ChartCards } from "../components/ChartCards";
@@ -22139,9 +22139,16 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       <div ref={pinRef} data-layout="pinned-head" className="md:hidden fixed top-0 inset-x-0 z-[46] pt-[max(env(safe-area-inset-top),12px)]" style={{ pointerEvents: 'none', transform: 'translateY(-100%)' }}>
         <div ref={pinBgRef} aria-hidden="true" className="absolute inset-0 bg-background border-b border-foreground/15 dark:border-white/10" style={{ opacity: 0 }} />
         <div className="relative h-[52px] flex items-center">
-          <button ref={pinBackRef} type="button" onClick={() => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); } }} aria-label="Back to the chart"
-            className="absolute left-1 top-1/2 -translate-y-1/2 h-11 w-9 flex items-center justify-center text-foreground active:opacity-60" style={{ opacity: 0 }}>
-            <ArrowLeft size={27} strokeWidth={1.8} />
+          {/* A "Chart" PILL, NOT A BACK ARROW (12 Dec 2026). Martin: "Instead of
+              this back button when the screen is scrolled down. Show a pill
+              shaped Chart (status button) so that it takes me right to the top".
+              The arrow read as "leave this screen", when all it ever did was
+              scroll back up to the chart; the pill says where it goes. One line
+              of text, so a pill, sized like the app's other status chips. */}
+          <button ref={pinBackRef} type="button" data-pinned="to-chart" onClick={() => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); } }} aria-label="Back to the chart"
+            className="absolute left-[var(--card-gutter,16px)] top-1/2 -translate-y-1/2 h-7 pl-2 pr-3 rounded-full flex items-center gap-1 bg-foreground/[0.08] border border-foreground/10 text-foreground text-xs font-semibold active:opacity-60" style={{ opacity: 0 }}>
+            <ChevronsUp size={14} strokeWidth={2.2} />
+            Chart
           </button>
           <div className="mx-auto flex flex-col items-center min-w-0 max-w-[70%]">
             <span data-pinned="name" className="text-[16px] leading-5 font-semibold text-foreground truncate max-w-full" style={{ opacity: 0 }}>{isOptionView && selectedInstrument ? shortOptionName(selectedInstrument.tradingsymbol) : indexLabel}</span>
