@@ -521,7 +521,9 @@ export default function TerminalControl() {
                   </p>
                 </div>
 
-                {/* Custom Font Upload */}
+                {/* Custom Font Upload. Its Choose File (the file input's own button)
+                    and Clear are pills, one line of text each (12 Dec 2026: the
+                    pill rule in CLAUDE.md; Martin sent the square Choose File). */}
                 <div className="space-y-1.5 sm:col-span-2">
                   <label className="text-xs text-muted-foreground font-medium">Custom Font (.ttf / .woff2)</label>
                   <div className="flex gap-2">
@@ -540,12 +542,12 @@ export default function TerminalControl() {
                           reader.readAsDataURL(file);
                         }
                       }}
-                      className="w-full bg-card border border-0 rounded-lg py-1.5 px-3 text-xs text-foreground focus:outline-none focus:border-primary transition-colors file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
+                      className="w-full bg-card border border-0 rounded-full py-1.5 pl-1.5 pr-3 text-xs text-foreground focus:outline-none focus:border-primary transition-colors file:mr-3 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
                     />
                     {settings.customFontUrl && (
                       <button 
                         onClick={() => updateSetting("customFontUrl", "")}
-                        className="px-3 py-1.5 bg-red-500/10 text-red-500 hover:bg-red-500/20 text-xs rounded-lg transition-colors border border-red-500/20"
+                        className="px-4 py-1.5 bg-red-500/10 text-red-500 hover:bg-red-500/20 text-xs rounded-full transition-colors border border-red-500/20"
                       >
                         Clear
                       </button>
