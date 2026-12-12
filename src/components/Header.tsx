@@ -508,6 +508,7 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   const [size, setSize] = useState({ w: 0, h: 0, cx: 0, cr: 0 });
   const span = useRef<{ a: number; b: number } | null>(null);
   const [shape, setShape] = useState<{ a: number; b: number } | null>(null);
+  const [isLast, setIsLast] = useState(false);
   useEffect(() => {
     const bar = barRef.current; if (!bar) return;
     let raf = 0;
@@ -516,6 +517,8 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
       const more = bar.querySelector('[data-bottom-more]') as HTMLElement | null;
       const m = more ? more.getBoundingClientRect() : null;
       setSize({ w: r.width, h: r.height, cx: m ? m.left + m.width / 2 - r.left : r.height / 2, cr: m ? m.width / 2 : 0 });
+      const all = bar.querySelectorAll('[data-bottom-tab]');
+      setIsLast(!!activeKey && all.length > 0 && (all[all.length - 1] as HTMLElement).getAttribute('data-bottom-tab') === activeKey);
       const tab = activeKey ? bar.querySelector(`[data-bottom-tab="${CSS.escape(activeKey)}"]`) as HTMLElement | null : null;
       const to = tab ? (() => { const t = tab.getBoundingClientRect(); return { a: t.left - r.left - 2, b: t.right - r.left + 2 }; })() : null;
       const from = span.current;
@@ -540,57 +543,71 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   const f = (n: number) => n.toFixed(2);
   const top = 4.5, bot = h - 5, H = bot - top, mid = h / 2;
   const endX = w - h / 2;                       // where the bar's right end starts to round
-  // The base shows round the raised button: a ring 5px wider than it. The line
-  // starts where that ring meets the bottom line.
-  const ringR = cr + 5;
-  const dy = bot - mid;
-  const ringX = cx + Math.sqrt(Math.max(0, ringR * ringR - dy * dy));
-  // the pocket's corners and slopes, as parts of its height (see above)
+  // THE TWO ENDS, AS IN THE PICTURE (12 Dec 2026; Martin, circling them: "still
+  // doesn't look exactly the same in these areas"). The left end is all base:
+  // the raised button sits on the dark, with no lighter panel or ring round it,
+  // and the line comes out from under the button's right half, faint at first.
+  // At the right end the line does not turn up round the end: it fades out
+  // along the bottom before the end, and the panel fills the end right down to
+  // the bar's bottom edge, the dark strip under the line tapering away into it.
+  // Above and in the pocket is base too; only the panel is lighter.
+  const startX = cx + cr * 0.45;                 // the line comes out from under the button
+  const leftEdge = cx + cr + 9;                  // where a panel left of the pocket may begin, at the top
+  let lineEnd = endX - 6;
   const rTL = H * 0.24, rBL = H * 0.26, slL = H * 0.05;
   const rTR = H * 0.32, rBR = H * 0.36, slR = H * 0.3;
-  // a corner from point p, turning at the corner point c, to the point at distance r along the next side
   const toward = (c: number[], q: number[], r: number) => { const dx = q[0] - c[0], dyy = q[1] - c[1], L = Math.hypot(dx, dyy) || 1; return [c[0] + dx / L * r, c[1] + dyy / L * r]; };
-  let line = `M ${f(ringX)} ${f(bot)}`;
-  const lastTab = !!shape && shape.b + slR + rBR > endX;
-  let fadeFrom = w * 0.6;
+  // Only the last tab runs round the end; the one before it comes down just short of it.
+  const lastTab = !!shape && isLast;
+  if (shape && !lastTab) lineEnd = Math.max(lineEnd, shape.b + slR / 2 + rBR + 4);
+  let line = `M ${f(startX)} ${f(bot)}`;
+  const panels: string[] = [];
+  // the panel's right end: from the line's end, down into the bar's bottom edge, round the end, back along the top
+  const rightEnd = (fromTopX: number) => ` L ${f(lineEnd)} ${f(bot)} C ${f(lineEnd + 8)} ${f(bot)} ${f(lineEnd + 12)} ${f(h)} ${f(lineEnd + 20)} ${f(h + 1)} L ${f(w + 1)} ${f(h + 1)} L ${f(w + 1)} -1 L ${f(fromTopX)} -1 Z`;
+  let fadeOutFrom = Math.max(w * 0.62, startX + 40);
   if (shape) {
-    const A = Math.max(ringX + rBL, shape.a + slL / 2);     // the left side's foot
-    const Lt = [A + slL, top];                               // the left side's head
-    const Lb = [A, bot];
+    const A = Math.max(startX + rBL + 8, shape.a + slL / 2);  // the left side's foot
+    const Lt = [A + slL, top], Lb = [A, bot];
     const p1 = toward(Lb, Lt, rBL), p2 = toward(Lt, Lb, rTL);
-    line += ` L ${f(A - rBL)} ${f(bot)} Q ${f(Lb[0])} ${f(Lb[1])} ${f(p1[0])} ${f(p1[1])} L ${f(p2[0])} ${f(p2[1])} Q ${f(Lt[0])} ${f(Lt[1])} ${f(Lt[0] + rTL)} ${f(top)}`;
+    const leftSide = ` L ${f(A - rBL)} ${f(bot)} Q ${f(Lb[0])} ${f(Lb[1])} ${f(p1[0])} ${f(p1[1])} L ${f(p2[0])} ${f(p2[1])} Q ${f(Lt[0])} ${f(Lt[1])} ${f(Lt[0] + rTL)} ${f(top)}`;
+    line += leftSide;
+    // The panel left of the pocket, when there is room for one (not for the first tab).
+    if (A - rBL - (leftEdge + 6) > 0) {
+      panels.push(`M ${f(Lt[0] + rTL)} -1 L ${f(Lt[0] + rTL)} ${f(top)} Q ${f(Lt[0])} ${f(Lt[1])} ${f(p2[0])} ${f(p2[1])} L ${f(p1[0])} ${f(p1[1])} Q ${f(Lb[0])} ${f(Lb[1])} ${f(A - rBL)} ${f(bot)} L ${f(startX + 10)} ${f(bot)} C ${f(leftEdge - 2)} ${f(bot)} ${f(leftEdge - 4)} ${f(mid)} ${f(leftEdge)} -1 Z`);
+    }
     if (!lastTab) {
       const Rt = [shape.b - slR / 2, top], Rb = [shape.b + slR / 2, bot];
       const q1 = toward(Rt, Rb, rTR), q2 = toward(Rb, Rt, rBR);
-      line += ` L ${f(Rt[0] - rTR)} ${f(top)} Q ${f(Rt[0])} ${f(Rt[1])} ${f(q1[0])} ${f(q1[1])} L ${f(q2[0])} ${f(q2[1])} Q ${f(Rb[0])} ${f(Rb[1])} ${f(Rb[0] + rBR)} ${f(bot)}`;
-      fadeFrom = Math.max(fadeFrom, Rb[0] + rBR + 40);
+      const rightSide = ` L ${f(Rt[0] - rTR)} ${f(top)} Q ${f(Rt[0])} ${f(Rt[1])} ${f(q1[0])} ${f(q1[1])} L ${f(q2[0])} ${f(q2[1])} Q ${f(Rb[0])} ${f(Rb[1])} ${f(Rb[0] + rBR)} ${f(bot)}`;
+      line += rightSide + ` L ${f(lineEnd)} ${f(bot)}`;
+      panels.push(`M ${f(Rt[0] - rTR)} -1 L ${f(Rt[0] - rTR)} ${f(top)} Q ${f(Rt[0])} ${f(Rt[1])} ${f(q1[0])} ${f(q1[1])} L ${f(q2[0])} ${f(q2[1])} Q ${f(Rb[0])} ${f(Rb[1])} ${f(Rb[0] + rBR)} ${f(bot)}` + rightEnd(Rt[0] - rTR));
+      fadeOutFrom = Math.max(fadeOutFrom, Rb[0] + rBR + 30);
+    } else {
+      // the last tab's pocket runs on to the bar's end along the top, and the line fades there
+      const rr = mid - top;
+      line += ` L ${f(endX)} ${f(top)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(endX + rr * 0.92)} ${f(mid - rr * 0.4)}`;
+      fadeOutFrom = w + 10;
     }
-  }
-  // the panel's outline: round the button's ring from the top, the line, then
-  // the bar's own right end and top edge back
-  let panel: string;
-  const ringTopY = mid - ringR;
-  if (lastTab) {
-    const rr = mid - top;
-    line += ` L ${f(endX)} ${f(top)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(endX + rr)} ${f(mid)}`;
-    fadeFrom = w;
-    panel = `M ${f(cx)} ${f(Math.max(0, ringTopY))} A ${f(ringR)} ${f(ringR)} 0 0 1 ${f(ringX)} ${f(bot)} ` + line.replace(/^M [^ ]+ [^ ]+/, '') + ` L ${f(w)} ${f(mid)} L ${f(w)} 0 L ${f(cx)} 0 Z`;
   } else {
-    line += ` L ${f(endX)} ${f(bot)}`;
-    panel = `M ${f(cx)} ${f(Math.max(0, ringTopY))} A ${f(ringR)} ${f(ringR)} 0 0 1 ${f(ringX)} ${f(bot)} ` + line.replace(/^M [^ ]+ [^ ]+/, '') + ` A ${f(h / 2)} ${f(bot / 2)} 0 0 0 ${f(endX)} 0 L ${f(cx)} 0 Z`;
-    line += ` A ${f(h / 2 - 1)} ${f(bot / 2)} 0 0 0 ${f(w - 3)} ${f(bot * 0.62)}`;
+    line += ` L ${f(lineEnd)} ${f(bot)}`;
+    panels.push(`M ${f(startX + 10)} ${f(bot)} C ${f(leftEdge - 2)} ${f(bot)} ${f(leftEdge - 4)} ${f(mid)} ${f(leftEdge)} -1 L ${f(w + 1)} -1 L ${f(w + 1)} ${f(h + 1)} L ${f(lineEnd + 20)} ${f(h + 1)} C ${f(lineEnd + 12)} ${f(h)} ${f(lineEnd + 8)} ${f(bot)} ${f(lineEnd)} ${f(bot)} Z`);
   }
+  const fadeEnd = lastTab ? w + 20 : lineEnd;
+  const gx1 = startX, gx2 = Math.max(fadeEnd, startX + 1);
+  const at = (x: number) => Math.min(1, Math.max(0, (x - gx1) / (gx2 - gx1)));
   return (
     <svg aria-hidden="true" data-bottom-line="" width={w} height={h} className="absolute inset-0 pointer-events-none">
       <defs>
         <clipPath id="bb-clip"><rect x="0" y="0" width={w} height={h} rx={h / 2} ry={h / 2} /></clipPath>
-        <linearGradient id="bb-fade" gradientUnits="userSpaceOnUse" x1={fadeFrom} y1="0" x2={Math.max(fadeFrom + 1, w - 4)} y2="0">
-          <stop offset="0" stopColor="var(--primary)" stopOpacity="1" />
-          <stop offset="1" stopColor="var(--primary)" stopOpacity="0.12" />
+        <linearGradient id="bb-fade" gradientUnits="userSpaceOnUse" x1={gx1} y1="0" x2={gx2} y2="0">
+          <stop offset="0" stopColor="var(--primary)" stopOpacity="0.15" />
+          <stop offset={at(gx1 + 34)} stopColor="var(--primary)" stopOpacity="1" />
+          <stop offset={Math.max(at(gx1 + 34), at(fadeOutFrom))} stopColor="var(--primary)" stopOpacity="1" />
+          <stop offset="1" stopColor="var(--primary)" stopOpacity={lastTab ? 1 : 0} />
         </linearGradient>
       </defs>
       <g clipPath="url(#bb-clip)">
-        <path data-bottom-panel="" d={panel} fill="var(--card)" />
+        {panels.map((d, k) => <path key={k} data-bottom-panel="" d={d} fill="var(--card)" />)}
         <path d={line} fill="none" stroke="url(#bb-fade)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
           style={{ filter: 'drop-shadow(0 0 2.5px color-mix(in srgb, var(--primary) 60%, transparent))' }} />
       </g>
