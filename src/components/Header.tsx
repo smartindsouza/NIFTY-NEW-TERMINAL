@@ -434,6 +434,19 @@ export function Header() {
       className="md:hidden fixed bottom-0 left-0 right-0 z-50 h-[calc(var(--nav-h)+env(safe-area-inset-bottom))] pointer-events-none"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
+      {/* NOTHING SHOWS BEHIND THE BAR (12 Dec 2026). Martin: "don't show
+          anything behind the bottom bar. Just show the background color. When
+          scrolling upwards let the cards have a fade in effect above the bottom
+          bar". The footprint was see-through, so a card scrolled under the bar
+          showed round its ends and below it. It is the page's colour now, and
+          over the 24px above it a fade from clear to that colour, so a card
+          dissolves into it on the way down and comes out of it on the way up.
+          24px is no more than the gap Home's and the Journal's first screens
+          keep above the bar, so it never dims a card at rest. Neither takes
+          taps (pointer-events-none on the nav). */}
+      <div aria-hidden="true" data-bottom-backdrop="" className="absolute inset-0 bg-background" />
+      <div aria-hidden="true" data-bottom-fade="" className="absolute bottom-full inset-x-0 h-6"
+        style={{ background: 'linear-gradient(to bottom, color-mix(in srgb, var(--background) 0%, transparent), var(--background))' }} />
       <div ref={barRef} data-bottom-bar="" className="pointer-events-auto absolute top-1 bottom-[calc(env(safe-area-inset-bottom)-min(env(safe-area-inset-bottom),16px)+4px)] left-[var(--card-gutter,16px)] right-[var(--card-gutter,16px)] rounded-full bg-card flex items-stretch pl-2 pr-3"
         style={{ boxShadow: '0 10px 24px -8px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.25), inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent)' }}>
         {/* While the More sheet is open, the line lies straight along the bottom
