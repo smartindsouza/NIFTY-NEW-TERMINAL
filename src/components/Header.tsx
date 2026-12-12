@@ -559,12 +559,23 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   // its top corners about 38% of the line's height and the S's lower turn 30%.
   const top = h * 0.13, bot = h - h * 0.1, Hl = bot - top, mid = h / 2;
   const endX = w - h / 2;
-  const R = cr + 6;                                      // the line's ring round the button
+  const R = cr + 5;                                      // the line's ring round the button
   const k = 0.5523;                                      // circle-ish cubic corners
   const rT = Hl * 0.38, rB = Hl * 0.3, sl = Hl * 0.16;   // dome corners, the S's foot, the side's lean (the dome is wider at its foot)
-  const lineEnd = endX + h * 0.18;
+  // SMOOTH ENDS (12 Dec 2026; Martin, circling both ends: "Make these edges
+  // smoother"). At the left the line began below the button's lower left, its
+  // tip sticking out; it now starts directly under the button, invisible, and
+  // brightens as it comes round. At the right it stopped in a straight cut,
+  // and the dark strip under it ended in a step; it now follows the bar's
+  // rounded end, a ring the same distance inside it as the bottom run, a third
+  // of the way up the curve, fading to nothing, and the strip fades with it.
+  const ri = mid - (h - bot);
+  const endA = 32 * Math.PI / 180;
+  const endPt = [endX + ri * Math.cos(endA), mid + ri * Math.sin(endA)];
+  const toEnd = ` L ${f(endX)} ${f(bot)} A ${f(ri)} ${f(ri)} 0 0 0 ${f(endPt[0])} ${f(endPt[1])}`;
+  const lineEnd = endPt[0];
   const ring = (deg: number) => [cx + R * Math.cos(deg * Math.PI / 180), mid + R * Math.sin(deg * Math.PI / 180)];
-  const start = ring(118);
+  const start = ring(96);
   // a rounded corner at c, coming in from a and leaving towards b, of radius r
   const corner = (a: number[], c: number[], b: number[], r: number) => {
     const u = (p: number[], q: number[]) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; };
@@ -603,7 +614,7 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
     }
     if (!lastTab) {
       const Rout = [Rfoot[0] + sl, bot];
-      line += corner([Ltop[0], top], Rtop, Rout, rT) + corner(Rtop, Rout, [lineEnd, bot], rB) + ` L ${f(lineEnd)} ${f(bot)}`;
+      line += corner([Ltop[0], top], Rtop, Rout, rT) + corner(Rtop, Rout, [endX, bot], rB) + toEnd;
       stripFrom = Rout[0];
     } else {
       const rr = mid - top;
@@ -612,10 +623,10 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
     }
   } else {
     const b0 = ring(68);
-    line += ` A ${f(R)} ${f(R)} 0 0 0 ${f(b0[0])} ${f(b0[1])} C ${f(b0[0] + 4)} ${f(bot)} ${f(b0[0] + 8)} ${f(bot)} ${f(b0[0] + 12)} ${f(bot)} L ${f(lineEnd)} ${f(bot)}`;
+    line += ` A ${f(R)} ${f(R)} 0 0 0 ${f(b0[0])} ${f(b0[1])} C ${f(b0[0] + 4)} ${f(bot)} ${f(b0[0] + 8)} ${f(bot)} ${f(b0[0] + 12)} ${f(bot)}` + toEnd;
   }
   // the darker strip under the bottom run, tapering out at the bar's end
-  const strip = stripFrom < lineEnd ? `M ${f(stripFrom)} ${f(bot)} L ${f(lineEnd)} ${f(bot)} C ${f(lineEnd + 10)} ${f(bot)} ${f(lineEnd + 14)} ${f(h)} ${f(lineEnd + 24)} ${f(h + 1)} L ${f(stripFrom)} ${f(h + 1)} Z` : '';
+  const strip = stripFrom < endX ? `M ${f(stripFrom)} ${f(bot)}${toEnd} L ${f(w + 1)} ${f(endPt[1])} L ${f(w + 1)} ${f(h + 1)} L ${f(stripFrom)} ${f(h + 1)} Z` : '';
   const gx1 = start[0], gx2 = lastTab ? w + 20 : lineEnd;
   const at = (x: number) => Math.min(1, Math.max(0, (x - gx1) / (gx2 - gx1)));
   const fadeOutFrom = Math.max(w * 0.6, stripFrom + 30);
@@ -624,14 +635,18 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
       <defs>
         <clipPath id="bb-clip"><rect x="0" y="0" width={w} height={h} rx={h / 2} ry={h / 2} /></clipPath>
         <linearGradient id="bb-fade" gradientUnits="userSpaceOnUse" x1={gx1} y1="0" x2={gx2} y2="0">
-          <stop offset="0" stopColor="var(--primary)" stopOpacity="0.35" />
-          <stop offset={at(gx1 + 26)} stopColor="var(--primary)" stopOpacity="1" />
-          <stop offset={Math.max(at(gx1 + 26), at(fadeOutFrom))} stopColor="var(--primary)" stopOpacity="1" />
+          <stop offset="0" stopColor="var(--primary)" stopOpacity="0" />
+          <stop offset={at(gx1 + 30)} stopColor="var(--primary)" stopOpacity="1" />
+          <stop offset={Math.max(at(gx1 + 30), at(fadeOutFrom))} stopColor="var(--primary)" stopOpacity="1" />
           <stop offset="1" stopColor="var(--primary)" stopOpacity={lastTab ? 1 : 0} />
+        </linearGradient>
+        <linearGradient id="bb-strip" gradientUnits="userSpaceOnUse" x1={Math.max(stripFrom, fadeOutFrom)} y1="0" x2={lineEnd} y2="0">
+          <stop offset="0" stopColor="black" stopOpacity="0.22" />
+          <stop offset="1" stopColor="black" stopOpacity="0" />
         </linearGradient>
       </defs>
       <g clipPath="url(#bb-clip)">
-        {strip && <path d={strip} fill="black" fillOpacity={0.22} />}
+        {strip && <path d={strip} fill="url(#bb-strip)" />}
         <path d={line} fill="none" stroke="url(#bb-fade)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
           style={{ filter: 'drop-shadow(0 0 2.5px color-mix(in srgb, var(--primary) 60%, transparent))' }} />
       </g>
