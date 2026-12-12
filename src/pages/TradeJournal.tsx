@@ -281,6 +281,23 @@ export default function TradeJournal() {
     await Promise.allSettled([refetch(), queryClient.fetchQuery({ queryKey: ['journal-funds'], queryFn: fetchFunds, staleTime: 0 }), minTurn]);
     setSyncing(false);
   };
+  // THE REFRESH BUTTON IS IN BOTH FACES OF THE CARD (12 Dec 2026). Martin:
+  // "Move the refresh button in the journal page to both journal and Funds
+  // cards. In the journal card add it before the [D W M Y] button ... And in
+  // the funds card add it next to the available margin figure. Use the same
+  // outline circle with icon in both the cards with the same size." It sat
+  // outside the tabs beside Funds, where it crowded the accent tab. Now it is a
+  // ring the height of the D/W/M/Y switch (34px) with the same hairline, so the
+  // two read as one row on the returns face, and the very same ring sits after
+  // the available margin on the funds face. One function, refreshAll, behind
+  // both: it still reads the journal, the funds and the positions afresh.
+  const refreshBtn = (where: 'journal' | 'funds') => (
+    <button type="button" data-journal="sync" data-sync-in={where} aria-label="Refresh the journal and funds" title="Refresh the journal and funds"
+      onClick={() => { void refreshAll(); }} disabled={syncing}
+      className="shrink-0 h-[34px] w-[34px] rounded-full border border-foreground/[0.2] flex items-center justify-center text-foreground/90 active:opacity-60">
+      <RefreshCw size={15} strokeWidth={1.9} className={syncing ? 'animate-spin' : ''} />
+    </button>
+  );
   const importKite = async () => {
     if (importing) return;
     setImporting(true);
@@ -815,18 +832,8 @@ export default function TradeJournal() {
             <button type="button" data-journal="tab-journal" aria-pressed={!isFunds} onClick={() => navigate('/journal')} className="fcard-tab">
               <BookOpen className={cn('w-4 h-4 transition-opacity', isFunds && 'opacity-50')} /><span className={cn('transition-opacity', isFunds && 'opacity-50')}>Journal</span>
             </button>
-            <button type="button" data-journal="wallet" aria-pressed={isFunds} title="Funds" onClick={() => navigate('/journal/funds')} className="fcard-chip active:opacity-80" style={{ marginRight: 10 }}>
+            <button type="button" data-journal="wallet" aria-pressed={isFunds} title="Funds" onClick={() => navigate('/journal/funds')} className="fcard-chip active:opacity-80">
               <span className={cn('transition-opacity', !isFunds && 'opacity-70')}>Funds</span>
-            </button>
-            {/* Outside the tabs, beside Funds, in the middle of the part of the
-                accent tab that shows (see ONE BUTTON REFRESHES THE JOURNAL AND
-                THE FUNDS). */}
-            <button type="button" data-journal="sync" aria-label="Refresh the journal and funds" title="Refresh the journal and funds"
-              onClick={() => { void refreshAll(); }} disabled={syncing}
-              className="shrink-0 self-start mt-[25px] mr-[6px] h-[38px] w-[38px] flex items-center justify-center text-foreground active:opacity-60">
-              {/* The icon alone, no ring round it (11 Dec 2026; Martin: "Remove
-                  the outer circle from the journal refresh button"). */}
-              <RefreshCw size={19} strokeWidth={1.9} className={syncing ? 'animate-spin' : ''} />
             </button>
           </div>
         <div className="relative h-[239px]">
@@ -858,7 +865,13 @@ export default function TradeJournal() {
         <div data-journal-card="funds" aria-hidden={!isFunds}
           className={cn('absolute inset-0 text-center transition-opacity', cardLoading ? 'duration-0' : 'duration-300', isFunds && !cardLoading ? 'opacity-100' : 'opacity-0 pointer-events-none')}>
           <div className="absolute inset-x-0 top-[22px] text-[12px] leading-none font-semibold text-muted-foreground">Available Margin</div>
-          <div data-funds="balance" className="absolute inset-x-0 top-[44px] text-[30px] leading-none font-extrabold text-foreground">{eq ? inr2(finalNet) : fundsLoading ? '…' : '—'}</div>
+          <div className="absolute inset-x-0 top-[42px] h-[34px] flex items-center justify-center">
+            {/* The figure stays centred; the ring hangs off its right side. */}
+            <span className="relative">
+              <span data-funds="balance" className="text-[30px] leading-none font-extrabold text-foreground">{eq ? inr2(finalNet) : fundsLoading ? '…' : '—'}</span>
+              <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2.5">{refreshBtn('funds')}</span>
+            </span>
+          </div>
           {eq && todayCharges > 0 && (
             <div data-funds="after-charges" className="absolute inset-x-0 top-[84px] text-[11px] leading-none font-medium text-muted-foreground">
               Zerodha {inr2(zNet)} − today's charges {inr2(todayCharges)}
@@ -880,11 +893,14 @@ export default function TradeJournal() {
             {basis === 'net' ? 'Net Returns' : 'Total Returns'}<span className="text-foreground/90"><SortMark /></span>
           </button>
           <div data-journal="total" className={cn('absolute left-5 top-[40px] text-[20px] leading-none font-extrabold', tone(total))}>{signed(total)}</div>
-          <div data-journal-seg="period" className="absolute right-5 top-4 h-[34px] rounded-full border border-foreground/[0.2] p-1 flex">
+          <div className="absolute right-5 top-4 flex items-center gap-2">
+          {refreshBtn('journal')}
+          <div data-journal-seg="period" className="h-[34px] rounded-full border border-foreground/[0.2] p-1 flex">
             {(['D', 'W', 'M', 'Y'] as const).map((k) => (
               <button key={k} type="button" data-seg={k} aria-pressed={period === k} onClick={() => setPeriod(k)}
                 className={cn('h-6 w-6 rounded-full text-[9.5px] leading-none font-semibold', period === k ? 'bg-primary text-primary-foreground' : 'text-foreground/90')}>{k}</button>
             ))}
+          </div>
           </div>
           <div className={cn(label, 'left-5 top-[82px]')}>Unrealised Returns</div>
           <div className={cn(label, 'right-5 top-[82px]')}>Realised Returns</div>
