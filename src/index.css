@@ -843,3 +843,37 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     }
 }
 
+
+/* THE SHADE SLIDER (components/ui/shade-slider.tsx): its track is its own
+   background (black, the colour, white), drawn inline; the thumb is a ring in
+   the colour it stands on, so where it is reads as what is picked. */
+.shade-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 14px;
+    border-radius: 9999px;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 18%, transparent);
+    outline: none;
+    cursor: pointer;
+    touch-action: pan-y;
+}
+.shade-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    background: var(--thumb, #fff);
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.shade-slider::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background: var(--thumb, #fff);
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.shade-slider::-moz-range-track { background: transparent; }
+.shade-slider:focus-visible { box-shadow: 0 0 0 2px var(--primary); }

@@ -13,6 +13,7 @@ import { performanceTracker } from "../lib/performanceTracker";
 import { toast } from "sonner";
 import { useProfiler } from "../hooks/useProfiler";
 import { cn } from "@/lib/utils";
+import { ShadeSlider } from "@/components/ui/shade-slider";
 import { setLeaveGuard } from "../lib/leaveGuard";
 
 export default function TerminalControl() {
@@ -313,6 +314,7 @@ export default function TerminalControl() {
                       {settings.accentMode ? "Accent mode on" : "Accent mode"}
                     </button>
                   </div>
+                  <ShadeSlider value={settings.accentColor} onChange={(hex) => updateSetting("accentColor", hex)} label="Accent colour" className="mt-1" />
                   <div className="pt-1">
                     <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider mb-1.5 flex items-center gap-1">
                       <span>Presets (Excluded red & green)</span>
@@ -355,16 +357,19 @@ export default function TerminalControl() {
                     background. I will tell you to remove it"). The page and the
                     card colour of the dark theme, shown only while it is on
                     screen. Remove with darkBg/darkCard in useUserSettings and
-                    the style in App.tsx. */}
+                    the style in App.tsx.
+                    Every picker on this card has a ShadeSlider under it (12 Dec
+                    2026): black, through the picked colour, to white. */}
                 {resolvedTheme === 'dark' && (
                   <div className="space-y-1.5" data-dark-colours="">
                     <label className="text-xs text-muted-foreground font-medium">Dark theme colours (temporary)</label>
-                    <div className="flex items-center gap-4 flex-wrap">
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-3 items-start">
                       {([
                         { key: "darkBg" as const, label: "Background", def: "#111116" },
                         { key: "darkCard" as const, label: "Cards", def: "#1d1d26" },
                       ]).map((c) => (
-                        <div key={c.key} className="flex items-center gap-2">
+                        <div key={c.key} className="space-y-2 min-w-0">
+                        <div className="flex items-center gap-2">
                           <div className="relative w-9 h-9 rounded-full overflow-hidden border border-muted-foreground/25 cursor-pointer shrink-0">
                             <input
                               type="color"
@@ -380,9 +385,11 @@ export default function TerminalControl() {
                             <div className="text-[10px] font-mono text-muted-foreground">{settings[c.key] || c.def}</div>
                           </div>
                         </div>
+                        <ShadeSlider value={settings[c.key] || c.def} onChange={(hex) => updateSetting(c.key, hex)} label={`Dark theme ${c.label.toLowerCase()}`} />
+                        </div>
                       ))}
                       {(settings.darkBg || settings.darkCard) && (
-                        <button type="button" onClick={() => { updateSetting("darkBg", ""); updateSetting("darkCard", ""); }} className="text-xs text-primary px-3 py-1.5">Reset</button>
+                        <button type="button" onClick={() => { updateSetting("darkBg", ""); updateSetting("darkCard", ""); }} className="col-span-2 justify-self-start text-xs text-primary px-3 py-1.5">Reset</button>
                       )}
                     </div>
                   </div>
@@ -394,12 +401,13 @@ export default function TerminalControl() {
                 {settings.accentMode && (
                   <div className="space-y-1.5" data-accent-up="">
                     <label className="text-xs text-muted-foreground font-medium">Green becomes (accent mode)</label>
-                    <div className="flex items-center gap-4">
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-3 items-start">
                       {([
                         { key: "accentUpLight" as const, label: "Light theme", theme: "light" },
                         { key: "accentUpDark" as const, label: "Dark theme", theme: "dark" },
                       ]).map((c) => (
-                        <div key={c.key} className="flex items-center gap-2">
+                        <div key={c.key} className="space-y-2 min-w-0">
+                        <div className="flex items-center gap-2">
                           <div className={cn("relative w-9 h-9 rounded-full overflow-hidden border cursor-pointer shrink-0", resolvedTheme === c.theme ? "border-primary border-2" : "border-muted-foreground/15")}>
                             <input
                               type="color"
@@ -415,6 +423,8 @@ export default function TerminalControl() {
                             <div className="text-[10px] font-mono text-muted-foreground">{settings[c.key]}</div>
                           </div>
                         </div>
+                        <ShadeSlider value={settings[c.key]} onChange={(hex) => updateSetting(c.key, hex)} label={`Green becomes, ${c.label}`} />
+                        </div>
                       ))}
                     </div>
                   </div>
@@ -425,12 +435,13 @@ export default function TerminalControl() {
                     candle and its bar can never disagree. */}
                 <div className="space-y-1.5">
                   <label className="text-xs text-muted-foreground font-medium">Candle &amp; Volume Colors</label>
-                  <div className="flex items-center gap-4">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-3 items-start">
                     {([
                       { key: "candleUpColor" as const, label: "Up" },
                       { key: "candleDownColor" as const, label: "Down" },
                     ]).map((c) => (
-                      <div key={c.key} className="flex items-center gap-2">
+                      <div key={c.key} className="space-y-2 min-w-0">
+                      <div className="flex items-center gap-2">
                         <div className="relative w-9 h-9 rounded-full overflow-hidden border border-muted-foreground/15 cursor-pointer shrink-0">
                           <input
                             type="color"
@@ -444,6 +455,8 @@ export default function TerminalControl() {
                           <div className="text-xs text-foreground/90">{c.label}</div>
                           <div className="text-[10px] font-mono text-muted-foreground">{settings[c.key]}</div>
                         </div>
+                      </div>
+                      <ShadeSlider value={settings[c.key]} onChange={(hex) => updateSetting(c.key, hex)} label={`Candle ${c.label.toLowerCase()} colour`} />
                       </div>
                     ))}
                   </div>
