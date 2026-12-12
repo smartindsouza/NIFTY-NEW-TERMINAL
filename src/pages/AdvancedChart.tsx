@@ -17700,7 +17700,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
         the nifty tab is touching the line. Keep the same gap here as well."
         Phone only; the page's height is fixed and the chart flexes, so it is
         the chart that gives up the 16px. */}
-    <div ref={pageRootRef} data-layout="page" className={`${scalp ? 'px-0 pt-0' : 'px-1 pt-0 max-md:pt-4'} pb-0 md:px-0 md:py-0 page-fade-in max-w-none w-full mx-auto flex flex-col ${scalp ? 'h-full' : 'h-[calc(100dvh-max(env(safe-area-inset-top),12px)-env(safe-area-inset-bottom)-4rem-50px)]'} md:h-full md:min-h-0 max-md:overflow-hidden md:overflow-visible relative`}>
+    <div ref={pageRootRef} data-layout="page" className={`${scalp ? 'px-0 pt-0' : 'px-4 pt-0 max-md:pt-4'} pb-0 md:px-0 md:py-0 page-fade-in max-w-none w-full mx-auto flex flex-col ${scalp ? 'h-full' : 'h-[calc(100dvh-max(env(safe-area-inset-top),12px)-env(safe-area-inset-bottom)-4rem-50px)]'} md:h-full md:min-h-0 max-md:overflow-hidden md:overflow-visible relative`}>
       
       {/* Tap anywhere outside to dismiss. The panel is a floating readout, not a
           setting to leave switched on, so it should get out of the way the moment
@@ -18641,12 +18641,16 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             chart card below the bar that shows strategy, indicators etc." The
             row ran edge to edge with square corners, so the cards under it
             (positions, OI, the day's range) seemed to carry on inside the chart
-            card. On the phone it now keeps the chart body's width (1 in from
-            each side, as the page's px-1) and its foot is rounded, so the card
+            card. On the phone it now keeps the chart body's width (as far in
+            from each side as the page's padding) and its foot is rounded, so the card
             visibly stops here; ChartCards draws its own folder cards below.
+            The page's side room is 16px (px-4) on the phone, as on every other
+            screen (12 Dec 2026; Martin: "instead of touching the card edges to
+            the edges of the screen set the padding to the same level as in all
+            other screens"); it was 4px, so the row's insets are 16px too.
             Its height is measured (--chart-row-h), so the extra foot room is
             kept clear by itself. */}
-        <div ref={bottomBarRef} className={`max-md:touch-pan-y max-md:absolute md:static max-md:bottom-0 left-0 right-0 max-md:left-1 max-md:right-1 max-md:!w-auto max-md:rounded-b-[26px] max-md:pb-2.5 z-40 bg-card md:bg-transparent border-t border-border md:border-0 px-3 pt-1.5 pb-1 md:px-1.5 md:py-1 flex items-center gap-2 md:gap-1.5 flex-wrap justify-end md:shrink md:min-w-0 w-screen md:w-auto md:ml-auto md:mb-0 md:rounded-none md:border-0 md:bg-transparent max-w-[100vw] overflow-x-hidden md:overflow-visible`}>
+        <div ref={bottomBarRef} className={`max-md:touch-pan-y max-md:absolute md:static max-md:bottom-0 left-0 right-0 max-md:left-4 max-md:right-4 max-md:!w-auto max-md:rounded-b-[26px] max-md:pb-2.5 z-40 bg-card md:bg-transparent border-t border-border md:border-0 px-3 pt-1.5 pb-1 md:px-1.5 md:py-1 flex items-center gap-2 md:gap-1.5 flex-wrap justify-end md:shrink md:min-w-0 w-screen md:w-auto md:ml-auto md:mb-0 md:rounded-none md:border-0 md:bg-transparent max-w-[100vw] overflow-x-hidden md:overflow-visible`}>
           {/* ON A PHONE THIS IS THE ROW OF FIVE (see THE LEMONN LAYOUT ON A PHONE):
               Range, Interval, Indicators, Drawings, Settings — an icon or a value
               with its name under it, in that order whatever the order below (the
