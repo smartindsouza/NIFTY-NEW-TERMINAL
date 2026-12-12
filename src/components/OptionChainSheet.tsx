@@ -869,10 +869,17 @@ export function OptionChainSheet({ onClose, start }: { onClose: () => void; star
         : `${leaving ? 'chain-dim-out' : 'chain-dim-in'} fixed inset-0 z-[150] flex flex-col justify-end md:items-center md:justify-center bg-black/75`}
       // Clear behind the body's rounded top corners (the tab shows there, as on
       // every folder card), the page's colour below them, round the card.
-      style={openTop && topPx != null ? { top: topPx, ...(sidePx ? { paddingLeft: sidePx.l, paddingRight: sidePx.r, paddingBottom: 'max(env(safe-area-inset-bottom), 12px)', background: 'linear-gradient(to bottom, transparent 34px, var(--background) 34px)' } : {}) } : undefined}
+      style={openTop && topPx != null ? { top: topPx, ...(sidePx ? { paddingLeft: sidePx.l, paddingRight: sidePx.r, background: 'linear-gradient(to bottom, transparent 34px, var(--background) 34px)' } : {}) } : undefined}
       onAnimationEnd={(e) => { if (leaving && e.animationName === 'chain-sheet-down') onClose(); }}
       onClick={openTop ? undefined : leave}>
-      <div style={openTop && topPx != null ? { height: '100%', minHeight: 0, ...(sidePx ? { background: 'var(--card)', borderRadius: '34px', boxShadow: 'inset 0 1px 0 color-mix(in oklab, var(--foreground) 22%, transparent)' } : {}) } : fullTop ? { height: '100dvh', paddingTop: 'env(safe-area-inset-top)' } : undefined} className={wide
+      <div style={openTop && topPx != null ? { height: '100%', minHeight: 0, // TO THE FOOT OF THE SCREEN (12 Dec 2026). Martin, marking the dark strip
+        // under the card: "Remove this bottom dark bar at the bottom of the screen
+        // when the option chain card appears". The card stopped above the home
+        // indicator and the page's colour showed below it. It now runs to the
+        // screen's foot, its corners nested in the phone's own, and keeps that
+        // room inside, in its own colour, so the rows and the cross stay clear
+        // of the indicator.
+        ...(sidePx ? { background: 'var(--card)', borderRadius: '34px', paddingBottom: 'env(safe-area-inset-bottom)', boxSizing: 'border-box' as const, boxShadow: 'inset 0 1px 0 color-mix(in oklab, var(--foreground) 22%, transparent)' } : {}) } : fullTop ? { height: '100dvh', paddingTop: 'env(safe-area-inset-top)' } : undefined} className={wide
         ? 'w-[min(1600px,calc(100vw-48px))] h-[calc(100dvh-48px)] rounded-xl overflow-hidden border border-foreground/10'
         : `${openTop ? '' : leaving ? 'chain-sheet-down ' : 'chain-sheet-up '}w-full md:w-[430px] h-[calc(100dvh-152px)] min-h-[60dvh] md:h-[min(780px,90dvh)] ${openTop || fullTop ? 'rounded-none' : 'rounded-t-xl'} ${fullTop ? 'bg-card ' : ''}md:rounded-xl overflow-hidden`} onClick={(e) => e.stopPropagation()}>
         <OptionChainView key={`${wide ? 'wide' : 'narrow'}|${underlyingOf(shown?.underlying).name}`} onPicked={onClose} start={shown} wide={wide} onClose={leave}
