@@ -94,19 +94,28 @@
 }
 
 .dark {
-    --background: #101014;
+    /* CARDS STAND OFF THE PAGE (12 Dec 2026; Martin: "the cards in all the entire
+       app blend in with the dark background. I want them to be slightly
+       visible"). The card was #17171f on a #101014 page, a step of 7 in each
+       channel, which a phone at low brightness flattens to nothing. The card is
+       now #1d1d26 (its front panel, 4% lighter again, about #24242d) on a page
+       lifted only a touch to #111116, so the step is about 3x what it was.
+       Muted and secondary, the boxes INSIDE a card, moved up with it so they
+       still read as a shade lighter than the card they sit in. The light theme
+       is untouched. */
+    --background: #111116;
     --foreground: #f1f5f9;
-    --card: #17171f;
+    --card: #1d1d26;
     --card-foreground: #f1f5f9;
-    --popover: #17171f;
+    --popover: #1d1d26;
     --popover-foreground: #f1f5f9;
     --primary: #a855f7; /* Sapphire UI purple */
     --primary-foreground: #ffffff;
-    --secondary: #1e1e26;
+    --secondary: #292933;
     --secondary-foreground: #f1f5f9;
-    --muted: #1e1e26;
+    --muted: #292933;
     --muted-foreground: #a7b0be; /* raised for 4.5:1 contrast on dark cards (skill: accessibility) */
-    --accent: #1e1e26;
+    --accent: #292933;
     --accent-foreground: #f1f5f9;
     --destructive: #ef4444;
     --border: rgba(255, 255, 255, 0.08); /* visible card separation in both states (skill) */
@@ -117,11 +126,11 @@
     --chart-3: #ef4444;
     --chart-4: #22c55e;
     --chart-5: #f59e0b;
-    --sidebar: #101014;
+    --sidebar: #111116;
     --sidebar-foreground: #f1f5f9;
     --sidebar-primary: #a855f7;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #1e1e26;
+    --sidebar-accent: #292933;
     --sidebar-accent-foreground: #f1f5f9;
     --sidebar-border: rgba(255, 255, 255, 0.05);
     --sidebar-ring: rgba(168, 85, 247, 0.5);
