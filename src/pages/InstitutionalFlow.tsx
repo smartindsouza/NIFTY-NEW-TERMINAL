@@ -51,11 +51,19 @@ function FlowBars({ buy, sell }: { buy: number; sell: number }) {
   );
 }
 
-function CategoryCard({ title, subtitle, side }: { title: string; subtitle: string; side: Side }) {
+// ONE SCREEN, NO SCROLLING (12 Dec 2026). Martin, with the page running under
+// the bottom bar on his phone: "Shorten the card height by removing the foreign
+// institutions and domestic institutions titles inside the cards. Show all the
+// cards in this page in one screen without the need to scroll down to see the
+// last card". The subtitle only spelt out the tab's own "FII / FPI" or "DII";
+// it is gone, the rows inside sit 8px apart (12px), the sections 12px (20px),
+// the date stands on the "Daily cash flow" line, and the combined row is one
+// line, and the paddings at the cards' feet are 4px smaller: about 170px in
+// all, so on his phone the last card ends about 12px above the bar.
+function CategoryCard({ title, side }: { title: string; side: Side }) {
   const buying = side.net >= 0;
   return (
-    <FolderCard icon={<Building2 className="w-4 h-4" />} title={title} className="p-4 flex flex-col gap-3">
-      <div className="text-center text-[11px] text-muted-foreground">{subtitle}</div>
+    <FolderCard icon={<Building2 className="w-4 h-4" />} title={title} className="p-4 pb-3 flex flex-col gap-2">
       <div className="grid grid-cols-2 gap-3">
         <div>
           <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Bought</div>
@@ -101,7 +109,7 @@ export function InstitutionalFlow() {
   const unavailable = !isLoading && (isError || !latest);
 
   return (
-    <div className="w-full max-w-[1100px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-5">
+    <div className="w-full max-w-[1100px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-3 md:space-y-5">
       {/* The page's title on a folder tab, the day's verdict on the chip (11 Dec 2026).
           ONE CARD (11 Dec 2026; Martin: "Institutional flow, merge the combined
           net flow card with the above tab. So that the empty area below the tabs
@@ -133,7 +141,7 @@ export function InstitutionalFlow() {
       {latest && (
         <>
           <FolderCard icon={<Landmark className="w-4 h-4" />} title="Net Flow" chip={netPositive ? 'Buying' : 'Selling'} chipTone={netPositive ? 'up' : 'down'}
-            className="px-5 pb-5 md:px-6 md:pb-6">
+            className="px-5 pb-4 md:px-6 md:pb-6">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">Combined net flow</div>
             {/* The OFFICIAL REPORT / NSE / Provisional panel is gone at Martin's
                 request; the source line at the foot of the page still records
@@ -143,7 +151,7 @@ export function InstitutionalFlow() {
                 <div className={`text-3xl md:text-4xl font-bold tabular-nums ${netPositive ? "text-emerald-300" : "text-rose-300"}`}>
                   {cr(latest.combinedNet, true)}
                 </div>
-                <div className="text-xs text-muted-foreground mt-2 max-w-xl">{data?.explanation}</div>
+                <div className="text-xs text-muted-foreground mt-1 max-w-xl">{data?.explanation}</div>
               </div>
               <button
                 onClick={hardRefresh}
@@ -158,23 +166,25 @@ export function InstitutionalFlow() {
           </FolderCard>
 
           <div>
-            <h2 className="text-base font-semibold text-foreground">Daily cash flow</h2>
-            <p className="text-[11px] text-muted-foreground mb-3">{fmtDate(latest.date)} · provisional · ₹ crore</p>
+            <div className="flex items-baseline justify-between gap-3 mb-2">
+              <h2 className="text-base font-semibold text-foreground whitespace-nowrap">Daily cash flow</h2>
+              <p className="text-[11px] text-muted-foreground truncate">{fmtDate(latest.date)} · provisional · ₹ crore</p>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <CategoryCard title="FII / FPI" subtitle="Foreign institutions" side={latest.fii} />
-              <CategoryCard title="DII" subtitle="Domestic institutions" side={latest.dii} />
+              <CategoryCard title="FII / FPI" side={latest.fii} />
+              <CategoryCard title="DII" side={latest.dii} />
             </div>
           </div>
 
-          <div className="bg-card px-4 py-3 fcard-plain">
-            <div className="flex items-center justify-between mb-2">
+          <div className="bg-card px-4 py-2.5 fcard-plain">
+            <div className="flex items-center justify-between mb-1.5">
               <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Combined cash</span>
               <span className="text-[10px] uppercase tracking-wide text-muted-foreground">FII/FPI + DII</span>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-sm font-mono text-emerald-400 tabular-nums">{cr(latest.combinedBuy)} bought</span>
-              <span className="text-sm font-mono text-rose-400 tabular-nums">{cr(latest.combinedSell)} sold</span>
-              <span className={`text-sm font-mono font-bold tabular-nums ${netPositive ? "text-emerald-400" : "text-rose-400"}`}>
+            <div className="flex items-center justify-between gap-2 whitespace-nowrap text-[11px] md:text-sm">
+              <span className="font-mono text-emerald-400 tabular-nums">{cr(latest.combinedBuy)} bought</span>
+              <span className="font-mono text-rose-400 tabular-nums">{cr(latest.combinedSell)} sold</span>
+              <span className={`font-mono font-bold tabular-nums ${netPositive ? "text-emerald-400" : "text-rose-400"}`}>
                 {cr(latest.combinedNet, true)} net
               </span>
             </div>
