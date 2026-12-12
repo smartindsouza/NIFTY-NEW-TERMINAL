@@ -296,7 +296,7 @@ export function KiteLogin() {
               <TabsContent value="request_token" className="space-y-4">
                 <div className="flex items-start gap-3 p-3 bg-secondary/30 rounded-md border border-0">
                   <Info className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                  <p className="text-xs text-muted-foreground leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed min-w-0 [overflow-wrap:anywhere]">
                     From the redirect URL, copy the <span className="text-primary font-mono">request_token</span> value:<br />
                     <span className="font-mono opacity-60">...?request_token=</span><span className="text-primary font-mono font-bold">PASTE_THIS</span><span className="font-mono opacity-60">&action=login&status=success</span>
                   </p>

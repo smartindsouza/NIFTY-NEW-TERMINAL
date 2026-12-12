@@ -114,7 +114,7 @@ export default function RsiBacktest() {
       </FolderCard>
 
       {/* Honest framing banner */}
-      <div className="flex items-start gap-2 text-[12px] text-muted-foreground bg-card/60 -dashed px-3 py-2.5 mb-4 leading-relaxed fcard-plain">
+      <div className="flex items-start gap-2 text-[12px] text-muted-foreground bg-card/60 px-4 py-3.5 mb-4 leading-relaxed fcard-plain">
         <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
         <span>Results are measured in <span className="text-foreground">index points</span> — the signal's directional edge. Real option P&amp;L will be <span className="text-foreground">lower</span> (theta decay + bid-ask). This validates whether the idea works at all; if it doesn't profit on the index, options won't rescue it.</span>
       </div>

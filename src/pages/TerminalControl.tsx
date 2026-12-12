@@ -467,7 +467,7 @@ export default function TerminalControl() {
                 </div>
 
                 {/* Transition toggle */}
-                <div className="flex items-center justify-between bg-card p-3 sm:col-span-2 fcard-plain">
+                <div className="flex items-center justify-between bg-card px-4 py-3.5 sm:col-span-2 fcard-plain">
                   <div className="space-y-0.5">
                     <p className="text-xs text-foreground font-medium">Smooth GPU Animations</p>
                     <p className="text-[10px] text-muted-foreground">Staggers list entries</p>
