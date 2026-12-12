@@ -352,6 +352,34 @@ export default function TerminalControl() {
                   </div>
                 </div>
 
+                {/* CARD WIDTH (12 Dec 2026). Martin: "a card width adjustment slider
+                    in the design & theme section to adjust the width of the cards
+                    in the entire app". Right is wider: it takes room off the
+                    screen's sides (cardGutter, the px at each side on a phone,
+                    applied app-wide by App.tsx), from 32px down to 4. Previewed
+                    as it moves, kept by Save like the rest of this card. */}
+                <div className="space-y-1.5" data-card-width="">
+                  <div className="flex items-center justify-between gap-3">
+                    <label htmlFor="card-width" className="text-xs text-muted-foreground font-medium">Card width</label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-mono text-muted-foreground">{settings.cardGutter ?? 16}px at each side</span>
+                      {(settings.cardGutter ?? 16) !== 16 && (
+                        <button type="button" onClick={() => updateSetting("cardGutter", 16)} className="text-xs text-primary px-2 py-0.5 rounded-full">Reset</button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[10px] text-muted-foreground">Narrow</span>
+                    <input id="card-width" type="range" min={4} max={32} step={1}
+                      value={36 - (settings.cardGutter ?? 16)}
+                      onChange={(e) => updateSetting("cardGutter", 36 - Number(e.target.value))}
+                      aria-label="Card width"
+                      className="flex-1 min-w-0 h-1.5 cursor-pointer" style={{ accentColor: 'var(--primary)' }} />
+                    <span className="text-[10px] text-muted-foreground">Wide</span>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">On a phone: the room at the screen's sides, on every screen.</p>
+                </div>
+
                 {/* TEMPORARY (12 Dec 2026; Martin: "give me temporary background
                     color picker when in dark mode. Once I set the perfect
                     background. I will tell you to remove it"). The page and the

@@ -29,6 +29,8 @@ export interface UserSettings {
   // Empty = the theme's own colour (src/index.css, .dark).
   darkBg: string;
   darkCard: string;
+  /** The room at each side of a screen on a phone, in px: what sets how wide the cards are (Design & Theme's Card width). 16 is the app's own. */
+  cardGutter: number;
 }
 
 export const DEFAULT_SETTINGS: UserSettings = {
@@ -48,6 +50,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   accentUpDark: '#f0f0f0',
   darkBg: '',
   darkCard: '',
+  cardGutter: 16,
 };
 
 // Global state mechanism

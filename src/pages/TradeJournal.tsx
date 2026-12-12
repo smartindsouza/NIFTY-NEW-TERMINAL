@@ -670,7 +670,7 @@ export default function TradeJournal() {
           <button type="button" data-journal="next" aria-label="Later" disabled={r.to >= today} onClick={() => setAAnchor(shiftPeriod(aPeriod, aAnchor, 1))} className="h-6 w-6 rounded-full bg-foreground/[0.2] flex items-center justify-center text-foreground disabled:text-foreground/40"><ChevronRight size={11} strokeWidth={2.2} /></button>
         </div>
         <div className="bg-card">
-          <div className="rounded-t-[24px] bg-background px-4 pt-1 pb-8">
+          <div className="rounded-t-[24px] bg-background px-4 max-md:px-[var(--card-gutter,16px)] pt-1 pb-8">
             {returnsCard(tally, r.from <= session && r.to >= session, aPeriod !== 'D' && (
               <div className="mx-3 mb-3 px-3 py-[11px] rounded-[8px] bg-foreground/[0.06] grid grid-cols-2 gap-y-[9px] text-[12px] leading-none font-medium text-muted-foreground text-left">
                 <span>Win rate <span data-journal="winrate" className="text-foreground font-semibold">{q.winRate === null ? '—' : `${Math.round(q.winRate)}%`}</span></span>
@@ -774,6 +774,10 @@ export default function TradeJournal() {
   };
   const option = (on: boolean) => cn('h-8 px-3.5 rounded-full text-[12px] leading-none font-medium', on ? 'bg-primary text-primary-foreground' : 'border border-foreground/[0.2] text-foreground/90');
   const act = 'h-9 flex-1 rounded-[8px] border border-foreground/80 text-[12px] font-semibold text-foreground disabled:opacity-50 active:bg-foreground/10';
+  // CARD WIDTH: the journal's page has no side padding of its own; its
+  // sections do, and take Design & Theme's Card width (--card-gutter, set only
+  // when changed) in place of their own 12 / 16px. App.tsx leaves
+  // [data-journal-page] out of its rule so the room is not added twice.
   return (
     <div data-journal-page="main" className="w-full md:max-w-[560px] lg:max-w-[1180px] mx-auto min-h-screen lg:px-6">
       {/* THE CARD. 239pt tall: Lemonn's 180 and one more row of the same rhythm
@@ -791,7 +795,7 @@ export default function TradeJournal() {
           trades fill the rest of the screen beside it (see ON A DESKTOP in the
           Historical P&L view). */}
       <div className="lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:gap-8 lg:items-start">
-      <div className="px-3 lg:px-0 pt-4 lg:pt-0 pb-[14px] lg:sticky lg:top-4">
+      <div className="px-3 max-md:px-[var(--card-gutter,12px)] lg:px-0 pt-4 lg:pt-0 pb-[14px] lg:sticky lg:top-4">
         {/* THE JOURNAL'S FOLDER CARD (11 Dec 2026). Martin, pointing at the Home
             screen's "Today's bias" card: "For the journal screen show the journal
             text in the left tab and the wallet that shows the funds available in
@@ -913,7 +917,7 @@ export default function TradeJournal() {
 
       {/* THE TRADES, on Lemonn's black sheet with its rounded shoulders. */}
       <div className="bg-card lg:bg-transparent">
-        <div className="rounded-t-[24px] bg-background px-4 lg:px-0 pt-6 lg:pt-0 pb-8 overflow-hidden">
+        <div className="rounded-t-[24px] bg-background px-4 max-md:px-[var(--card-gutter,16px)] lg:px-0 pt-6 lg:pt-0 pb-8 overflow-hidden">
           {/* THE SHEET SLIDES (see FUNDS ARE PART OF THE JOURNAL PAGE NOW). Two
               panels side by side, the trades and the margin statement; the row
               moves a panel's width to the left for Funds and back for Journal.

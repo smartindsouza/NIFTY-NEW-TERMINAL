@@ -18622,7 +18622,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             other screens"); it was 4px, so the row's insets are 16px too.
             Its height is measured (--chart-row-h), so the extra foot room is
             kept clear by itself. */}
-        <div ref={bottomBarRef} className={`max-md:touch-pan-y max-md:absolute md:static max-md:bottom-0 left-0 right-0 max-md:left-4 max-md:right-4 max-md:!w-auto max-md:rounded-b-[26px] max-md:pb-2.5 z-40 bg-card md:bg-transparent border-t border-border md:border-0 px-3 pt-1.5 pb-1 md:px-1.5 md:py-1 flex items-center gap-2 md:gap-1.5 flex-wrap justify-end md:shrink md:min-w-0 w-screen md:w-auto md:ml-auto md:mb-0 md:rounded-none md:border-0 md:bg-transparent max-w-[100vw] overflow-x-hidden md:overflow-visible`}>
+        <div ref={bottomBarRef} className={`max-md:touch-pan-y max-md:absolute md:static max-md:bottom-0 left-0 right-0 max-md:left-[var(--card-gutter,16px)] max-md:right-[var(--card-gutter,16px)] max-md:!w-auto max-md:rounded-b-[26px] max-md:pb-2.5 z-40 bg-card md:bg-transparent border-t border-border md:border-0 px-3 pt-1.5 pb-1 md:px-1.5 md:py-1 flex items-center gap-2 md:gap-1.5 flex-wrap justify-end md:shrink md:min-w-0 w-screen md:w-auto md:ml-auto md:mb-0 md:rounded-none md:border-0 md:bg-transparent max-w-[100vw] overflow-x-hidden md:overflow-visible`}>
           {/* ON A PHONE THIS IS THE ROW OF FIVE (see THE LEMONN LAYOUT ON A PHONE):
               Range, Interval, Indicators, Drawings, Settings — an icon or a value
               with its name under it, in that order whatever the order below (the

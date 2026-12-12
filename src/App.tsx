@@ -317,6 +317,21 @@ export default function App() {
             --sidebar-primary: ${settings.accentColor};
             --ring: ${settings.accentColor}80;
           }
+          ${Number(settings.cardGutter ?? 16) !== 16 ? `
+          /* CARD WIDTH (12 Dec 2026; Design & Theme). Martin: "a card width
+             adjustment slider in the design & theme section to adjust the
+             width of the cards in the entire app". A card is as wide as the
+             screen less the room at its sides, so the slider sets that room:
+             on a phone, every screen's own block (each child of the page
+             frame round the routes) takes it as its side padding, and the
+             chart's row of five, placed against its page, is inset by it too.
+             Only while it differs from the app's 16px: left alone, every
+             screen keeps its own padding exactly as before. The desktop's
+             layout is not touched. */
+          @media (max-width: 767px) {
+            :root { --card-gutter: ${Math.max(0, Math.min(40, Number(settings.cardGutter)))}px; }
+            [data-page-frame] > :not([data-layout='pinned-head']):not([data-journal-page]) { padding-left: var(--card-gutter) !important; padding-right: var(--card-gutter) !important; }
+          }` : ''}
           ${settings.darkBg || settings.darkCard ? `
           /* TEMPORARY dark colour pickers (Design & Theme). html.dark .dark as
              well, because the app's own wrapper carries the theme class and
@@ -381,6 +396,9 @@ export default function App() {
         <main className={`flex-1 w-full relative bg-transparent pl-0 ${isFocusedChart ? '' : 'md:pl-[80px]'} pt-[max(env(safe-area-inset-top),12px)] ${onChart ? 'md:pt-0 md:pb-0 md:h-screen md:min-h-0 md:flex-none md:flex md:flex-col md:overflow-hidden' : 'md:pt-8 md:pb-12 overflow-y-auto'} pr-0 ${onChart ? '' : 'md:pr-6 lg:pr-8'} ${onChart ? 'pb-24 max-md:pb-0' : 'pb-24'}`}>
           {<div aria-hidden="true" data-toast-space={toastSpace} className="shrink-0" style={{ height: toastSpace, transition: 'height 0.3s ease' }} />}
           <ActivePositions />
+          {/* THE PAGE FRAME: no box of its own (display: contents), only a
+              handle on each screen's own block for Card width (the style above). */}
+          <div data-page-frame="" className="contents">
           <Suspense fallback={<TerminalLoader />}>
             <Switch>
               <Route path="/" component={Dashboard} />
@@ -425,6 +443,7 @@ export default function App() {
               </Route>
             </Switch>
           </Suspense>
+          </div>
         </main>
 
         {/* Global floating telemetry toggle button */}
