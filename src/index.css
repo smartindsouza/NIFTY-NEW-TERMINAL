@@ -897,6 +897,18 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     [data-chart-head] [data-layout='selector'][data-searching] [data-ctab='opt'] {
         transform: translateY(80px);
     }
+    /* The same move while the option chain is up (body[data-chain-open], set
+       by OptionChainSheet). The tab keeps its place in the row, so the index's
+       tab does not change width: it sinks behind the body and is clipped at
+       the header's foot, as above. */
+    body[data-chain-open] [data-chart-head] [data-ctab-wrap='opt'] {
+        pointer-events: none;
+        clip-path: inset(-100px -100px 0 -100px);
+        transition: clip-path 0s;
+    }
+    body[data-chain-open] [data-chart-head] [data-ctab='opt'] {
+        transform: translateY(80px);
+    }
 }
 
 

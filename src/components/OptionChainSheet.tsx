@@ -592,8 +592,17 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
                   <div className="absolute inset-x-0 top-1/2 h-px bg-foreground/20" />
                   <div data-chain="spot" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-7 px-[9px] flex items-center gap-[6px] rounded-lg bg-foreground text-background text-[12px] leading-none font-semibold tabular-nums whitespace-nowrap">
                     {spot.toFixed(2)}
+                    {/* READABLE ON THE PILL IN EVERY THEME (12 Dec 2026). Martin: "the
+                      current price texts at the center of the option chain is not
+                      visible as the color is same as its background when accent
+                      mode is on". Accent mode paints --am-green in the accent, a
+                      pale lime on a dark theme, and the pill is the text colour
+                      (near white there), so "0.79%" vanished. The green or red is
+                      now mixed half-way to the page's background, which is the
+                      pill's opposite in every theme: darker on a light pill,
+                      lighter on a dark one, and still green or red. */}
                     {dayChg !== null && (
-                      <span className="flex items-center gap-[3px]" style={{ color: dayChg < 0 ? RED : GREEN }}>
+                      <span className="flex items-center gap-[3px]" style={{ color: `color-mix(in oklab, ${dayChg < 0 ? RED : GREEN} 55%, var(--background))` }}>
                         <svg width="8" height="7" viewBox="0 0 8 7" aria-hidden="true" style={{ transform: dayChg < 0 ? 'rotate(180deg)' : undefined }}><path d="M4 0l4 7H0z" fill="currentColor" /></svg>
                         {pctText(dayChg)}
                       </span>
@@ -767,10 +776,22 @@ export function OptionChainSheet({ onClose, start }: { onClose: () => void; star
     // tab beside it did nothing for the chain. Hidden, not removed: it keeps its
     // half of the row, so the index tab does not change width, and it is back
     // the moment the chain closes.
-    st.textContent = '[data-index-menu]{z-index:160}[data-head="option-tab"]{visibility:hidden;pointer-events:none}';
+    // SLIDES DOWN, AS FOR SEARCH (12 Dec 2026). Martin: "Let the option tab
+    // slide down when the option chain is opened. Same as how it slides down
+    // when the search bar is opened." It was simply hidden. It now sinks out of
+    // sight behind the card's body with the search's own move (src/index.css,
+    // body[data-chain-open]), and rises again as the chain starts to go down
+    // (the effect below), not after it has gone.
+    st.textContent = '[data-index-menu]{z-index:160}';
     document.head.appendChild(st);
     return () => { try { st.remove(); } catch (e) {} };
   }, [openTop]);
+  useEffect(() => {
+    if (!openTop) return;
+    if (leaving) { delete document.body.dataset.chainOpen; return; }
+    document.body.dataset.chainOpen = '1';
+    return () => { delete document.body.dataset.chainOpen; };
+  }, [openTop, leaving]);
   // Asked for again while it is up (another index's name tapped behind it): it
   // goes to what was asked, as it did when `start` was shown directly.
   const firstStart = useRef(true);
@@ -811,8 +832,17 @@ export function OptionChainSheet({ onClose, start }: { onClose: () => void; star
       try {
         const el = document.querySelector('[data-layout="price"]') as HTMLElement | null;
         const rc = el ? el.getBoundingClientRect() : null;
-        const b = rc ? Math.round(rc.bottom) : 0;
-        setTopPx(b > 60 && b < window.innerHeight * 0.4 ? b : null);
+        // THE BODY'S TOP, NOT THE PRICE ROW'S FOOT (12 Dec 2026). Martin:
+        // "Remove the top spot price and percentage texts. Make the entire card
+        // pop up except the top tabs". The chain now starts where the card's
+        // body starts (the strip under the tabs, data-chart-head-body), with
+        // the body's rounded top corners, so it covers the price row and the
+        // whole body rises with it; only the tabs stay. The price row's foot is
+        // the fallback where there is no strip.
+        const strip = document.querySelector('[data-chart-head-body]') as HTMLElement | null;
+        const st = strip ? Math.round(strip.getBoundingClientRect().top) : 0;
+        const b = st > 40 ? st : rc ? Math.round(rc.bottom) : 0;
+        setTopPx(b > 40 && b < window.innerHeight * 0.4 ? b : null);
         setSidePx(rc && rc.width > 200 ? { l: Math.max(0, Math.round(rc.left)), r: Math.max(0, Math.round(window.innerWidth - rc.right)) } : null);
       } catch (e) {}
     };
@@ -835,12 +865,14 @@ export function OptionChainSheet({ onClose, start }: { onClose: () => void; star
   return createPortal(
     <div data-chain-sheet={wide ? 'wide' : openTop ? 'open-top' : fullTop ? 'full' : ''}
       className={openTop
-        ? `${leaving ? 'chain-sheet-down' : 'chain-sheet-up'} fixed inset-x-0 bottom-0 z-[150] flex flex-col justify-end ${topPx != null ? (sidePx ? 'bg-background' : 'bg-card') : ''}`
+        ? `${leaving ? 'chain-sheet-down' : 'chain-sheet-up'} fixed inset-x-0 bottom-0 z-[150] flex flex-col justify-end ${topPx != null && !sidePx ? 'bg-card' : ''}`
         : `${leaving ? 'chain-dim-out' : 'chain-dim-in'} fixed inset-0 z-[150] flex flex-col justify-end md:items-center md:justify-center bg-black/75`}
-      style={openTop && topPx != null ? { top: topPx, ...(sidePx ? { paddingLeft: sidePx.l, paddingRight: sidePx.r, paddingBottom: 'max(env(safe-area-inset-bottom), 12px)' } : {}) } : undefined}
+      // Clear behind the body's rounded top corners (the tab shows there, as on
+      // every folder card), the page's colour below them, round the card.
+      style={openTop && topPx != null ? { top: topPx, ...(sidePx ? { paddingLeft: sidePx.l, paddingRight: sidePx.r, paddingBottom: 'max(env(safe-area-inset-bottom), 12px)', background: 'linear-gradient(to bottom, transparent 34px, var(--background) 34px)' } : {}) } : undefined}
       onAnimationEnd={(e) => { if (leaving && e.animationName === 'chain-sheet-down') onClose(); }}
       onClick={openTop ? undefined : leave}>
-      <div style={openTop && topPx != null ? { height: '100%', minHeight: 0, ...(sidePx ? { background: 'var(--card)', borderRadius: '0 0 34px 34px' } : {}) } : fullTop ? { height: '100dvh', paddingTop: 'env(safe-area-inset-top)' } : undefined} className={wide
+      <div style={openTop && topPx != null ? { height: '100%', minHeight: 0, ...(sidePx ? { background: 'var(--card)', borderRadius: '34px', boxShadow: 'inset 0 1px 0 color-mix(in oklab, var(--foreground) 22%, transparent)' } : {}) } : fullTop ? { height: '100dvh', paddingTop: 'env(safe-area-inset-top)' } : undefined} className={wide
         ? 'w-[min(1600px,calc(100vw-48px))] h-[calc(100dvh-48px)] rounded-xl overflow-hidden border border-foreground/10'
         : `${openTop ? '' : leaving ? 'chain-sheet-down ' : 'chain-sheet-up '}w-full md:w-[430px] h-[calc(100dvh-152px)] min-h-[60dvh] md:h-[min(780px,90dvh)] ${openTop || fullTop ? 'rounded-none' : 'rounded-t-xl'} ${fullTop ? 'bg-card ' : ''}md:rounded-xl overflow-hidden`} onClick={(e) => e.stopPropagation()}>
         <OptionChainView key={`${wide ? 'wide' : 'narrow'}|${underlyingOf(shown?.underlying).name}`} onPicked={onClose} start={shown} wide={wide} onClose={leave}
