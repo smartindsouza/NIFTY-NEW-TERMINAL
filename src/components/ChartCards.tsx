@@ -161,7 +161,7 @@ export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions 
   const dayFrac = day && day.high > day.low ? Math.max(0, Math.min(1, (day.ltp - day.low) / (day.high - day.low))) : null;
 
   return (
-    <div ref={rootRef} data-layout="cards" className="cards-after-fade md:hidden px-4 pt-4 space-y-4 pb-[calc(4rem+env(safe-area-inset-bottom)+50px+28px)] bg-background text-foreground">
+    <div ref={rootRef} data-layout="cards" className="cards-after-fade md:hidden px-4 pt-4 space-y-4 pb-[calc(4rem+env(safe-area-inset-bottom)+28px)] bg-background text-foreground">
       {/* EACH ITS OWN FOLDER CARD (12 Dec 2026). Martin, with the chart screen
           scrolled down: "End the chart card below the bar that shows strategy,
           indicators etc. whatever is below it Positions, OI and daily

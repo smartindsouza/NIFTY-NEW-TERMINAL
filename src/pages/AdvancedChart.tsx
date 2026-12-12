@@ -16992,7 +16992,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       const row = el && phone ? Math.ceil(el.getBoundingClientRect().height) : 0;
       const fixed = fx && phone ? Math.ceil(fx.getBoundingClientRect().height) : 0;
       root.style.setProperty('--chart-row-h', row > 0 ? `${row}px` : '3.25rem');
-      root.style.setProperty('--chart-bar-h', row > 0 ? `${row + fixed}px` : '6.25rem');       // 6.25rem: 3.25rem of buttons + 3rem for the second row
+      // On the chart screen the mark under the card is 0 tall and 12px above
+      // the bottom bar (THE FOOT OF THE FIRST SCREEN), so the row's top stands
+      // its own height plus 12 above it; on ScalperX it is the fixed row.
+      root.style.setProperty('--chart-bar-h', row > 0 ? `${row + fixed + (scalp ? 0 : 12)}px` : '6.25rem');       // 6.25rem: 3.25rem of buttons + 3rem for the second row
     };
     // THE BAR IS NOT THERE WHEN THIS FIRST RUNS: it is drawn with the chart, once
     // the first candles have arrived, and this runs when the page does. Run
@@ -17056,23 +17059,16 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // stretch, closing over the tabs as they rise; it takes taps only once the
   // words are in it. All of it is written straight onto the elements from a
   // scroll handler, one frame at a time: nothing re-renders as the finger moves.
+  // REPLACED 12 Dec 2026 by a slide: see THE SMALL HEADER SLIDES DOWN AS THE
+  // CARD'S TAB GOES UP, in frame() below. The copies and the fade are gone.
   const POS_COLLAPSE = 84;
   const pinRef = useRef<HTMLDivElement | null>(null);
   const pinBgRef = useRef<HTMLDivElement | null>(null);
   const pinBackRef = useRef<HTMLButtonElement | null>(null);
-  const flyRefs = useRef<(HTMLSpanElement | null)[]>([null, null, null]);
   const glideNowRef = useRef<() => void>(() => {});
   useEffect(() => {
     if (isPane || scalp || isFocusedChart) return;
     let raf = 0;
-    type Look = { ff: string; fs: number; fw: number; lh: number; ls: number };
-    const look = (el: Element): Look => {
-      const c = getComputedStyle(el);
-      const fs = parseFloat(c.fontSize) || 12;
-      const lh = parseFloat(c.lineHeight);
-      return { ff: c.fontFamily, fs, fw: parseFloat(c.fontWeight) || 400, lh: Number.isFinite(lh) ? lh : fs * 1.25, ls: parseFloat(c.letterSpacing) || 0 };
-    };
-    const mix = (a: number, b: number, t: number) => a + (b - a) * t;
     const frame = () => {
       raf = 0;
       const pin = pinRef.current, bg = pinBgRef.current, back = pinBackRef.current;
@@ -17080,57 +17076,26 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       if (window.innerWidth >= 768) return;
       const sy = Math.max(0, window.scrollY || 0);
       const t = Math.min(1, sy / POS_COLLAPSE);
-      // (a quarter of the stretch: the tabs rise under it faster than the copies travel)
-      const shade = Math.min(1, t / 0.25);
-      if (bg) bg.style.opacity = String(shade);
-      if (back) back.style.opacity = String(shade);
+      // THE SMALL HEADER SLIDES DOWN AS THE CARD'S TAB GOES UP (12 Dec 2026).
+      // Martin, with a screenshot of the header half faded in over the card's
+      // tab: "Instead of this fade in effect when scrolling vertically. Make the
+      // top nifty 50 tab slide down when the original card's tab scroll up".
+      // Half see-through, the header's words and the tab's lay over each other
+      // (the screenshot: a back arrow on top of the search glass, two NIFTY 50s).
+      // Now the header is solid and whole from the first point of the scroll,
+      // and comes down from above the screen in step with the finger over the
+      // first POS_COLLAPSE points, while the tab goes up under it; scrolled back, it goes up the same way. The
+      // copies of the name, price and change that used to glide from the tab
+      // into it are gone, and the tab's own name and the price stay as they are.
+      pin.style.transform = t >= 1 ? '' : `translateY(${-(1 - t) * 100}%)`;
+      if (bg) bg.style.opacity = '1';
+      if (back) back.style.opacity = '1';
       pin.style.pointerEvents = t >= 1 ? 'auto' : 'none';
-      const ends = [pin.querySelector('[data-pinned="name"]'), pin.querySelector('[data-pinned="price"]'), pin.querySelector('[data-pinned="change"]')] as (HTMLElement | null)[];
-      const starts = [document.querySelector('[data-head-tab="on"] [data-head="name"]'), headPriceRef.current, headChangeRef.current] as (HTMLElement | null)[];
-      const gliding = t > 0 && t < 1;
-      // A TAB'S NAME LEFT HIDDEN (27 Nov 2026). Martin, with a screenshot of the
-      // option tab alone in the row: "There seems to be a bug. Where the spot
-      // chart tab disappears. When I swipe to right to move to the spot chart,
-      // the option chart disappears" — "It happens when I swipe left and right
-      // too many times." While its copy is up, the OPEN tab's name is hidden
-      // (below). A swipe across the row of five moves the page a few points, so
-      // the tabs were often switched part of the way down: the tab that had been
-      // open kept its name hidden, because only the tab open NOW is ever put
-      // back. Its outline is drawn only when open, so it looked gone. Every
-      // other tab's name is put back here, on every frame.
-      for (const el of Array.from(document.querySelectorAll('[data-head-tab] [data-head="name"]')) as HTMLElement[]) {
-        if (el !== starts[0] && el.style.visibility) el.style.visibility = '';
+      for (const en of [pin.querySelector('[data-pinned="name"]'), pin.querySelector('[data-pinned="price"]'), pin.querySelector('[data-pinned="change"]')] as (HTMLElement | null)[]) {
+        if (en && en.style.opacity !== '1') en.style.opacity = '1';
       }
-      for (let i = 0; i < 3; i++) {
-        const st = starts[i], en = ends[i], fly = flyRefs.current[i];
-        if (en) en.style.opacity = !st || t >= 1 ? (st ? '1' : String(shade)) : '0';
-        if (st) st.style.visibility = gliding ? 'hidden' : '';
-        if (!fly) continue;
-        if (!gliding || !st || !en) { if (fly.style.display !== 'none') fly.style.display = 'none'; continue; }
-        const a = look(st), b = look(en);
-        const ra = st.getBoundingClientRect(), rb = en.getBoundingClientRect();
-        const fs = mix(a.fs, b.fs, t), lh = mix(a.lh, b.lh, t);
-        const x = mix(ra.left, rb.left, t);
-        // FROM WHERE THE ORIGINAL RESTS, NOT FROM WHERE IT HAS SCROLLED TO (19 Nov
-        // 2026). Martin, with a recording: "The nifty text goes behind the top
-        // status bar while moving to the center. Can make it entirely below the
-        // status bar without getting cut off". The copy set out from its
-        // original's place at that moment — and the tab's name, near the top of
-        // the screen, rises with the page faster than the copy travels: half
-        // way it was 9pt up into the status bar's strip. Measured from the
-        // original's place at rest, each copy only ever moves between two
-        // places that are both below the status bar.
-        const cy = mix(ra.top + sy + ra.height / 2, rb.top + rb.height / 2, t);
-        // The change loses its points half way, as Lemonn's does; the colour is the original's.
-        fly.textContent = i === 2 && t >= 0.5 ? (en.textContent || '') : (st.textContent || '');
-        if (i === 2) fly.style.color = st.style.color || '';
-        fly.style.fontFamily = a.ff;
-        fly.style.fontSize = `${fs}px`;
-        fly.style.fontWeight = String(Math.round(mix(a.fw, b.fw, t)));
-        fly.style.lineHeight = `${lh}px`;
-        fly.style.letterSpacing = `${mix(a.ls, b.ls, t)}px`;
-        fly.style.transform = `translate(${x}px, ${cy - lh / 2}px)`;
-        if (fly.style.display !== 'block') fly.style.display = 'block';
+      for (const el of [...Array.from(document.querySelectorAll('[data-head-tab] [data-head="name"]')), headPriceRef.current, headChangeRef.current] as (HTMLElement | null)[]) {
+        if (el && el.style.visibility) el.style.visibility = '';
       }
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(frame); };
@@ -17700,7 +17665,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
         the nifty tab is touching the line. Keep the same gap here as well."
         Phone only; the page's height is fixed and the chart flexes, so it is
         the chart that gives up the 16px. */}
-    <div ref={pageRootRef} data-layout="page" className={`${scalp ? 'px-0 pt-0' : 'px-4 pt-0 max-md:pt-4'} pb-0 md:px-0 md:py-0 page-fade-in max-w-none w-full mx-auto flex flex-col ${scalp ? 'h-full' : 'h-[calc(100dvh-max(env(safe-area-inset-top),12px)-env(safe-area-inset-bottom)-4rem-50px)]'} md:h-full md:min-h-0 max-md:overflow-hidden md:overflow-visible relative`}>
+    <div ref={pageRootRef} data-layout="page" className={`${scalp ? 'px-0 pt-0' : 'px-4 pt-0 max-md:pt-4'} pb-0 md:px-0 md:py-0 page-fade-in max-w-none w-full mx-auto flex flex-col ${scalp ? 'h-full' : 'h-[calc(100dvh-max(env(safe-area-inset-top),12px)-env(safe-area-inset-bottom)-4rem-12px)]'} md:h-full md:min-h-0 max-md:overflow-hidden md:overflow-visible relative`}>
       
       {/* Tap anywhere outside to dismiss. The panel is a floating readout, not a
           setting to leave switched on, so it should get out of the way the moment
@@ -20013,6 +19978,46 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
 
           </div>
           </MenuPortal>
+          {/* THE BUTTONS IN THE CARD (phone chart screen, 12 Dec 2026). Martin:
+              "Move the option chain and scalper X buttons inside chart card
+              instead of keeping it fixed." They were fixed above the app's
+              bottom bar, outside every card, while the page scrolled under
+              them. They are the chart card's last row now, under the row of
+              five, and go up with it; the bar's height is measured, so the
+              room kept for it (--chart-row-h) includes them. */}
+          {barRowShown && !scalp && (
+          <div data-bar-row="chart" className="md:hidden basis-full w-full flex items-center gap-2 pt-1.5">
+            {/* THE CHAIN OF THE INDEX ON THIS CHART (19 Nov 2026). Martin: "I switched
+                to nifty and tried to open option chain. But it's still shows option
+                chain for Sensex." The button said only "open the chain", and the
+                chain then read the index from the phone's saved copy — which every
+                chart on the page writes, so a second chart still on SENSEX (the
+                one behind a SENSEX trade that morning) could have written last.
+                The button now names the index its own chart is showing, as the
+                desktop's button always has. */}
+            <button type="button" data-bar="chain" onClick={() => {
+              const u = underlying === 'NIFTY' || underlying === 'BANKNIFTY' || underlying === 'SENSEX' ? underlying : undefined;
+              try { window.dispatchEvent(new CustomEvent('terminal:option-chain', { detail: u ? { underlying: u } : {} })); } catch (e) {}
+            }}
+              className="flex-1 h-8 rounded-full border border-foreground/[0.2] text-[12px] leading-none font-medium text-foreground/90 flex items-center justify-center gap-2 active:bg-foreground/10">
+              <Link2 size={15} /> Option Chain
+            </button>
+            {/* ScalperX only when there is an option for its lower chart (18 Nov
+                2026). Martin: "Show scalperX button at the bottom only when an
+                option premium chart is added to list in the options tab. If no
+                option charts are available hid the button. Show the option
+                chain button in full fit at the button when ScalperX button is
+                hidden". The list is the options tab's own (tabCharts): the
+                options of the index on the spot tab. Option Chain is flex-1,
+                so alone it takes the row. */}
+            {tabCharts.length > 0 && (
+            <button type="button" data-bar="scalp" onClick={openScalp}
+              className="flex-1 h-8 rounded-full bg-primary text-primary-foreground text-[12px] leading-none font-medium flex items-center justify-center gap-2 active:opacity-80">
+              <CandlestickChart size={15} /> ScalperX
+            </button>
+            )}
+          </div>
+          )}
         </div>
         {/* OPTION CHAIN | SCALPPRO, as Lemonn's chart screen ends (phone): fixed
             above the app's bottom bar while the page scrolls under them. Until
@@ -20025,8 +20030,12 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             of five.
             Option Chain brings the chain up as a sheet over this page (Lemonn's;
             see components/OptionChainSheet); ScalpPro swaps this page for the
-            two-chart screen. */}
-        {barRowShown && (
+            two-chart screen.
+            ON THE CHART SCREEN THEY ARE IN THE CHART CARD NOW (12 Dec 2026): see
+            THE BUTTONS IN THE CARD, in the row of five's block. This fixed row is
+            ScalperX's alone; the chart screen has the marker below in its place.
+            */}
+        {barRowShown && scalp && (
           <div ref={setFixedRow} data-bar-row="scalp" data-scrolled={pageScrolled ? '1' : '0'}
             className={`md:hidden fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-40 bg-card px-3 pt-[3px] pb-1.5 flex items-center gap-2 border-t ${pageScrolled ? 'border-border' : 'border-transparent'} box-content h-10`}>
             {/* THE CHAIN OF THE INDEX ON THIS CHART (19 Nov 2026). Martin: "I switched
@@ -20059,6 +20068,16 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             </button>
             )}
           </div>
+        )}
+        {/* THE FOOT OF THE FIRST SCREEN (phone chart screen, 12 Dec 2026). An
+            empty, zero-height mark fixed 12px above the app's bottom bar. The
+            page's height is measured to it (fitPhonePage), as it was to the top
+            of the fixed Option Chain | ScalperX row before that row moved into
+            the chart card: so the card ends 12px short of the bottom bar.
+            Martin: "keep a gap between the bottom bar and the chart card so that
+            it does[n't] touch the bottom bar". */}
+        {barRowShown && !scalp && (
+          <div ref={setFixedRow} data-layout="first-screen-foot" aria-hidden="true" className="md:hidden fixed left-0 right-0 h-0 bottom-[calc(4rem+env(safe-area-inset-bottom)+12px)] pointer-events-none" />
         )}
         </div>
 
@@ -22100,7 +22119,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
         and its words come in as the name and the price glide up into it (see
         THE NAME AND THE PRICE GLIDE INTO THE SMALL HEADER). */}
     {!isPane && !scalp && !isFocusedChart && (
-      <div ref={pinRef} data-layout="pinned-head" className="md:hidden fixed top-0 inset-x-0 z-[46] pt-[max(env(safe-area-inset-top),12px)]" style={{ pointerEvents: 'none' }}>
+      <div ref={pinRef} data-layout="pinned-head" className="md:hidden fixed top-0 inset-x-0 z-[46] pt-[max(env(safe-area-inset-top),12px)]" style={{ pointerEvents: 'none', transform: 'translateY(-100%)' }}>
         <div ref={pinBgRef} aria-hidden="true" className="absolute inset-0 bg-background border-b border-foreground/15 dark:border-white/10" style={{ opacity: 0 }} />
         <div className="relative h-[52px] flex items-center">
           <button ref={pinBackRef} type="button" onClick={() => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); } }} aria-label="Back to the chart"
@@ -22112,15 +22131,6 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             <PinnedQuote priceEl={headPriceRef} changeEl={headChangeRef} />
           </div>
         </div>
-      </div>
-    )}
-    {!isPane && !scalp && !isFocusedChart && (
-      <div aria-hidden="true" data-layout="pinned-glide" className="md:hidden fixed inset-0 z-[47] pointer-events-none overflow-hidden">
-        {[0, 1, 2].map((i) => (
-          <span key={i} ref={(el) => { flyRefs.current[i] = el; }} data-glide={['name', 'price', 'change'][i]}
-            className={`absolute left-0 top-0 whitespace-nowrap tabular-nums ${i === 2 ? '' : 'text-foreground'}`}
-            style={{ display: 'none', willChange: 'transform' }} />
-        ))}
       </div>
     )}
     </>
