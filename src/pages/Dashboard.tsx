@@ -288,7 +288,6 @@ export function Dashboard() {
   }
 
   const { spot } = chain;
-  const { supportZone, resistanceZone } = analytics;
   
   const computed = computeMasterSignal({ ...analytics, spot }, taData, fiiDiiData);
 
@@ -384,9 +383,10 @@ export function Dashboard() {
         <div className="p-6">
            {/* Stacked: the signal on its own line, the score balance beneath it.
                The signal is 10% smaller than before (text-3xl is 30px / 36px). */}
-           <div className="flex flex-col items-start gap-2 mb-4">
+           <div className="flex flex-col items-stretch gap-2 mb-4">
+             {/* NO "SIGNAL" LABEL (12 Dec 2026; Martin struck it out): the big
+                 coloured words say what they are. */}
              <div>
-               <p className="text-[9px] text-muted-foreground uppercase tracking-widest mb-1">SIGNAL</p>
                <div className="flex items-center gap-3">
                  <ArrowRight className={cn("w-6 h-6", signalColor)} />
                  <h2 className={cn("text-[27px] leading-[32px] font-black tracking-wide uppercase", signalColor)}>{decision.signal}</h2>
@@ -397,6 +397,14 @@ export function Dashboard() {
                  outside it was 65 + 5 x the score gap: never measured against
                  outcomes. The raw balance is what the signal is actually built
                  from, and it moves with the market. */}
+             {/* THE TA BIAS OPPOSITE THE BALANCE (12 Dec 2026). Martin: "Show
+                 the Bullish/Bearish text opposite to the 2:6 BEAR:BULL on the
+                 right side". It had a row of its own, "TA CONTEXT" over
+                 "Bullish  Score: 6", beside "OI ZONES" over "S 25000 — R 27000";
+                 he struck all of that out. The score was the larger of the two
+                 numbers already on the left, and the zones are the S and R under
+                 the range bar, so nothing is lost but the repetition. */}
+             <div className="flex items-baseline justify-between gap-3">
              <div className="flex items-baseline gap-2">
                <h2 className="text-3xl font-mono font-bold whitespace-nowrap">
                  <span className={decision.bearScore > decision.bullScore ? 'text-rose-400' : 'text-muted-foreground'}>{decision.bearScore}</span>
@@ -404,6 +412,8 @@ export function Dashboard() {
                  <span className={decision.bullScore > decision.bearScore ? 'text-emerald-400' : 'text-muted-foreground'}>{decision.bullScore}</span>
                </h2>
                <p className="text-[9px] tracking-widest uppercase text-muted-foreground">BEAR:BULL</p>
+             </div>
+               <span data-home-ta="" className={cn("font-bold whitespace-nowrap", taBiasColor)}>{taBiasText}</span>
              </div>
            </div>
 
@@ -427,7 +437,7 @@ export function Dashboard() {
                : `Mid-range — no edge · ${pct}% of the way from ${sup} to ${res}`;
              const tone = pos < 0 || pos > 1 ? 'text-primary' : pos <= 0.2 ? 'text-emerald-400' : pos >= 0.8 ? 'text-rose-400' : 'text-muted-foreground';
              return (
-               <div className="mt-6 mb-10">
+               <div className="mt-6 mb-6">
                  <div className="relative h-2 w-full rounded-full overflow-visible bg-muted">
                    <div className="absolute inset-y-0 left-0 w-[20%] rounded-l-full bg-emerald-500/25" />
                    <div className="absolute inset-y-0 right-0 w-[20%] rounded-r-full bg-rose-500/25" />
@@ -440,27 +450,6 @@ export function Dashboard() {
                </div>
              );
            })()}
-
-           {/* Biases Split */}
-           <div className="grid grid-cols-2 gap-4 md:gap-8 mb-6 md:mb-8">
-             <div className="space-y-4">
-                <div className="flex items-center gap-2 text-[10px] uppercase text-muted-foreground tracking-widest border-b border-0 pb-2">
-                   <TrendingUp className="w-3 h-3" /> TA CONTEXT
-                </div>
-                <div className="flex items-center gap-2">
-                   <span className={cn("font-bold", taBiasColor)}>{taBiasText}</span>
-                   <span className="text-muted-foreground text-xs font-mono ml-2">Score: {Math.max(decision.bullScore, decision.bearScore)}</span>
-                </div>
-             </div>
-             <div className="space-y-4">
-                <div className="flex items-center gap-2 text-[10px] uppercase text-muted-foreground tracking-widest border-b border-0 pb-2">
-                   <Activity className="w-3 h-3" /> OI ZONES
-                </div>
-                <div className="flex items-center gap-2">
-                   <span className="text-muted-foreground text-xs font-mono">S {supportZone?.strikePrice} — R {resistanceZone?.strikePrice}</span>
-                </div>
-             </div>
-           </div>
 
            <div className="space-y-4 text-xs font-mono bg-secondary/30 dark:bg-black/20 p-5 rounded-xl border border-border">
              <div className="grid grid-cols-[130px_1fr] items-center gap-4">
@@ -481,12 +470,12 @@ export function Dashboard() {
              </div>
            </div>
 
-           <div className="mt-8">
-             <p className="text-[9px] uppercase tracking-widest text-muted-foreground mb-2 font-bold flex items-center gap-1">REASON</p>
-             <ul className="text-xs text-muted-foreground leading-relaxed list-disc list-inside space-y-1">
-                {decision.reasons.map((r, i) => <li key={i}>{r}</li>)}
-             </ul>
-           </div>
+           {/* NO REASON LIST (12 Dec 2026; Martin struck it out). Its three
+               lines repeated what the card already shows (spot and regime, the
+               bull and bear scores, the PCR's lean), and without them the card
+               ends at the trade plan, so it fits on one screen above the
+               bottom bar. decision.reasons is still worked out, for the
+               decision log. */}
         </div>
       </FolderCard>
 
