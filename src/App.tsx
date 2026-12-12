@@ -428,8 +428,14 @@ export default function App() {
             panel's rounded corners — on the chart page, the white ScalpPro
             button, as a bright sliver at its foot. */}
         {showDiagnostics && <div data-diagnostics-back="" className="md:hidden fixed inset-x-0 top-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[49] bg-background" aria-hidden="true" />}
+        {/* THE GAP UNDER THE STATUS BAR (12 Dec 2026; Martin: "Keep some gap
+            between this card tabs and the status bar horizontal line like how you
+            did for the chart screen"). It sat at a fixed 60px, which on an iPhone
+            is the status bar's own height, so the tabs touched its foot. It now
+            starts where every page does, below the safe area, plus the same 16px
+            the chart page keeps (max-md:pt-4 there). */}
         {showDiagnostics && (
-          <div data-diagnostics="" className="fixed inset-x-2 top-[60px] bottom-[calc(4rem+env(safe-area-inset-bottom)+0.5rem)] md:inset-x-auto md:top-auto md:bottom-20 md:right-6 z-50 md:w-96 max-h-none md:max-h-[70vh] overflow-y-auto overflow-x-hidden animate-in slide-in-from-bottom-5 duration-300 md:rounded-2xl">
+          <div data-diagnostics="" className="fixed inset-x-2 top-[calc(max(env(safe-area-inset-top),12px)+16px)] bottom-[calc(4rem+env(safe-area-inset-bottom)+0.5rem)] md:inset-x-auto md:top-auto md:bottom-20 md:right-6 z-50 md:w-96 max-h-none md:max-h-[70vh] overflow-y-auto overflow-x-hidden animate-in slide-in-from-bottom-5 duration-300 md:rounded-2xl">
             <DiagnosticsPanel />
           </div>
         )}
