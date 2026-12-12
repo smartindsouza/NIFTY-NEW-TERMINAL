@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { LoadingBars } from '@/components/ui/loading-bars';
 import { Compass, ChevronDown, TrendingUp, TrendingDown, MoveHorizontal, Bell, BellRing, BellOff, TriangleAlert, History, Clock } from 'lucide-react';
 import { FolderCard } from '@/components/ui/card';
@@ -22,7 +22,6 @@ const CHIP: Record<BiasRead, string> = {
   bearish: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30',
   neutral: 'bg-muted text-muted-foreground border-border',
 };
-const LS_COLLAPSED = 'biasCardCollapsed';
 
 const dayLabel = (d: string) => {
   const t = Date.parse(`${d}T00:00:00Z`);
@@ -187,10 +186,15 @@ function Details({ r }: { r: BiasRecord }) {
 
 export function TodaysBiasCard() {
   const { data, isLoading, isError } = useTodayBias();
-  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem(LS_COLLAPSED) === '1'; } catch (e) { return false; } });
+  // CLOSED EVERY TIME THE SCREEN OPENS (12 Dec 2026). Martin: "keep the
+  // today's bias card closed by default and even if opened let it close when
+  // move to a different screen". It used to remember open/closed in
+  // localStorage, so once opened it stayed open on every later visit. The
+  // state now lives only as long as this card is mounted: leaving Home
+  // unmounts it, and coming back starts it closed.
+  const [collapsed, setCollapsed] = useState(true);
   const [showDetails, setShowDetails] = useState(false);
   const [histOpen, setHistOpen] = useState(false);
-  useEffect(() => { try { localStorage.setItem(LS_COLLAPSED, collapsed ? '1' : '0'); } catch (e) {} }, [collapsed]);
 
   const rec = isRecord(data) ? data : null;
   const today = istToday();
@@ -239,7 +243,16 @@ export function TodaysBiasCard() {
         )}
         {stale && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold text-muted-foreground">{dayLabel(rec!.date)}</span>}
         {warn && <TriangleAlert size={13} className="shrink-0 text-primary" />}
-        <span className={cn('min-w-0 flex-1 text-sm', collapsed ? 'truncate' : 'hidden md:block md:truncate')}>{title}</span>
+        {/* The headline slot keeps its flex-1 width even when it shows nothing.
+            Opened on a phone, the headline moves into the body in full, and
+            this span used to be display:none with it, so nothing pushed the
+            chevron right and it jumped to the left corner. Martin: "The
+            today's bias collapse arrow is on the right corner and after it's
+            expanded it moves to the left corner. Keep it in the same place."
+            Now only the text inside is hidden. */}
+        <span className="min-w-0 flex-1 text-sm leading-5 min-h-5 truncate">
+          <span className={collapsed ? undefined : 'hidden md:inline'}>{title}</span>
+        </span>
         {rec && !stale && (
           <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-muted-foreground font-mono" title={`Received ${rec.received_at}`}>
             <Clock size={11} /> {hhmmIST(rec.received_at)}
