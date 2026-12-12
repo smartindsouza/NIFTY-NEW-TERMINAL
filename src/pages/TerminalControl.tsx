@@ -462,7 +462,15 @@ export default function TerminalControl() {
                     histogram uses the same hues at 40% opacity, so a green
                     candle and its bar can never disagree. */}
                 <div className="space-y-1.5">
-                  <label className="text-xs text-muted-foreground font-medium">Candle &amp; Volume Colors</label>
+                  <label className="text-xs text-muted-foreground font-medium">{settings.accentMode ? "Candle preview" : <>Candle &amp; Volume Colors</>}</label>
+                  {/* ONE SET OF COLOURS AT A TIME (12 Dec 2026). Martin: "Do not show
+                      the red and green color when accent mode is on and don't show
+                      the accent color settings when it's off." With the mode on the
+                      candles are the accent and the "green becomes" colours, so the
+                      red / green pickers set nothing that shows; they are hidden
+                      (kept, for when the mode goes off). The mode's own colours
+                      above are shown only while it is on. The preview stays. */}
+                  {!settings.accentMode && (
                   <div className="grid grid-cols-2 gap-x-4 gap-y-3 items-start">
                     {([
                       { key: "candleUpColor" as const, label: "Up" },
@@ -488,6 +496,7 @@ export default function TerminalControl() {
                       </div>
                     ))}
                   </div>
+                  )}
                   {/* Live preview: two candles and their volume bars, drawn from
                       the current settings. Colour pickers are hard to judge as
                       hex — this shows the thing itself, updating as you drag. */}
