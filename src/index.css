@@ -500,14 +500,27 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     pointer-events: none;
 }
 /* The row behind the body that holds the tab and the chip. */
+/* THE TAB'S CORNER IS THE BODY'S (12 Dec 2026). Martin, marking the tab's top
+   corner and the body's bottom corner on Today's bias: "I need both to be the
+   same. Keep the cards bottom corners curve". The tab's top-left was 26px and
+   the body's corners 34px; the tab (here and on the chart's header) is 34px now.
+   AND IT NEVER POKES OUT UNDER A SHORT BODY. The tab runs on 34px under the
+   body to fill behind the body's top corner; under a body shorter than 68px
+   (Today's bias folded to one line) that reached the body's rounded bottom
+   corner, and the tab's square foot showed outside the curve. The row now
+   spans the whole card and is clipped to the card's bottom corners (the tab
+   and the chip keep their own heights, below), so whatever of the tab reaches
+   that far is cut on the body's own curve. Shortening the row instead squashed
+   the tab's S-curve, which is drawn for its full height. */
 .fcard-top {
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
-    height: calc(var(--fc-top) + var(--fc-tuck));
+    bottom: 0;
     display: flex;
-    align-items: stretch;
+    align-items: flex-start;
+    clip-path: inset(-20px 0 0 0 round 0 0 34px 34px);
     z-index: -2;
     pointer-events: none;
 }
@@ -519,7 +532,7 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     flex: 0 1 auto;
     min-width: 0;
     max-width: calc(100% - var(--fc-slope) - 18px - 104px);
-    height: 100%;
+    height: calc(var(--fc-top) + var(--fc-tuck));
     margin: 0;
     /* Equal gaps either side of the title; the bottom padding keeps it centred
        in the part above the body. */
@@ -532,7 +545,7 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     gap: 8px;
     background: var(--card);
     border: 0;
-    border-radius: 26px 0 0 0;
+    border-radius: 34px 0 0 0;
     /* CardHeader is a size container (@container in card.tsx), and a size
        container measures its content as zero wide: the tab, which is as wide as
        its title, came out as an empty stub. */
@@ -612,6 +625,7 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
        cut "Overnight Risk" and four Backtesting titles that used to fit. */
     flex: 0 0 164px;
     width: 164px;
+    height: calc(var(--fc-top) + var(--fc-tuck) - 24px);
     min-width: 0;
     /* It ends where the body's top-right corner begins to curve (34px in),
        so none of it shows through the curve. It ended 18px in, before the
@@ -735,7 +749,7 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
            should be centered"). */
         padding: 0 18px var(--fc-tuck) 18px;
         border: 0;
-        border-radius: 26px 0 0 0;
+        border-radius: 34px 0 0 0;
         background: var(--card);
         color: var(--foreground);
     }
@@ -873,7 +887,7 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     [data-chart-head] [data-layout='selector'][data-searching] [data-ctab='spot']::after { display: none; }
     [data-chart-head] [data-layout='selector'][data-searching] [data-ctab='spot'] {
         z-index: 4;
-        border-radius: 26px 26px 0 0;
+        border-radius: 34px 34px 0 0;
         padding: 0 4px var(--fc-tuck) 8px;
     }
     /* What is typed stands in the middle of the tab, as its name does. */
