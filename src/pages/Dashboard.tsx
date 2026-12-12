@@ -46,6 +46,10 @@ export function Dashboard() {
 
   const { data: chain } = useQuery({ queryKey: ['option-chain'], queryFn: async () => (await axios.get('/api/option-chain')).data, refetchInterval: 10000 });
   const { data: analytics } = useQuery({ queryKey: ['analytics'], queryFn: async () => (await axios.get('/api/analytics')).data, refetchInterval: 10000 });
+  // IS TODAY A TRADING DAY AT ALL (12 Dec 2026). The server's NSE calendar
+  // (weekends and the exchange's holiday list); asked twice an hour. See
+  // isMarketOpen below for why.
+  const { data: tradingDay } = useQuery({ queryKey: ['trading-day'], queryFn: async () => (await axios.get('/api/calendar/trading-day')).data as { date: string; isTradingDay: boolean; reason: string }, staleTime: 30 * 60_000, refetchInterval: 30 * 60_000 });
   const { data: taData, error: taError } = useQuery({ 
     queryKey: ['ta-data-live-chart', timeframe, '256265'], // Matches AdvancedChart cache
     queryFn: async () => {
@@ -88,7 +92,20 @@ export function Dashboard() {
   const istHour = parseInt(getPart('hour'));
   const istMinute = parseInt(getPart('minute'));
   const timeInMinutes = istHour * 60 + istMinute;
-  const isMarketOpen = timeInMinutes >= 9 * 60 + 15 && timeInMinutes <= 15 * 60 + 30;
+  // OPEN ONLY ON A TRADING DAY (12 Dec 2026). Martin, on a Saturday morning
+  // with the NIFTY 50 card saying LIVE: "Why does it show market as live even
+  // though it's closed today." This looked at the clock alone, so between
+  // 09:15 and 15:30 IST it said open on every Saturday, Sunday and NSE holiday,
+  // and the card's chip glowed in the accent with LIVE on it. It is now open
+  // only on a weekday, and only on one the server's NSE calendar calls a
+  // trading day (weekends and the exchange's holiday list). The weekday test is
+  // here as well so a weekend is right before that answer arrives, or if it
+  // never does. Everything else that reads isMarketOpen on this page (the
+  // decision's wording, the alerts) follows it.
+  const istWeekday = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', weekday: 'short' }).format(now);
+  const isWeekdayIst = istWeekday !== 'Sat' && istWeekday !== 'Sun';
+  const isTradingDayIst = isWeekdayIst && !(tradingDay && tradingDay.date === currentISTDate && tradingDay.isTradingDay === false);
+  const isMarketOpen = isTradingDayIst && timeInMinutes >= 9 * 60 + 15 && timeInMinutes <= 15 * 60 + 30;
 
   useEffect(() => {
     if (!chain) return;
