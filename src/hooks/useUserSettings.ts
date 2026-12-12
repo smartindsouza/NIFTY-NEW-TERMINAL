@@ -31,7 +31,22 @@ export interface UserSettings {
   darkCard: string;
   /** The room at each side of a screen on a phone, in px: what sets how wide the cards are (Design & Theme's Card width). 16 is the app's own. */
   cardGutter: number;
+  /** The accent presets under the accent picker, as Martin has named and coloured them (Design & Theme > Presets > Edit). */
+  accentPresets: { name: string; hex: string }[];
 }
+
+// The nine presets the app came with; also what "Reset presets" puts back.
+export const DEFAULT_ACCENT_PRESETS: { name: string; hex: string }[] = [
+  { name: "Purple", hex: "#a855f7" },
+  { name: "Indigo", hex: "#6366f1" },
+  { name: "Royal Blue", hex: "#3b82f6" },
+  { name: "Cyan Breeze", hex: "#06b6d4" },
+  { name: "Sunset Gold", hex: "#f97316" },
+  { name: "Vibrant Yellow", hex: "#eab308" },
+  { name: "Orchid Pink", hex: "#ec4899" },
+  { name: "Premium Lavender", hex: "#8b5cf6" },
+  { name: "Slate Grey", hex: "#64748b" },
+];
 
 export const DEFAULT_SETTINGS: UserSettings = {
   soundAlerts: true,
@@ -51,6 +66,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   darkBg: '',
   darkCard: '',
   cardGutter: 16,
+  accentPresets: DEFAULT_ACCENT_PRESETS,
 };
 
 // Global state mechanism

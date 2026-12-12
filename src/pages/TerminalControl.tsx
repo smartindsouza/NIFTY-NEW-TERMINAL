@@ -7,7 +7,7 @@ import {
   Globe, Copy, Check, RefreshCcw, Palette, Wand2 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { useUserSettings, previewSetting, previewAll, commitSettings, readSavedSettings, currentSettings, DEFAULT_SETTINGS, useResolvedTheme, type UserSettings } from "../hooks/useUserSettings";
+import { useUserSettings, previewSetting, previewAll, commitSettings, readSavedSettings, currentSettings, DEFAULT_SETTINGS, DEFAULT_ACCENT_PRESETS, useResolvedTheme, type UserSettings } from "../hooks/useUserSettings";
 import { notificationService } from "../lib/notificationService";
 import { performanceTracker } from "../lib/performanceTracker";
 import { toast } from "sonner";
@@ -37,10 +37,15 @@ export default function TerminalControl() {
   // address is put back until he has chosen. Tapping outside the box stays on
   // this screen.
   const updateSetting = previewSetting;
+  const [editPresets, setEditPresets] = useState(false);
+  const presets = Array.isArray(settings.accentPresets) && settings.accentPresets.length ? settings.accentPresets : DEFAULT_ACCENT_PRESETS;
   const resetSettings = () => previewAll({ ...DEFAULT_SETTINGS });
   const saved = useRef<UserSettings>(readSavedSettings());
   const differs = (a: UserSettings, b: UserSettings) =>
-    (Object.keys(DEFAULT_SETTINGS) as (keyof UserSettings)[]).some(k => a[k] !== b[k]);
+    // By value, not by reference: accentPresets is a list, and the saved copy
+    // (read back from localStorage) is never the same object as the live one,
+    // so `!==` would call the screen changed the moment it opened.
+    (Object.keys(DEFAULT_SETTINGS) as (keyof UserSettings)[]).some(k => a[k] !== b[k] && JSON.stringify(a[k]) !== JSON.stringify(b[k]));
   const dirty = differs(settings, saved.current);
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
@@ -316,23 +321,52 @@ export default function TerminalControl() {
                   </div>
                   <ShadeSlider value={settings.accentColor} onChange={(hex) => updateSetting("accentColor", hex)} label="Accent colour" className="mt-1" />
                   <div className="pt-1">
-                    <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider mb-1.5 flex items-center gap-1">
-                      <span>Presets (Excluded red & green)</span>
-                    </p>
+                    {/* PRESETS MARTIN CAN RECOLOUR AND RENAME (12 Dec 2026). Martin:
+                        "Give me an option to edit the 9 preset colors to my choice
+                        and rename them". Edit turns each chip into a row: its colour
+                        (a round swatch that opens the picker) and its name (a field).
+                        Kept in settings.accentPresets, so they go through the same
+                        preview and Save/Discard as everything else on this screen;
+                        Reset puts back the nine the app came with. Picking a
+                        preset's new colour also makes it the accent at once when
+                        that preset was the one in use, so the edit shows. */}
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <p className="min-w-0 text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Presets (Excluded red & green)</p>
+                      <div className="shrink-0 flex items-center gap-1.5">
+                        {editPresets && (
+                          <button type="button" data-presets="reset" onClick={() => updateSetting("accentPresets", DEFAULT_ACCENT_PRESETS)}
+                            title="Put back the nine presets the app came with" className="h-6 px-2.5 rounded-full whitespace-nowrap text-[10px] font-semibold text-muted-foreground border border-foreground/15 hover:text-foreground">Reset</button>
+                        )}
+                        <button type="button" data-presets="edit" aria-pressed={editPresets} onClick={() => setEditPresets((v) => !v)}
+                          className={`h-6 px-3 rounded-full text-[10px] font-semibold border ${editPresets ? "bg-primary text-primary-foreground border-primary" : "text-foreground/90 border-foreground/15"}`}>{editPresets ? "Done" : "Edit"}</button>
+                      </div>
+                    </div>
+                    {editPresets ? (
+                      <div data-presets="editor" className="space-y-1.5">
+                        {presets.map((preset, i) => (
+                          <div key={i} className="flex items-center gap-2">
+                            <label className="relative h-8 w-8 shrink-0 rounded-full overflow-hidden border border-foreground/15 cursor-pointer" style={{ backgroundColor: preset.hex }} title="Change this colour">
+                              <input type="color" data-preset-color={i} value={preset.hex}
+                                onChange={(e) => {
+                                  const hex = e.target.value;
+                                  const wasActive = settings.accentColor.toLowerCase() === preset.hex.toLowerCase();
+                                  updateSetting("accentPresets", presets.map((p, j) => (j === i ? { ...p, hex } : p)));
+                                  if (wasActive) updateSetting("accentColor", hex);
+                                }}
+                                className="absolute inset-0 opacity-0 cursor-pointer" />
+                            </label>
+                            <input type="text" data-preset-name={i} value={preset.name} maxLength={24} placeholder={`Colour ${i + 1}`}
+                              onChange={(e) => updateSetting("accentPresets", presets.map((p, j) => (j === i ? { ...p, name: e.target.value } : p)))}
+                              className="flex-1 min-w-0 h-8 px-3 rounded-full bg-card/40 border border-foreground/10 text-xs text-foreground outline-none focus:border-primary" />
+                            <span className="w-[62px] shrink-0 text-[10px] font-mono text-muted-foreground uppercase">{preset.hex}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
                     <div className="flex flex-wrap gap-1.5">
-                      {[
-                        { name: "Purple", hex: "#a855f7" },
-                        { name: "Indigo", hex: "#6366f1" },
-                        { name: "Royal Blue", hex: "#3b82f6" },
-                        { name: "Cyan Breeze", hex: "#06b6d4" },
-                        { name: "Sunset Gold", hex: "#f97316" },
-                        { name: "Vibrant Yellow", hex: "#eab308" },
-                        { name: "Orchid Pink", hex: "#ec4899" },
-                        { name: "Premium Lavender", hex: "#8b5cf6" },
-                        { name: "Slate Grey", hex: "#64748b" }
-                      ].map((preset) => (
+                      {presets.map((preset, i) => (
                         <button
-                          key={preset.hex}
+                          key={i}
                           type="button"
                           onClick={() => updateSetting("accentColor", preset.hex)}
                           className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border transition-all cursor-pointer ${
@@ -345,10 +379,11 @@ export default function TerminalControl() {
                             className="w-2 h-2 rounded-full inline-block shrink-0"
                             style={{ backgroundColor: preset.hex }}
                           />
-                          {preset.name}
+                          {preset.name.trim() || `Colour ${i + 1}`}
                         </button>
                       ))}
                     </div>
+                    )}
                   </div>
                 </div>
 
