@@ -575,7 +575,8 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   const toEnd = ` L ${f(endX)} ${f(bot)} A ${f(ri)} ${f(ri)} 0 0 0 ${f(endPt[0])} ${f(endPt[1])}`;
   const lineEnd = endPt[0];
   const ring = (deg: number) => [cx + R * Math.cos(deg * Math.PI / 180), mid + R * Math.sin(deg * Math.PI / 180)];
-  const start = ring(96);
+  // Under the button, on the ring, which with the bar at --nav-h reaches the bottom run.
+  const start = [ring(96)[0], Math.min(ring(96)[1], bot)];
   // a rounded corner at c, coming in from a and leaving towards b, of radius r
   const corner = (a: number[], c: number[], b: number[], r: number) => {
     const u = (p: number[], q: number[]) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; };
@@ -594,22 +595,27 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
     const Rtop = [shape.b - sl * 0.7, top], Rfoot = [shape.b + sl * 0.3, bot];
     if (Lfoot[0] - rB <= cx + R + 4) {
       // The first tab: the line wraps the button's lower right a little way
-      // off, leaves the ring heading up and out, and sweeps in one smooth S
-      // into the dome's left corner (in the picture there is no step where
-      // the ring ends and the side begins).
-      const lt = [Math.max(Ltop[0], cx + R + sl * 0.7), top];
-      const leave = 30, p0 = ring(leave), d0 = [Math.sin(leave * Math.PI / 180), -Math.cos(leave * Math.PI / 180)];
-      const sx = lt[0] - (Lfoot[0] - sl / 2 < p0[0] ? sl * 0.45 : sl), sy = bot;  // where the side would stand
-      const su = (() => { const dx = lt[0] - sx, dy = lt[1] - sy, L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; })();
-      const q = [lt[0] - su[0] * rT, lt[1] - su[1] * rT];
-      const len = Math.hypot(q[0] - p0[0], q[1] - p0[1]) * 0.45;
-      line += ` A ${f(R)} ${f(R)} 0 0 0 ${f(p0[0])} ${f(p0[1])} C ${f(p0[0] + d0[0] * len)} ${f(p0[1] + d0[1] * len)} ${f(q[0] - su[0] * len)} ${f(q[1] - su[1] * len)} ${f(q[0])} ${f(q[1])}`;
-      line += corner([sx, sy], lt, Rtop, rT);
-      Ltop[0] = lt[0];
+      // off, then runs straight up into the dome's left corner, the straight
+      // part touching the ring exactly (a tangent), so the turn round the
+      // button, the side and the corner make one clean S. (12 Dec 2026: the
+      // first version joined the ring to the side with a free curve that bent
+      // twice; Martin circled it: "the line seems to be crooked".)
+      const lt = [Math.max(Ltop[0], cx + R + rT * 0.6), top];
+      const dx = lt[0] - cx, dy = lt[1] - mid, dd = Math.hypot(dx, dy);
+      const base = Math.atan2(dy, dx), al = Math.acos(Math.min(1, R / dd));
+      // of the two tangent points, the one the line reaches going round the
+      // button's right side, upwards
+      const pick = [base + al, base - al].map((t) => {
+        const T = [cx + R * Math.cos(t), mid + R * Math.sin(t)];
+        const dir = [Math.sin(t), -Math.cos(t)];
+        return { t, T, score: (lt[0] - T[0]) * dir[0] + (lt[1] - T[1]) * dir[1] };
+      }).sort((a, b) => b.score - a.score)[0];
+      line += ` A ${f(R)} ${f(R)} 0 0 0 ${f(pick.T[0])} ${f(pick.T[1])}`;
+      line += corner(pick.T, lt, Rtop, rT);
     } else {
       // Any other tab: round the button's foot onto the bottom run, then up the dome's left side.
-      const b0 = ring(68);
-      line += ` A ${f(R)} ${f(R)} 0 0 0 ${f(b0[0])} ${f(b0[1])} C ${f(b0[0] + 4)} ${f(bot)} ${f(b0[0] + 8)} ${f(bot)} ${f(b0[0] + 12)} ${f(bot)}`;
+      const b0 = [start[0], bot]; // the ring's foot lies on the bottom run, so the line runs straight on from under the button
+      line += ` L ${f(b0[0] + 12)} ${f(bot)}`;
       line += corner([b0[0], bot], [Lfoot[0] - sl, bot], Ltop, rB) + corner([Lfoot[0] - sl, bot], Ltop, Rtop, rT);
     }
     if (!lastTab) {
@@ -622,8 +628,8 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
       stripFrom = w;
     }
   } else {
-    const b0 = ring(68);
-    line += ` A ${f(R)} ${f(R)} 0 0 0 ${f(b0[0])} ${f(b0[1])} C ${f(b0[0] + 4)} ${f(bot)} ${f(b0[0] + 8)} ${f(bot)} ${f(b0[0] + 12)} ${f(bot)}` + toEnd;
+    const b0 = [start[0], bot];
+    line += ` L ${f(b0[0] + 12)} ${f(bot)}` + toEnd;
   }
   // the darker strip under the bottom run, tapering out at the bar's end
   const strip = stripFrom < endX ? `M ${f(stripFrom)} ${f(bot)}${toEnd} L ${f(w + 1)} ${f(endPt[1])} L ${f(w + 1)} ${f(h + 1)} L ${f(stripFrom)} ${f(h + 1)} Z` : '';
