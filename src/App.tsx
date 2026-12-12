@@ -4,7 +4,7 @@
  */
 
 import { lazy, Suspense, useState, useEffect, type ComponentType } from 'react';
-import { LoadingBars } from '@/components/ui/loading-bars';
+import { LoadingBars, LoadingBar, LoadingFolderCard, LoadingNewsCards, LoadingTradeCards } from '@/components/ui/loading-bars';
 import { Redirect, Route, Switch, useLocation } from 'wouter';
 import { setAccentMode } from './lib/accentMode';
 import './lib/leaveGuard';
@@ -118,10 +118,40 @@ function TerminalLoader() {
       </div>
     );
   }
+  // CARDS, NOT ONE BIG BLOCK (12 Dec 2026; see CARD-SHAPED LOADING in
+  // loading-bars.tsx). News and the Journal show the cards they are about to
+  // list; any other screen shows folder cards (a bar on each tab), the shape
+  // every screen's cards now have, rather than one card of bars.
+  if (loc === '/news') {
+    return (
+      <div className="p-4 md:p-8 space-y-2.5 md:space-y-4">
+        <LoadingFolderCard className="pb-4"><div className="px-4 flex gap-2 animate-pulse">{[16, 20, 14, 18].map((w, i) => <LoadingBar key={i} className="h-6 rounded-full" style={{ width: w * 4 }} />)}</div></LoadingFolderCard>
+        <LoadingNewsCards />
+      </div>
+    );
+  }
+  if (loc.startsWith('/journal')) {
+    return <div className="px-4 py-2 md:p-8"><LoadingTradeCards /></div>;
+  }
   return (
-    <div className="px-4 py-4 md:p-8 space-y-4">
-      <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="figures" rows={3} label="Loading the screen" /></div>
-      <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="list" rows={4} label="Loading the screen" /></div>
+    <div role="status" aria-busy="true" aria-label="Loading the screen" className="px-4 py-4 md:p-8 space-y-4">
+      <LoadingFolderCard className="fcard-slim" />
+      <LoadingFolderCard chip className="px-5 pb-5">
+        <div className="flex items-center justify-between gap-3 animate-pulse">
+          <div className="space-y-2"><LoadingBar className="h-2.5 w-16" /><LoadingBar className="h-8 w-36 rounded-xl bg-foreground/15" /></div>
+          <LoadingBar className="h-5 w-20" />
+        </div>
+      </LoadingFolderCard>
+      <LoadingFolderCard className="px-5 pb-5">
+        <div className="space-y-4 animate-pulse">
+          {[0, 1, 2].map(i => (
+            <div key={i} className="flex items-center justify-between gap-4">
+              <div className="space-y-2"><LoadingBar className="h-3 w-32 bg-foreground/15" /><LoadingBar className="h-2.5 w-20" /></div>
+              <LoadingBar className="h-3 w-14 bg-foreground/15" />
+            </div>
+          ))}
+        </div>
+      </LoadingFolderCard>
     </div>
   );
 }

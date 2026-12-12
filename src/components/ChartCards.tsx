@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Zap } from 'lucide-react';
 import { toast } from 'sonner';
+import { FolderCard } from '@/components/ui/card';
 
 /**
  * THE CARDS UNDER THE CHART (phone, 17 Nov 2026).
@@ -52,7 +53,7 @@ type Leg = { tradingsymbol: string; instrument_token: number | string; ltp: numb
 // touch (Martin, 11 Dec 2026: "Accent mode on doesn't change the color of the
 // OI bar"). Use them only where CSS reads them (style), not in SVG attributes
 // or by appending hex alpha.
-const RED = 'var(--am-red, #db3a4c)', GREEN = 'var(--am-green, #5baa79)', CHANGE_RED = 'var(--am-red, #e5505f)', OI_GREEN = 'var(--am-green, #68a146)', LIME = 'var(--primary)', BLUE = 'var(--primary)';
+const RED = 'var(--am-red, #db3a4c)', GREEN = 'var(--am-green, #5baa79)', CHANGE_RED = 'var(--am-red, #e5505f)', OI_GREEN = 'var(--am-green, #68a146)', BLUE = 'var(--primary)';
 const inr = (v: number, dp = 2) => v.toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp });
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "17 Nov 26" from the expiry as the chain sends it (a date or an ISO string). */
@@ -63,25 +64,10 @@ const expiryLabel = (e: any): string => {
 /** Shares traded, short: 4,02,000 → "4.02L", 1,25,00,000 → "1.25Cr". */
 const volLabel = (v: number): string => (v >= 1e7 ? `${(v / 1e7).toFixed(2)}Cr` : v >= 1e5 ? `${(v / 1e5).toFixed(2)}L` : v >= 1000 ? `${(v / 1000).toFixed(1)}K` : String(Math.round(v)));
 
-/** A section's heading: Lemonn's 16px name (and, for the list, what it is ordered
- *  by), with the round "i" some of them carry at the right. `gap` is the room
- *  above it. The distances differ a little from one section to the next in
- *  Lemonn's screen, and they are his: each is set where it is used. */
-function Heading({ children, sub, gap, onInfo, bright = false }: { children: React.ReactNode; sub?: string; gap: number; onInfo?: () => void; bright?: boolean }) {
-  return (
-    <div className="relative" style={{ paddingTop: gap }}>
-      <div className="flex items-baseline gap-[6px] whitespace-nowrap">
-        <h3 className={`text-[16px] leading-[20px] font-[650] ${bright ? 'text-foreground' : 'text-foreground/95'}`}>{children}</h3>
-        {sub && <span className="text-[12px] leading-[20px] font-medium text-foreground/65">{sub}</span>}
-      </div>
-      {onInfo && (
-        <button type="button" onClick={onInfo} aria-label="About this" className="absolute right-0 bottom-[-3.6px] h-[15.67px] w-[15.67px] rounded-full flex items-center justify-center bg-foreground/15 text-foreground/65 text-[10px] leading-none font-bold">i</button>
-      )}
-    </div>
-  );
-}
-/** The lime stroke under the start of a heading: 40 x 2.33pt (a border, so the third of a point survives). */
-const Accent = ({ gap }: { gap: number }) => <div className="w-[40px] h-0" style={{ marginTop: gap, borderTop: `2.33px solid ${LIME}` }} aria-hidden="true" />;
+/** The round "i" at a card's top right, beside its chip (topRight of FolderCard). */
+const Info = ({ onInfo }: { onInfo: () => void }) => (
+  <button type="button" onClick={onInfo} aria-label="About this" className="mr-2 h-[18px] w-[18px] rounded-full flex items-center justify-center bg-foreground/15 text-foreground/65 text-[10px] leading-none font-bold">i</button>
+);
 const Tri = ({ up, color, w = 8 }: { up: boolean; color: string; w?: number }) => (
   <svg width={w} height={w / 2} viewBox="0 0 8 4" aria-hidden="true" className="shrink-0" style={{ transform: up ? undefined : 'rotate(180deg)' }}><path d="M0 4 H8 L4 0 Z" style={{ fill: color }} /></svg>
 );
@@ -175,11 +161,22 @@ export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions 
   const dayFrac = day && day.high > day.low ? Math.max(0, Math.min(1, (day.ltp - day.low) / (day.high - day.low))) : null;
 
   return (
-    <div ref={rootRef} data-layout="cards" className="cards-after-fade md:hidden px-4 pb-[calc(4rem+env(safe-area-inset-bottom)+50px+28px)] bg-background text-foreground">
+    <div ref={rootRef} data-layout="cards" className="cards-after-fade md:hidden px-1 pt-4 space-y-4 pb-[calc(4rem+env(safe-area-inset-bottom)+50px+28px)] bg-background text-foreground">
+      {/* EACH ITS OWN FOLDER CARD (12 Dec 2026). Martin, with the chart screen
+          scrolled down: "End the chart card below the bar that shows strategy,
+          indicators etc. whatever is below it Positions, OI and daily
+          performance should be shown as separate cards with the new card
+          design". They were Lemonn's layout: a 16px heading with a lime stroke
+          under it, then a grey box, all on the page's background straight under
+          the chart, so they read as more of the chart card. Each is now a
+          folder card (the name on the tab, a chip on the right, the "i" beside
+          it), and what was the grey box is the card's body; the figures inside,
+          their sizes and colours, are as they were. The chart card's foot (the
+          row of five) is rounded off in AdvancedChart.tsx so it ends there. */}
       {/* YOUR POSITIONS */}
-      <Heading gap={21} bright>Your Positions</Heading>
+      <FolderCard data-card-box="positions" title="Your Positions" chip="Today" chipTone="muted" className="px-3 pb-3">
       <button type="button" data-card="positions" onClick={onOpenPositions}
-        className="mt-[16.8px] w-full h-[39.67px] rounded-[8px] bg-foreground/[0.08] pl-3 pr-[17px] flex items-center text-left active:bg-foreground/[0.12]">
+        className="no-pill w-full h-[39.67px] rounded-xl pl-2 pr-[13px] flex items-center text-left active:bg-foreground/[0.06]">
         {/* A calendar leaf with a star, as Lemonn marks "today". */}
         <svg width="15.33" height="15.67" viewBox="0 0 46 47" aria-hidden="true" className="shrink-0 text-foreground/65">
           <rect x="1" y="6" width="44" height="40" rx="9" fill="currentColor" />
@@ -193,13 +190,14 @@ export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions 
         </span>
         <ChevronRight size={15} strokeWidth={2.4} className="ml-[5px] -mr-[4.5px] shrink-0 text-foreground" />
       </button>
+      </FolderCard>
 
       {chainSymbol && (
         <>
           {/* OPEN INTEREST */}
-          <Heading gap={25.3} onInfo={() => toast.info('Open interest of every strike of this expiry', { id: 'cards-info' })}>Open Interest (OI)</Heading>
-          <Accent gap={9} />
-          <div data-card="oi" className="mt-3 rounded-[8px] bg-foreground/[0.08] px-4 pt-[16px] pb-[15.67px]">
+          <FolderCard data-card-box="oi" title="Open Interest" chip={oi ? `PCR ${oi.ratio.toFixed(2)}` : 'PCR —'} chipTone="muted"
+            topRight={<Info onInfo={() => toast.info('Open interest of every strike of this expiry', { id: 'cards-info' })} />}>
+          <div data-card="oi" className="px-5 pb-5">
             <div className="flex justify-between text-[12px] leading-4 font-semibold text-foreground/65"><span>Total Put OI</span><span>Total Call OI</span></div>
             <div className="mt-1 flex justify-between text-[12px] leading-4 font-semibold text-foreground/95">
               <span data-oi="put" style={{ color: oi ? OI_GREEN : undefined }}>{oi ? oi.put.toLocaleString('en-IN') : '—'}</span>
@@ -231,15 +229,16 @@ export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions 
               <span data-oi="ratio" className="font-medium text-foreground/95">{oi ? oi.ratio.toFixed(2) : '—'}</span>
             </div>
           </div>
+          </FolderCard>
         </>
       )}
 
       {/* DAILY PERFORMANCE */}
       {day && (
         <>
-          <Heading gap={chainSymbol ? 34 : 26.6} onInfo={() => toast.info('Today’s low and high, and the last price between them', { id: 'cards-info' })}>Daily Performance</Heading>
-          <Accent gap={8} />
-          <div data-card="day" className="mt-3 rounded-[8px] bg-foreground/[0.08] px-4 pt-[16.33px] pb-[15.67px]">
+          <FolderCard data-card-box="day" title="Daily Range" chip="1D" chipTone="muted"
+            topRight={<Info onInfo={() => toast.info('Today’s low and high, and the last price between them', { id: 'cards-info' })} />}>
+          <div data-card="day" className="px-5 pb-5">
             <div className="flex justify-between text-[12px] leading-4 font-semibold text-foreground/65"><span>1D Low</span><span>1D High</span></div>
             <div className="-mt-[0.33px] flex justify-between text-[12px] leading-4 font-semibold text-foreground/95">
               <span data-day="low">{inr(day.low)}</span><span data-day="high">{inr(day.high)}</span>
@@ -257,15 +256,15 @@ export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions 
               <span data-day="ltp" className="ml-[6px] text-foreground/95">₹{inr(day.ltp)}</span>
             </div>
           </div>
+          </FolderCard>
         </>
       )}
 
       {/* TOP OPTIONS */}
       {chainSymbol && (
         <>
-          <Heading gap={33} sub="(By Trade Volume)">Top Options</Heading>
-          <Accent gap={7} />
-          <div className="mt-3 flex items-center gap-[3.5px]">
+          <FolderCard data-card-box="top" title="Top Options" chip="By volume" chipTone="muted" className="px-4 pb-2">
+          <div className="flex items-center gap-[3.5px]">
             {(['ALL', 'CE', 'PE'] as const).map((k) => (
               <button key={k} type="button" data-top-side={k} data-on={side === k ? '1' : '0'} onClick={() => setSide(k)}
                 className={`h-[26px] px-[17px] rounded-full text-[14px] leading-none font-medium border ${side === k ? 'bg-primary text-primary-foreground border-primary' : 'bg-foreground/[0.03] text-foreground/75 border-foreground/20'}`}>
@@ -304,6 +303,7 @@ export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions 
               );
             })}
           </div>
+          </FolderCard>
         </>
       )}
     </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { LoadingBars } from '@/components/ui/loading-bars';
+import { LoadingTradeCards, LoadingFundRows } from '@/components/ui/loading-bars';
 import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
@@ -493,7 +493,7 @@ export default function TradeJournal() {
   // the last card to the line.
   const [openDays, setOpenDays] = useState<Record<string, boolean>>({});
   const tradeList = (rows: JournalTrade[], scope: string, empty: string, paged: boolean) => {
-    if (isLoading) return <LoadingBars variant="list" rows={5} className="py-6" label="Loading trades" />;
+    if (isLoading) return <LoadingTradeCards />;
     if (data?.note) return <div data-journal-empty="" className="text-center text-muted-foreground py-12 text-[12px]">{data.note}</div>;
     if (!rows.length) {
       return (
@@ -967,7 +967,7 @@ export default function TradeJournal() {
                 ))}
               </div>
             ) : (
-              fundsLoading ? <LoadingBars variant="list" rows={6} className="mt-6" label="Loading funds" /> :
+              fundsLoading ? <LoadingFundRows /> :
               <p className="mt-6 text-center text-[12px] text-muted-foreground">{funds && !funds.live ? 'Log in to Zerodha to see your funds.' : 'Funds unavailable'}</p>
             )}
           </div>

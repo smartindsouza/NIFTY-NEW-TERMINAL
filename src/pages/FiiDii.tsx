@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { LoadingBars } from '@/components/ui/loading-bars';
+import { LoadingBar } from '@/components/ui/loading-bars';
 import axios from 'axios';
 import { Card, CardChip, CardHeader, CardTitle, PageHeader } from '@/components/ui/card';
 import { ArrowRight, ArrowDownRight, TrendingUp, TrendingDown, Building, Briefcase, Activity, AlertCircle, Banknote, Landmark, Scale } from 'lucide-react';
@@ -49,9 +49,41 @@ export function FiiDii() {
 
   if (isLoading || !fiiDiiData) {
     return (
-      <div className="p-4 md:p-8 space-y-6">
-        <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="figures" rows={3} /></div>
-        <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="chart" className="h-48" /></div>
+      // FII / DII LOADS AS ITS OWN CARDS (12 Dec 2026; see CARD-SHAPED LOADING
+      // in loading-bars.tsx): the page's container, its title tab, and its two
+      // first cards on their real tabs, with bars in the boxes their figures fill.
+      <div role="status" aria-busy="true" aria-label="Loading FII / DII" className="p-6 md:p-8 space-y-6 max-w-[1600px] mx-auto font-sans pb-20">
+        <PageHeader icon={<Landmark className="w-4 h-4" />} title="FII / DII">
+          <LoadingBar className="h-5 w-40 animate-pulse" />
+        </PageHeader>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+          <Card className="bg-card backdrop-blur-xl border-0 p-6 rounded-xl flex flex-col md:col-span-2">
+            <CardHeader><CardTitle><Scale className="w-4 h-4" /> Net FII positioning</CardTitle></CardHeader>
+            <div className="animate-pulse">
+              <div className="space-y-2 mb-5"><LoadingBar className="h-2.5 w-full" /><LoadingBar className="h-2.5 w-full" /><LoadingBar className="h-2.5 w-2/3" /></div>
+              <div className="flex flex-col md:flex-row md:items-center gap-8 bg-muted/40 dark:bg-black/20 p-6 rounded-xl">
+                <div className="flex items-center gap-4">
+                  <LoadingBar className="w-10 h-10 rounded-xl" />
+                  <div className="space-y-2"><LoadingBar className="h-2.5 w-20" /><LoadingBar className="h-9 w-28 rounded-xl bg-foreground/15" /></div>
+                </div>
+                <div className="space-y-2"><LoadingBar className="h-2.5 w-24" /><LoadingBar className="h-5 w-20 bg-foreground/15" /></div>
+              </div>
+            </div>
+          </Card>
+          <Card className="bg-card backdrop-blur-xl border-0 p-6 rounded-xl flex flex-col md:col-span-2">
+            <CardHeader><CardTitle><Banknote className="w-4 h-4" /> Cash Market Activity</CardTitle></CardHeader>
+            <div className="animate-pulse">
+              <div className="space-y-2 mb-4"><LoadingBar className="h-2.5 w-full" /><LoadingBar className="h-2.5 w-1/2" /></div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {[0, 1].map(i => (
+                  <div key={i} className="bg-muted/40 dark:bg-black/20 rounded-xl p-5 space-y-2.5">
+                    <LoadingBar className="h-2.5 w-24" /><LoadingBar className="h-6 w-40 rounded-lg bg-foreground/15" /><LoadingBar className="h-2.5 w-36" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Card>
+        </div>
       </div>
     );
   }

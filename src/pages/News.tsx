@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { LoadingBars } from '@/components/ui/loading-bars';
+import { LoadingNewsCards } from '@/components/ui/loading-bars';
 import { FolderCard } from '@/components/ui/card';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -133,7 +133,7 @@ export function News() {
       {/* Main Content Area */}
       <div className="space-y-2.5 md:space-y-4">
         {isLoading && (
-          <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="list" rows={6} label="Loading the news" /></div>
+          <LoadingNewsCards />
         )}
 
         {error && (

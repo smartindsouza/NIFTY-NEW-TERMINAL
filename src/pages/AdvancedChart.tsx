@@ -18636,8 +18636,17 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             the end of the page (data-layout="row-space") keeps that foot free —
             so the chart above ends where the row begins by ordinary layout, not
             by measuring the screen. Where the row sits at rest, and how it
-            looks, is to the pixel what it was when it was fixed. */}
-        <div ref={bottomBarRef} className={`max-md:touch-pan-y max-md:absolute md:static max-md:bottom-0 left-0 right-0 z-40 bg-card md:bg-transparent border-t border-border md:border-0 px-3 pt-1.5 pb-1 md:px-1.5 md:py-1 flex items-center gap-2 md:gap-1.5 flex-wrap justify-end md:shrink md:min-w-0 w-screen md:w-auto md:ml-auto md:mb-0 md:rounded-none md:border-0 md:bg-transparent max-w-[100vw] overflow-x-hidden md:overflow-visible`}>
+            looks, is to the pixel what it was when it was fixed. 
+            THE CHART CARD ENDS UNDER THIS ROW (12 Dec 2026). Martin: "End the
+            chart card below the bar that shows strategy, indicators etc." The
+            row ran edge to edge with square corners, so the cards under it
+            (positions, OI, the day's range) seemed to carry on inside the chart
+            card. On the phone it now keeps the chart body's width (1 in from
+            each side, as the page's px-1) and its foot is rounded, so the card
+            visibly stops here; ChartCards draws its own folder cards below.
+            Its height is measured (--chart-row-h), so the extra foot room is
+            kept clear by itself. */}
+        <div ref={bottomBarRef} className={`max-md:touch-pan-y max-md:absolute md:static max-md:bottom-0 left-0 right-0 max-md:left-1 max-md:right-1 max-md:!w-auto max-md:rounded-b-[26px] max-md:pb-2.5 z-40 bg-card md:bg-transparent border-t border-border md:border-0 px-3 pt-1.5 pb-1 md:px-1.5 md:py-1 flex items-center gap-2 md:gap-1.5 flex-wrap justify-end md:shrink md:min-w-0 w-screen md:w-auto md:ml-auto md:mb-0 md:rounded-none md:border-0 md:bg-transparent max-w-[100vw] overflow-x-hidden md:overflow-visible`}>
           {/* ON A PHONE THIS IS THE ROW OF FIVE (see THE LEMONN LAYOUT ON A PHONE):
               Range, Interval, Indicators, Drawings, Settings — an icon or a value
               with its name under it, in that order whatever the order below (the

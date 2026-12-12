@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LoadingBars } from '@/components/ui/loading-bars';
+import { LoadingBar } from '@/components/ui/loading-bars';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { TrendingUp, Activity, ArrowRight, ArrowDownRight, TrendingDown, AlignLeft } from 'lucide-react';
@@ -238,14 +238,34 @@ export function Dashboard() {
   // the same with it or without it, now as before.
   if (!chain || !analytics || !taData) {
     return (
-      <div className="px-4 py-4 md:p-8 space-y-4">
-        <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="figures" rows={3} /></div>
-        {/* No candles here (11 Dec 2026; Martin: the chart and home screens showed
-            each other's loading animation). Home has no chart on it, so its
-            loading is figures and lists, the shapes of its cards; the candles are
-            the chart screen's (TerminalLoader in App.tsx). */}
-        <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="figures" rows={2} /></div>
-        <div className="bg-card px-5 py-6 fcard-plain"><LoadingBars variant="list" rows={4} /></div>
+      // HOME LOADS AS ITS OWN CARDS (12 Dec 2026; see CARD-SHAPED LOADING in
+      // loading-bars.tsx). The same container as the page below, and its cards in
+      // order: Today's bias is the real card (it reads its own note, and at the
+      // same place in the tree React keeps it when the page arrives), then NIFTY
+      // 50 and AI Decision on their real tabs with bars where their figures go.
+      // No candles: Home has no chart (the candles are TerminalLoader's).
+      <div role="status" aria-busy="true" aria-label="Loading" className="p-4 md:p-8 space-y-4 md:space-y-6 max-w-[1600px] w-full mx-auto font-sans tracking-wide pb-20">
+        <TodaysBiasCard />
+        <FolderCard icon={<TrendingUp className="w-4 h-4" />} title="NIFTY 50" chip={<IstClock />} chipTone="muted" className="px-5 pb-5 md:px-6">
+          <div className="flex items-center justify-between gap-3 animate-pulse">
+            <div className="space-y-2">
+              <LoadingBar className="h-2.5 w-16" />
+              <LoadingBar className="h-[30px] md:h-12 w-36 md:w-56 rounded-xl bg-foreground/15" />
+            </div>
+            <LoadingBar className="h-5 w-24" />
+          </div>
+        </FolderCard>
+        <FolderCard title="AI Decision" icon={<Activity className="w-3.5 h-3.5" />} chip={<span className="inline-block h-2 w-12 rounded-full bg-current opacity-40" />} chipTone="muted">
+          <div className="animate-pulse">
+            <div className="px-6 -mt-1"><LoadingBar className="h-2.5 w-28" /></div>
+            <div className="p-6 space-y-3">
+              <LoadingBar className="h-2 w-12" />
+              <LoadingBar className="h-8 w-44 rounded-xl bg-foreground/15" />
+              <LoadingBar className="h-3 w-56 max-w-full" />
+              <LoadingBar className="h-3 w-40" />
+            </div>
+          </div>
+        </FolderCard>
       </div>
     );
   }
