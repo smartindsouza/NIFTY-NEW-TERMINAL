@@ -8,6 +8,12 @@ Rules Martin has asked to be followed on every change, not only the one where he
   buttons pill shaped when there is a single line text inside it." Something
   holding more than one line (a card, a row with a title and a sub-line) is a
   rounded rectangle instead.
+- **Inner shapes follow the outer shape.** Something inside a rounded box keeps an
+  even gap to its edge and its corners run parallel to the box's: a pill inside a
+  pill field (the same inset all round), and inside a card with radius R at gap g
+  the inner corner is R - g. Martin, 12 Dec 2026: "Always remember to match shapes
+  with the outer card. The choose file edges must be rounded to match its outer
+  card edges."
 - **Cards are folder cards** (`FolderCard`, or `Card` with a `CardHeader`): the
   title on the tab, a chip on the right, the body in front. Card titles are at
   most three words.
