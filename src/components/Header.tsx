@@ -613,8 +613,18 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   const toEnd = ` L ${f(endX)} ${f(bot)} A ${f(ri)} ${f(ri)} 0 0 0 ${f(endPt[0])} ${f(endPt[1])}`;
   const lineEnd = endPt[0];
   const ring = (deg: number) => [cx + R * Math.cos(deg * Math.PI / 180), mid + R * Math.sin(deg * Math.PI / 180)];
-  // Under the button, on the ring, which with the bar at --nav-h reaches the bottom run.
-  const start = [ring(96)[0], Math.min(ring(96)[1], bot)];
+  // THE LEFT END MIRRORS THE RIGHT (12 Dec 2026; Martin: "extend the line on
+  // the left side in the same way as it is extended on the right side", and a
+  // glitch he circled under the More button). The line began under the button,
+  // on a ring round it, faded in over 30px, with the button's drop shadow lying
+  // across that stretch. It now comes down the bar's rounded left end on the
+  // same ring as the right end (ri, 32 degrees up), bright from 4px past the
+  // end's centre as the right is bright to 4px before it; and the line is
+  // drawn above the button's shadow (z-[2] on the svg), which it never touches.
+  const startX = h / 2;
+  const startTip = [startX - ri * Math.cos(endA), mid + ri * Math.sin(endA)];
+  const start = [startX, bot];
+  void ring;
   // a rounded corner at c, coming in from a and leaving towards b, of radius r
   const corner = (a: number[], c: number[], b: number[], r: number) => {
     const u = (p: number[], q: number[]) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; };
@@ -622,7 +632,7 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
     const p1 = [c[0] + ui[0] * r, c[1] + ui[1] * r], p2 = [c[0] + uo[0] * r, c[1] + uo[1] * r];
     return ` L ${f(p1[0])} ${f(p1[1])} C ${f(p1[0] - ui[0] * r * k)} ${f(p1[1] - ui[1] * r * k)} ${f(p2[0] - uo[0] * r * k)} ${f(p2[1] - uo[1] * r * k)} ${f(p2[0])} ${f(p2[1])}`;
   };
-  let line = `M ${f(start[0])} ${f(start[1])}`;
+  let line = `M ${f(startTip[0])} ${f(startTip[1])} A ${f(ri)} ${f(ri)} 0 0 0 ${f(start[0])} ${f(start[1])}`;
   let stripFrom = cx + R;
   // SHARPER AT THE RIGHT END (12 Dec 2026; Martin, circling the last tabs'
   // ends: "Make the edges of this sharper at the end"). Since the dome was
@@ -696,17 +706,17 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   }
   // the darker strip under the bottom run, tapering out at the bar's end
   const strip = stripFrom < endX ? `M ${f(stripFrom)} ${f(bot)}${toEnd} L ${f(w + 1)} ${f(endPt[1])} L ${f(w + 1)} ${f(h + 1)} L ${f(stripFrom)} ${f(h + 1)} Z` : '';
-  const gx1 = start[0], gx2 = lastTab ? w + 20 : lineEnd;
+  const gx1 = startTip[0], gx2 = lastTab ? w + 20 : lineEnd;
   const at = (x: number) => Math.min(1, Math.max(0, (x - gx1) / (gx2 - gx1)));
   const fadeOutFrom = endX - 4;
   return (
-    <svg aria-hidden="true" data-bottom-line="" width={w} height={h} className="absolute inset-0 pointer-events-none">
+    <svg aria-hidden="true" data-bottom-line="" width={w} height={h} className="absolute inset-0 z-[2] pointer-events-none">
       <defs>
         <clipPath id="bb-clip"><rect x="0" y="0" width={w} height={h} rx={h / 2} ry={h / 2} /></clipPath>
         <linearGradient id="bb-fade" gradientUnits="userSpaceOnUse" x1={gx1} y1="0" x2={gx2} y2="0">
           <stop offset="0" stopColor="var(--primary)" stopOpacity="0" />
-          <stop offset={at(gx1 + 30)} stopColor="var(--primary)" stopOpacity="1" />
-          <stop offset={Math.max(at(gx1 + 30), at(fadeOutFrom))} stopColor="var(--primary)" stopOpacity="1" />
+          <stop offset={at(startX + 4)} stopColor="var(--primary)" stopOpacity="1" />
+          <stop offset={Math.max(at(startX + 4), at(fadeOutFrom))} stopColor="var(--primary)" stopOpacity="1" />
           <stop offset="1" stopColor="var(--primary)" stopOpacity={lastTab ? 1 : 0} />
         </linearGradient>
         <linearGradient id="bb-tail" gradientUnits="userSpaceOnUse" x1="0" y1={mid} x2="0" y2={bot}>
