@@ -608,30 +608,21 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
     const sa = shape.a + inset, sb = shape.b - inset;
     const Lfoot = [sa - sl * 0.3, bot], Ltop = [sa + sl * 0.7, top];
     const Rtop = [sb - sl * 0.7, top], Rfoot = [sb + sl * 0.3, bot];
-    if (Lfoot[0] - rB <= cx + R + 4) {
-      // The first tab: the line wraps the button's lower right a little way
-      // off, then runs straight up into the dome's left corner, the straight
-      // part touching the ring exactly (a tangent), so the turn round the
-      // button, the side and the corner make one clean S. (12 Dec 2026: the
-      // first version joined the ring to the side with a free curve that bent
-      // twice; Martin circled it: "the line seems to be crooked".)
-      const lt = [Math.max(Ltop[0], cx + R + rT * 0.6), top];
-      const dx = lt[0] - cx, dy = lt[1] - mid, dd = Math.hypot(dx, dy);
-      const base = Math.atan2(dy, dx), al = Math.acos(Math.min(1, R / dd));
-      // of the two tangent points, the one the line reaches going round the
-      // button's right side, upwards
-      const pick = [base + al, base - al].map((t) => {
-        const T = [cx + R * Math.cos(t), mid + R * Math.sin(t)];
-        const dir = [Math.sin(t), -Math.cos(t)];
-        return { t, T, score: (lt[0] - T[0]) * dir[0] + (lt[1] - T[1]) * dir[1] };
-      }).sort((a, b) => b.score - a.score)[0];
-      line += ` A ${f(R)} ${f(R)} 0 0 0 ${f(pick.T[0])} ${f(pick.T[1])}`;
-      line += corner(pick.T, lt, Rtop, rT);
-    } else {
-      // Any other tab: round the button's foot onto the bottom run, then up the dome's left side.
-      const b0 = [start[0], bot]; // the ring's foot lies on the bottom run, so the line runs straight on from under the button
-      line += ` L ${f(b0[0] + 12)} ${f(bot)}`;
-      line += corner([b0[0], bot], [Lfoot[0] - sl, bot], Ltop, rB) + corner([Lfoot[0] - sl, bot], Ltop, Rtop, rT);
+    {
+      // THE LEFT SIDE MIRRORS THE RIGHT, FOR EVERY TAB (12 Dec 2026; Martin,
+      // circling Home's left side against his picture: "this part is not
+      // matching 100%"). In the picture the dome's left side stands as upright
+      // as its right, and at its foot turns left in the same concave curve,
+      // which runs on under the raised button, round its lower edge. Ours, for
+      // the first tab, climbed from the button to the dome's corner in one long
+      // slanting straight, so Home's dome leant left and was wider at its foot
+      // than any other. Now the line runs from under the button along the
+      // bottom and up the side by the same corner as on the right; next to the
+      // button the turn is tightened only if the room runs short.
+      const footX = Lfoot[0] - sl;
+      const rBL = Math.max(4, Math.min(rB, footX - (start[0] + 2)));
+      line += ` L ${f(Math.min(start[0] + 2, footX - rBL))} ${f(bot)}`;
+      line += corner([start[0], bot], [footX, bot], Ltop, rBL) + corner([footX, bot], Ltop, Rtop, rT);
     }
     if (!lastTab) {
       const Rout = [Rfoot[0] + sl, bot];
