@@ -236,35 +236,32 @@ export function TodaysBiasCard() {
       <button
         onClick={() => setCollapsed((c) => !c)}
         aria-expanded={!collapsed}
-        className="relative w-full flex items-center gap-2 md:gap-3 px-4 md:px-5 pb-2.5 text-left">
+        className={cn('relative w-full flex gap-2 md:gap-3 px-4 md:px-5 pb-2.5 text-left', collapsed ? 'items-center' : 'items-start md:items-center')}>
         {rev && live && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold uppercase text-muted-foreground">Reversed</span>}
         {live && !rev && rec!.confidence && (
           <span className="shrink-0 hidden sm:inline px-1.5 py-0.5 rounded border border-border text-[10px] font-semibold uppercase text-muted-foreground">{rec!.confidence}</span>
         )}
         {stale && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold text-muted-foreground">{dayLabel(rec!.date)}</span>}
         {warn && <TriangleAlert size={13} className="shrink-0 text-primary" />}
-        {/* The headline slot keeps its flex-1 width even when it shows nothing.
-            Opened on a phone, the headline moves into the body in full, and
-            this span used to be display:none with it, so nothing pushed the
-            chevron right and it jumped to the left corner. Martin: "The
-            today's bias collapse arrow is on the right corner and after it's
-            expanded it moves to the left corner. Keep it in the same place."
-            Now only the text inside is hidden. */}
-        <span className="min-w-0 flex-1 text-sm leading-5 min-h-5 truncate">
-          <span className={collapsed ? undefined : 'hidden md:inline'}>{title}</span>
-        </span>
+        {/* THE HEADLINE STAYS IN THE HEADER ROW, OPEN OR CLOSED (12 Dec 2026).
+            Opened on a phone, it used to move down into the body in full and
+            leave this row empty but for the arrow. Martin: "Don't waste this
+            area. Move the text upwards". Closed, it is one truncated line;
+            open, the same line wraps to show it all, and the body below no
+            longer repeats it. The row aligns to its top when open, so a
+            headline running to two lines (a reversal) keeps the arrow on the
+            first line, where it sits when closed. */}
+        <span className={cn('min-w-0 flex-1 text-sm leading-5 min-h-5', collapsed ? 'truncate' : 'md:truncate')}>{title}</span>
         {rec && !stale && (
           <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-muted-foreground font-mono" title={`Received ${rec.received_at}`}>
             <Clock size={11} /> {hhmmIST(rec.received_at)}
           </span>
         )}
-        <ChevronDown size={16} className={cn('shrink-0 text-muted-foreground transition-transform', !collapsed && 'rotate-180')} />
+        <ChevronDown size={16} className={cn('shrink-0 text-muted-foreground transition-transform', !collapsed && 'rotate-180 mt-0.5 md:mt-0')} />
       </button>
 
       {!collapsed && (
         <div className="relative px-4 md:px-5 pb-4 space-y-3">
-          {/* Headline in full on phones (the header row truncates it). */}
-          <div className="md:hidden text-sm">{title}</div>
           {rev && (
             <div className="rounded-lg bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
               <span className="font-semibold text-foreground/80">Morning note, {time12IST(rec!.generated_at)} ({rev.from}{rec!.confidence ? `, ${rec!.confidence}` : ''}):</span> {rec!.headline}
