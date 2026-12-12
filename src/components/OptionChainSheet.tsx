@@ -203,8 +203,12 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
   // An expiry the server no longer lists (an option kept past its day) is not
   // an error: the server answers with the nearest, and the menu shows that.
   const [expiry, setExpiry] = useState<string>(() => (/^\d{4}-\d{2}-\d{2}/.test(String(start?.expiry || '')) ? String(start?.expiry).slice(0, 10) : ''));
-  const [greeks, setGreeks] = useState<boolean>(() => { try { return localStorage.getItem('chainGreeks') === '1'; } catch (e) { return false; } });
-  useEffect(() => { try { localStorage.setItem('chainGreeks', greeks ? '1' : '0'); } catch (e) {} }, [greeks]);
+  // OFF EACH TIME THE CHAIN OPENS (12 Dec 2026). Martin: "keep the Greeks
+  // button off by default". It remembered the last setting (localStorage
+  // 'chainGreeks'), so once he had turned it on, every chain opened on the
+  // Greeks. It now opens on the prices every time; the switch still shows the
+  // Greeks for as long as that chain is open.
+  const [greeks, setGreeks] = useState<boolean>(false);
   const [menu, setMenu] = useState<null | 'expiry' | 'all' | 'index'>(null);
 
   const { data: chain } = useQuery<Chain>({
