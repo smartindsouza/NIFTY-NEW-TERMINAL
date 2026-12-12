@@ -586,7 +586,15 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   };
   let line = `M ${f(start[0])} ${f(start[1])}`;
   let stripFrom = cx + R;
-  const lastTab = !!shape && isLast;
+  // SHARPER AT THE RIGHT END (12 Dec 2026; Martin, circling the last tabs'
+  // ends: "Make the edges of this sharper at the end"). Since the dome was
+  // narrowed, the last tab's dome fits before the bar's end like any other:
+  // a clean corner down and the run on into the end, instead of the line
+  // sweeping round the end and fading. And the line keeps its full colour
+  // along the whole bottom run, fading only on the short arc up into the
+  // bar's rounded end, so a dome near the end is not drawn half faded.
+  const domeFits = !!shape && (shape.b - (shape.b - shape.a) * 0.1) + sl + rB < endX + ri * 0.5;
+  const lastTab = !!shape && isLast && !domeFits;
   if (shape) {
     // The dome's sides lean out a little, standing mostly inside the tab so the
     // S's foot does not run under the next tab's name (the tabs here are
@@ -630,8 +638,12 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
       line += corner([Ltop[0], top], Rtop, Rout, rT) + corner(Rtop, Rout, [endX, bot], rB) + toEnd;
       stripFrom = Rout[0];
     } else {
+      // The last tab, too near the end for a dome of its own: its top runs on
+      // into the bar's rounded end and the line follows that end all the way
+      // down to the bottom run, at full colour, so the tab is closed by a
+      // crisp curve rather than a line sweeping up and fading.
       const rr = mid - top;
-      line += ` L ${f(endX)} ${f(top)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(endX + rr * 0.92)} ${f(mid - rr * 0.4)}`;
+      line += ` L ${f(endX)} ${f(top)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(endX + rr)} ${f(mid)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(endX + rr * Math.cos(Math.PI * 0.42))} ${f(mid + rr * Math.sin(Math.PI * 0.42))}`;
       stripFrom = w;
     }
   } else {
@@ -642,7 +654,7 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   const strip = stripFrom < endX ? `M ${f(stripFrom)} ${f(bot)}${toEnd} L ${f(w + 1)} ${f(endPt[1])} L ${f(w + 1)} ${f(h + 1)} L ${f(stripFrom)} ${f(h + 1)} Z` : '';
   const gx1 = start[0], gx2 = lastTab ? w + 20 : lineEnd;
   const at = (x: number) => Math.min(1, Math.max(0, (x - gx1) / (gx2 - gx1)));
-  const fadeOutFrom = Math.max(w * 0.6, stripFrom + 30);
+  const fadeOutFrom = endX - 4;
   return (
     <svg aria-hidden="true" data-bottom-line="" width={w} height={h} className="absolute inset-0 pointer-events-none">
       <defs>
