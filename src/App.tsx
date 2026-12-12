@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { lazy, Suspense, useState, useEffect, type ComponentType } from 'react';
+import { lazy, Suspense, useState, useEffect, useLayoutEffect, type ComponentType } from 'react';
 import { LoadingBars, LoadingBar, LoadingFolderCard, LoadingNewsCards, LoadingTradeCards } from '@/components/ui/loading-bars';
 import { Redirect, Route, Switch, useLocation } from 'wouter';
 import { setAccentMode } from './lib/accentMode';
@@ -197,6 +197,17 @@ export default function App() {
   // Reload button shows only on the chart page; it tells the chart (via a window
   // event the chart already listens for) to refetch history and snap to the latest candle.
   const onChart = location.startsWith('/advanced-chart');
+  // EVERY PAGE OPENS AT ITS TOP (12 Dec 2026). Martin: "when scroll down to
+  // the end of the home page and then move to the controls page, this page will
+  // also be at the bottom". Every page scrolls the one window, and wouter only
+  // swaps the component, so the next page inherited the last one's scroll
+  // position. A few pages (the chart, the journal) reset themselves; the rest
+  // did not. Reset on every change of path, in a layout effect so the new page
+  // never paints a frame at the old offset. The journal's second screen is a
+  // different path too, and it already wanted the top.
+  useLayoutEffect(() => {
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }, [location]);
   // NOTIFICATIONS PUSH THE CHART DOWN (11 Dec 2026). Martin: "For all
   // notifications that appear on the chart screen bring the entire chart screen
   // down and create an empty space as much as is needed depending on the height
