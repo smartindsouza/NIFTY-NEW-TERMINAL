@@ -18420,7 +18420,14 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                           className={`flex items-center justify-between gap-2 px-3 py-2 transition-colors ${active ? 'bg-primary/15' : 'hover:bg-muted'}`}>
                           <button
                             onClick={() => { setSelectedInstrument(c); setOptionMenuOpen(false); }}
-                            className={`text-xs font-mono font-bold text-left truncate max-md:whitespace-normal max-md:break-words max-md:leading-snug ${active ? 'text-primary' : 'text-foreground/80'}`}>
+                            className={`min-w-0 flex-1 text-xs font-mono text-left truncate max-md:whitespace-normal max-md:break-words max-md:leading-snug ${active ? 'text-primary font-bold' : 'text-foreground/80'}`}>
+                            {/* THE SAME TYPE AS THE INDEX'S LIST (12 Dec 2026; Martin:
+                                "maintain the same font and size for both the dropdown
+                                lists"). Every option's name was bold, so the list
+                                looked heavier and bigger than NIFTY 50 / SENSEX /
+                                BANK NIFTY beside it, which are bold only for the
+                                one open. Now the same: text-xs, the same font,
+                                bold and in the accent for the open chart alone. */}
                             {/* On a phone the list is only as wide as the accent tab
                                 (THE LISTS HANG FROM THEIR TABS, src/index.css), so the
                                 name wraps rather than losing its expiry to an ellipsis. */}
