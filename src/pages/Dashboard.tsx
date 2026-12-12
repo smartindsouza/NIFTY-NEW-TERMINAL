@@ -380,16 +380,25 @@ export function Dashboard() {
           live at {new Date().toLocaleTimeString()}
           {!feedIssue && delaySec >= 30 && <span className="text-primary ml-1">· feed delayed {delaySec}s</span>}
         </p>
-        <div className="p-6">
+        {/* TIGHTER, TO CLEAR THE BOTTOM BAR (12 Dec 2026). Martin, with a
+            screenshot of the card's trade plan running under the bar on his
+            phone: "Shorten the Range trade only font and move the entire text a
+            little upwards except the live at text so that the entire card sits
+            exactly above the bottom bar with a small gap". So the body starts
+            12px under the "live at" line (it was 24px), the signal is 23px (it
+            was 27px), and the gaps above, inside and below the range bar are 4
+            to 8px smaller: about 42px in all, which on his 402px-wide phone
+            leaves about 19px between the card and the bar. */}
+        <div className="px-6 pt-3 pb-6">
            {/* Stacked: the signal on its own line, the score balance beneath it.
                The signal is 10% smaller than before (text-3xl is 30px / 36px). */}
-           <div className="flex flex-col items-stretch gap-2 mb-4">
+           <div className="flex flex-col items-stretch gap-1.5 mb-3">
              {/* NO "SIGNAL" LABEL (12 Dec 2026; Martin struck it out): the big
                  coloured words say what they are. */}
              <div>
                <div className="flex items-center gap-3">
-                 <ArrowRight className={cn("w-6 h-6", signalColor)} />
-                 <h2 className={cn("text-[27px] leading-[32px] font-black tracking-wide uppercase", signalColor)}>{decision.signal}</h2>
+                 <ArrowRight className={cn("w-5 h-5", signalColor)} />
+                 <h2 className={cn("text-[23px] leading-[28px] font-black tracking-wide uppercase", signalColor)}>{decision.signal}</h2>
                </div>
              </div>
              {/* SCORE BALANCE, replacing "confidence". That figure was hardcoded
@@ -437,7 +446,7 @@ export function Dashboard() {
                : `Mid-range — no edge · ${pct}% of the way from ${sup} to ${res}`;
              const tone = pos < 0 || pos > 1 ? 'text-primary' : pos <= 0.2 ? 'text-emerald-400' : pos >= 0.8 ? 'text-rose-400' : 'text-muted-foreground';
              return (
-               <div className="mt-6 mb-6">
+               <div className="mt-4 mb-4">
                  <div className="relative h-2 w-full rounded-full overflow-visible bg-muted">
                    <div className="absolute inset-y-0 left-0 w-[20%] rounded-l-full bg-emerald-500/25" />
                    <div className="absolute inset-y-0 right-0 w-[20%] rounded-r-full bg-rose-500/25" />
@@ -446,7 +455,7 @@ export function Dashboard() {
                    <p className="absolute top-4 left-0 text-[10px] text-muted-foreground font-mono">S {sup}</p>
                    <p className="absolute top-4 right-0 text-[10px] text-muted-foreground font-mono">R {res}</p>
                  </div>
-                 <p className={cn('mt-7 text-[11px] font-medium', tone)}>{where}</p>
+                 <p className={cn('mt-6 text-[11px] font-medium', tone)}>{where}</p>
                </div>
              );
            })()}
