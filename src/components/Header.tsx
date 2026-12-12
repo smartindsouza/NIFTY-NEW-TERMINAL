@@ -474,10 +474,15 @@ export function Header() {
                     name came close to the dome's top and its S-curves; at 19px and 9px in
                     the taller bar (--nav-h) the stack sits clear of the line all round, centred
                     on the line's height rather than the bar's. */}
-                <Icon className={cn('w-[19px] h-[19px] transition-colors', active ? 'text-primary' : 'text-foreground/85')} strokeWidth={active ? 2.3 : 1.8} />
-                {/* The open tab's dot, under its icon, in the accent. */}
-                <span className={cn('mt-[3px] h-[3.5px] w-[3.5px] rounded-full transition-opacity', active ? 'bg-primary opacity-100' : 'opacity-0')} />
-                <span className={cn('mt-[3px] text-[9px] leading-none font-medium truncate max-w-full', active ? 'text-foreground' : 'text-foreground/80')}>{shortLabels[link.href] || link.label}</span>
+                {/* SMALLER, AND THE NAME CLOSE UNDER ITS ICON (12 Dec 2026; Martin:
+                    "reduce the icon size a little and move the label closer to
+                    it"). 17px icons. The dot now exists only under the open
+                    tab's icon, as in his picture: the others kept an empty
+                    dot's room between icon and name, which set every name well
+                    below its icon. */}
+                <Icon className={cn('w-[17px] h-[17px] transition-colors', active ? 'text-primary' : 'text-foreground/85')} strokeWidth={active ? 2.3 : 1.8} />
+                {active && <span className="mt-[2.5px] h-[3.5px] w-[3.5px] rounded-full bg-primary" />}
+                <span className={cn('mt-[2.5px] text-[9px] leading-none font-medium truncate max-w-full', active ? 'text-foreground' : 'text-foreground/80')}>{shortLabels[link.href] || link.label}</span>
               </Link>
             );
           })}
@@ -593,8 +598,8 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   // sweeping round the end and fading. And the line keeps its full colour
   // along the whole bottom run, fading only on the short arc up into the
   // bar's rounded end, so a dome near the end is not drawn half faded.
-  const domeFits = !!shape && (shape.b - (shape.b - shape.a) * 0.1) + sl + rB < endX + ri * 0.5;
-  const lastTab = !!shape && isLast && !domeFits;
+  const lastTab = !!shape && isLast;
+  let endTail = '';
   if (shape) {
     // The dome's sides lean out a little, standing mostly inside the tab so the
     // S's foot does not run under the next tab's name (the tabs here are
@@ -608,7 +613,32 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
     const sa = shape.a + inset, sb = shape.b - inset;
     const Lfoot = [sa - sl * 0.3, bot], Ltop = [sa + sl * 0.7, top];
     const Rtop = [sb - sl * 0.7, top], Rfoot = [sb + sl * 0.3, bot];
-    {
+    if (lastTab) {
+      // THE LAST TAB, AS MARTIN'S SECOND PICTURE DRAWS IT (12 Dec 2026; "Modify
+      // the design to this when the flow icon is indicated. Match it exactly
+      // with this image"). Read off its top-down view: the line runs along the
+      // bottom from past the button, turns up in a wide concave curve, climbs
+      // a long leaning S (about half the line's height across for its full
+      // height) whose middle stands just before the tab, rounds a
+      // big convex corner onto the top, runs along the top and wraps the
+      // bar's rounded end, the same distance inside it, down to about five
+      // o'clock, where it fades out.
+      const tabW = shape.b - shape.a;
+      // (In the picture the S's middle stands a sixth of a tab before the tab;
+      // our tabs are narrower for the bar's height, and there it cut the end
+      // of "News", so here it stands at the tab's edge and leans a little less.)
+      const midX = shape.a + tabW * 0.04;
+      const lean = Hl * 0.44;
+      const C1 = [midX - lean / 2, bot], C2 = [midX + lean / 2, top];
+      const rr = mid - top;
+      line += ` L ${f(start[0] + 2)} ${f(bot)}`;
+      line += corner([start[0], bot], C1, C2, Hl * 0.3) + corner(C1, C2, [endX, top], Hl * 0.32);
+      line += ` L ${f(endX)} ${f(top)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(endX + rr)} ${f(mid)}`;
+      // the tail round the end, fading, drawn on its own with a gradient down it
+      const ea = 58 * Math.PI / 180;
+      endTail = `M ${f(endX + rr)} ${f(mid)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(endX + rr * Math.cos(ea))} ${f(mid + rr * Math.sin(ea))}`;
+      stripFrom = w;
+    } else {
       // THE LEFT SIDE MIRRORS THE RIGHT, FOR EVERY TAB (12 Dec 2026; Martin,
       // circling Home's left side against his picture: "this part is not
       // matching 100%"). In the picture the dome's left side stands as upright
@@ -623,19 +653,9 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
       const rBL = Math.max(4, Math.min(rB, footX - (start[0] + 2)));
       line += ` L ${f(Math.min(start[0] + 2, footX - rBL))} ${f(bot)}`;
       line += corner([start[0], bot], [footX, bot], Ltop, rBL) + corner([footX, bot], Ltop, Rtop, rT);
-    }
-    if (!lastTab) {
       const Rout = [Rfoot[0] + sl, bot];
       line += corner([Ltop[0], top], Rtop, Rout, rT) + corner(Rtop, Rout, [endX, bot], rB) + toEnd;
       stripFrom = Rout[0];
-    } else {
-      // The last tab, too near the end for a dome of its own: its top runs on
-      // into the bar's rounded end and the line follows that end all the way
-      // down to the bottom run, at full colour, so the tab is closed by a
-      // crisp curve rather than a line sweeping up and fading.
-      const rr = mid - top;
-      line += ` L ${f(endX)} ${f(top)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(endX + rr)} ${f(mid)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(endX + rr * Math.cos(Math.PI * 0.42))} ${f(mid + rr * Math.sin(Math.PI * 0.42))}`;
-      stripFrom = w;
     }
   } else {
     const b0 = [start[0], bot];
@@ -656,6 +676,10 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
           <stop offset={Math.max(at(gx1 + 30), at(fadeOutFrom))} stopColor="var(--primary)" stopOpacity="1" />
           <stop offset="1" stopColor="var(--primary)" stopOpacity={lastTab ? 1 : 0} />
         </linearGradient>
+        <linearGradient id="bb-tail" gradientUnits="userSpaceOnUse" x1="0" y1={mid} x2="0" y2={bot}>
+          <stop offset="0" stopColor="var(--primary)" stopOpacity="1" />
+          <stop offset="1" stopColor="var(--primary)" stopOpacity="0" />
+        </linearGradient>
         <linearGradient id="bb-strip" gradientUnits="userSpaceOnUse" x1={Math.max(stripFrom, fadeOutFrom)} y1="0" x2={lineEnd} y2="0">
           <stop offset="0" stopColor="black" stopOpacity="0.22" />
           <stop offset="1" stopColor="black" stopOpacity="0" />
@@ -663,6 +687,8 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
       </defs>
       <g clipPath="url(#bb-clip)">
         {strip && <path d={strip} fill="url(#bb-strip)" />}
+        {endTail && <path d={endTail} fill="none" stroke="url(#bb-tail)" strokeWidth={2} strokeLinecap="round"
+          style={{ filter: 'drop-shadow(0 0 2.5px color-mix(in srgb, var(--primary) 60%, transparent))' }} />}
         <path d={line} fill="none" stroke="url(#bb-fade)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
           style={{ filter: 'drop-shadow(0 0 2.5px color-mix(in srgb, var(--primary) 60%, transparent))' }} />
       </g>
