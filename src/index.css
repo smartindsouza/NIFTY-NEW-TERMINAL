@@ -173,13 +173,22 @@
    equal-width figures instead. */
 .font-mono { font-variant-numeric: tabular-nums; }
 
+/* THE BOTTOM BAR'S HEIGHT, in one place (12 Dec 2026). Martin: "the entire
+   bottom bar looks thicker in the image in terms of height. But my app bar
+   height looks smaller compared to it". His picture's bar is about 4.9 times as
+   long as it is high; ours was 368 x 56, about 6.6. At 5rem the footprint
+   gives a 72px bar, 5.1. Every sheet, page and toast that stops at the bar
+   reads this, so the bar's height is changed here and nowhere else. */
+:root { --nav-h: 4rem; }
+@media (max-width: 767px) { :root { --nav-h: 5rem; } }
+
 /* Lift Sonner toasts clear of the mobile bottom navigation bar.
-   The bar (Header.tsx) is `fixed bottom-0`, `md:hidden` and 4rem tall + safe area,
+   The bar (Header.tsx) is `fixed bottom-0`, `md:hidden` and var(--nav-h) tall + safe area,
    so it only exists below md (768px). Below that breakpoint we push the toast up so
    it floats just above the bar with a 12px gap instead of sitting under it. */
 @media (max-width: 767px) {
   [data-sonner-toaster][data-y-position='bottom'] {
-    bottom: calc(4rem + env(safe-area-inset-bottom) + 12px) !important;
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px) !important;
   }
 }
 

@@ -393,7 +393,7 @@ export default function App() {
             other route. The page sizes its own first screen (see THE PHONE'S PAGE
             ENDS WHERE THE FIXED BUTTONS BEGIN in AdvancedChart). The desktop is as
             it was: a fixed-height column that does not scroll. */}
-        <main className={`flex-1 w-full relative bg-transparent pl-0 ${isFocusedChart ? '' : 'md:pl-[80px]'} pt-[max(env(safe-area-inset-top),12px)] ${onChart ? 'md:pt-0 md:pb-0 md:h-screen md:min-h-0 md:flex-none md:flex md:flex-col md:overflow-hidden' : 'md:pt-8 md:pb-12 overflow-y-auto'} pr-0 ${onChart ? '' : 'md:pr-6 lg:pr-8'} ${onChart ? 'pb-24 max-md:pb-0' : 'pb-24'}`}>
+        <main className={`flex-1 w-full relative bg-transparent pl-0 ${isFocusedChart ? '' : 'md:pl-[80px]'} pt-[max(env(safe-area-inset-top),12px)] ${onChart ? 'md:pt-0 md:pb-0 md:h-screen md:min-h-0 md:flex-none md:flex md:flex-col md:overflow-hidden' : 'md:pt-8 md:pb-12 overflow-y-auto'} pr-0 ${onChart ? '' : 'md:pr-6 lg:pr-8'} ${onChart ? 'pb-24 max-md:pb-0' : 'pb-24 max-md:pb-[calc(var(--nav-h)+env(safe-area-inset-bottom)+16px)]'}`}>
           {<div aria-hidden="true" data-toast-space={toastSpace} className="shrink-0" style={{ height: toastSpace, transition: 'height 0.3s ease' }} />}
           <ActivePositions />
           {/* THE PAGE FRAME: no box of its own (display: contents), only a
@@ -496,7 +496,7 @@ export default function App() {
             bottom bar, under the panel. Without it the page showed round the
             panel's rounded corners — on the chart page, the white ScalpPro
             button, as a bright sliver at its foot. */}
-        {showDiagnostics && <div data-diagnostics-back="" className="md:hidden fixed inset-x-0 top-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[49] bg-background" aria-hidden="true" />}
+        {showDiagnostics && <div data-diagnostics-back="" className="md:hidden fixed inset-x-0 top-0 bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom))] z-[49] bg-background" aria-hidden="true" />}
         {/* THE GAP UNDER THE STATUS BAR (12 Dec 2026; Martin: "Keep some gap
             between this card tabs and the status bar horizontal line like how you
             did for the chart screen"). It sat at a fixed 60px, which on an iPhone
@@ -504,7 +504,7 @@ export default function App() {
             starts where every page does, below the safe area, plus the same 16px
             the chart page keeps (max-md:pt-4 there). */}
         {showDiagnostics && (
-          <div data-diagnostics="" className="fixed inset-x-2 top-[calc(max(env(safe-area-inset-top),12px)+16px)] bottom-[calc(4rem+env(safe-area-inset-bottom)+0.5rem)] md:inset-x-auto md:top-auto md:bottom-20 md:right-6 z-50 md:w-96 max-h-none md:max-h-[70vh] overflow-y-auto overflow-x-hidden animate-in slide-in-from-bottom-5 duration-300 md:rounded-2xl">
+          <div data-diagnostics="" className="fixed inset-x-2 top-[calc(max(env(safe-area-inset-top),12px)+16px)] bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+0.5rem)] md:inset-x-auto md:top-auto md:bottom-20 md:right-6 z-50 md:w-96 max-h-none md:max-h-[70vh] overflow-y-auto overflow-x-hidden animate-in slide-in-from-bottom-5 duration-300 md:rounded-2xl">
             <DiagnosticsPanel />
           </div>
         )}

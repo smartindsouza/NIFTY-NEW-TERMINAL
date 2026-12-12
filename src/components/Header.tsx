@@ -351,7 +351,7 @@ export function Header() {
       // "Keep the bottom bar background below this instead of showing a blurred
       // background"): it covered the bar too, so the bar showed blurred and
       // dimmed under the sheet. The bar stays as it is, and its More closes this.
-      <div className="md:hidden fixed inset-x-0 top-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[60]" onClick={() => setMoreOpen(false)}>
+      <div className="md:hidden fixed inset-x-0 top-0 bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom))] z-[60]" onClick={() => setMoreOpen(false)}>
         <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-in fade-in duration-150" />
         <div
           className="absolute bottom-0 left-0 right-0 bg-sidebar border-t border-sidebar-border rounded-t-2xl p-4 pb-5 animate-in slide-in-from-bottom duration-200"
@@ -426,12 +426,12 @@ export function Header() {
       // stands up out of the bar, outlined by a coloured line that rises over it
       // in S-curves and runs along the bar's bottom on either side): "Use this
       // exact design for the bottom bar with accent color for the curved line".
-      // The <nav> keeps the footprint the whole app is laid out around (4rem
+      // The <nav> keeps the footprint the whole app is laid out around (--nav-h, src/index.css,
       // plus the home-indicator inset: sheets, pages and the chart's buttons all
       // stop there), and is see-through; the pill floats inside it, at the card
       // gutter so its sides line up with the cards. The round button at the left
       // is More (it was the last tab). The line is drawn by BottomBarLine below.
-      className="md:hidden fixed bottom-0 left-0 right-0 z-50 h-[calc(4rem+env(safe-area-inset-bottom))] pointer-events-none"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-50 h-[calc(var(--nav-h)+env(safe-area-inset-bottom))] pointer-events-none"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div ref={barRef} data-bottom-bar="" className="pointer-events-auto absolute top-1 bottom-[calc(env(safe-area-inset-bottom)+4px)] left-[var(--card-gutter,16px)] right-[var(--card-gutter,16px)] rounded-full bg-card flex items-stretch pl-2 pr-3"
@@ -443,10 +443,10 @@ export function Header() {
           aria-label="More"
           aria-pressed={moreOpen}
           onClick={() => { closeDiagnostics(); setMoreOpen((v) => !v); }}
-          className="relative z-[1] self-center shrink-0 h-[38px] w-[38px] rounded-full flex items-center justify-center text-primary bg-foreground/[0.07] active:scale-95 transition-transform"
+          className="relative z-[1] self-center shrink-0 h-[46px] w-[46px] rounded-full flex items-center justify-center text-primary bg-foreground/[0.07] active:scale-95 transition-transform"
           style={{ boxShadow: '0 4px 10px rgba(0,0,0,0.45), inset 0 1px 0 color-mix(in srgb, var(--foreground) 10%, transparent)' }}
         >
-          <Menu className="w-5 h-5" strokeWidth={2.4} />
+          <Menu className="w-[21px] h-[21px]" strokeWidth={2.4} />
         </button>
         <div className="relative z-[1] flex-1 flex items-stretch ml-2.5">
           {primaryLinks.map((link) => {
@@ -471,13 +471,13 @@ export function Header() {
                 {/* SMALLER, TO SIT IN THE MIDDLE OF THE DOME (12 Dec 2026; Martin:
                     "Keep the icons and its labels smaller to fit them in the
                     center"). At 20px with 9.5px names the open tab's icon and
-                    name came close to the dome's top and its S-curves; at 17px
-                    and 8.5px the stack sits clear of the line all round, centred
+                    name came close to the dome's top and its S-curves; at 19px and 9px in
+                    the taller bar (--nav-h) the stack sits clear of the line all round, centred
                     on the line's height rather than the bar's. */}
-                <Icon className={cn('w-[17px] h-[17px] transition-colors', active ? 'text-primary' : 'text-foreground/85')} strokeWidth={active ? 2.3 : 1.8} />
+                <Icon className={cn('w-[19px] h-[19px] transition-colors', active ? 'text-primary' : 'text-foreground/85')} strokeWidth={active ? 2.3 : 1.8} />
                 {/* The open tab's dot, under its icon, in the accent. */}
                 <span className={cn('mt-[3px] h-[3.5px] w-[3.5px] rounded-full transition-opacity', active ? 'bg-primary opacity-100' : 'opacity-0')} />
-                <span className={cn('mt-[2.5px] text-[8.5px] leading-none font-medium truncate max-w-full', active ? 'text-foreground' : 'text-foreground/80')}>{shortLabels[link.href] || link.label}</span>
+                <span className={cn('mt-[3px] text-[9px] leading-none font-medium truncate max-w-full', active ? 'text-foreground' : 'text-foreground/80')}>{shortLabels[link.href] || link.label}</span>
               </Link>
             );
           })}

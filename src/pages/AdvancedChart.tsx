@@ -17665,7 +17665,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
         the nifty tab is touching the line. Keep the same gap here as well."
         Phone only; the page's height is fixed and the chart flexes, so it is
         the chart that gives up the 16px. */}
-    <div ref={pageRootRef} data-layout="page" className={`${scalp ? 'px-0 pt-0' : 'px-4 pt-0 max-md:pt-4'} pb-0 md:px-0 md:py-0 page-fade-in max-w-none w-full mx-auto flex flex-col ${scalp ? 'h-full' : 'h-[calc(100dvh-max(env(safe-area-inset-top),12px)-env(safe-area-inset-bottom)-4rem-12px)]'} md:h-full md:min-h-0 max-md:overflow-hidden md:overflow-visible relative`}>
+    <div ref={pageRootRef} data-layout="page" className={`${scalp ? 'px-0 pt-0' : 'px-4 pt-0 max-md:pt-4'} pb-0 md:px-0 md:py-0 page-fade-in max-w-none w-full mx-auto flex flex-col ${scalp ? 'h-full' : 'h-[calc(100dvh-max(env(safe-area-inset-top),12px)-env(safe-area-inset-bottom)-var(--nav-h)-12px)]'} md:h-full md:min-h-0 max-md:overflow-hidden md:overflow-visible relative`}>
       
       {/* Tap anywhere outside to dismiss. The panel is a floating readout, not a
           setting to leave switched on, so it should get out of the way the moment
@@ -17680,7 +17680,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       {showDiagnostic && (
         <div
           ref={diagPanelRef}
-          className="fixed inset-x-2 top-[60px] bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem))] z-[60] md:inset-x-auto md:top-auto md:bottom-6 md:right-6 md:w-[340px] md:max-h-[80vh] bg-card/95 backdrop-blur-md border border-0 p-4 rounded-lg text-xs font-mono overflow-y-auto">
+          className="fixed inset-x-2 top-[60px] bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem))] z-[60] md:inset-x-auto md:top-auto md:bottom-6 md:right-6 md:w-[340px] md:max-h-[80vh] bg-card/95 backdrop-blur-md border border-0 p-4 rounded-lg text-xs font-mono overflow-y-auto">
           <div className="flex items-center justify-between border-b border-0 pb-2 mb-2">
             {/* Named for what it reports: the Zerodha connection (request rate,
                 cache, 429s) and the contract this chart is bound to. Distinct
@@ -18644,7 +18644,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               {strategyOpen && (
                 <>
                   <div className="touch-none fixed inset-0 z-[88]" aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); sheetClosedAtRef.current = Date.now(); setStrategyOpen(false); }} />
-                  <div data-strategy-sheet="" className="fixed inset-x-2 bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] z-[90] bg-card border border-foreground/15 dark:border-white/10 rounded-xl shadow-2xl overflow-hidden">
+                  <div data-strategy-sheet="" className="fixed inset-x-2 bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] z-[90] bg-card border border-foreground/15 dark:border-white/10 rounded-xl shadow-2xl overflow-hidden">
                     <button type="button" data-strategy-pick="jodi"
                       onClick={() => { setStrategyOpen(false); try { window.dispatchEvent(new CustomEvent('terminal:jodi-open')); } catch (e) {} }}
                       className="w-full flex items-center justify-between gap-3 px-3 py-3 text-left active:bg-muted">
@@ -18753,7 +18753,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                 // old two-item menu opened upwards, off the top of the page; seven
                 // rows would have left only the last of them on screen.
                 <MenuPortal to={menuTo('drawings')}>
-                <div data-draw-sheet="" className={menuTo('drawings') ? 'scalp-menu-rows' : 'fixed md:absolute inset-x-2 md:inset-x-auto bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] md:bottom-auto md:top-full md:mt-2 md:right-0 z-[90] md:w-60 bg-card border border-foreground/15 dark:border-white/10 rounded-xl md:rounded-lg shadow-2xl md:shadow-xl overflow-hidden'}>
+                <div data-draw-sheet="" className={menuTo('drawings') ? 'scalp-menu-rows' : 'fixed md:absolute inset-x-2 md:inset-x-auto bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] md:bottom-auto md:top-full md:mt-2 md:right-0 z-[90] md:w-60 bg-card border border-foreground/15 dark:border-white/10 rounded-xl md:rounded-lg shadow-2xl md:shadow-xl overflow-hidden'}>
                   <div className="px-3 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Drawing Tools</div>
                   {tools.map((t) => (
                     <button key={t.k} data-draw-pick={t.k} className={`${row} ${t.tone}`} onClick={() => pick(t.k)}>
@@ -18789,7 +18789,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             {tfOpen && !scalp && (
               <>
                 <div className="touch-none md:hidden fixed inset-0 z-[88]" aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); sheetClosedAtRef.current = Date.now(); setTfOpen(false); }} />
-                <div data-interval-sheet="" className="md:hidden fixed inset-x-2 bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] z-[90] bg-card border border-foreground/15 dark:border-white/10 rounded-xl shadow-2xl overflow-hidden">
+                <div data-interval-sheet="" className="md:hidden fixed inset-x-2 bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] z-[90] bg-card border border-foreground/15 dark:border-white/10 rounded-xl shadow-2xl overflow-hidden">
                   {([['1', '1m'], ['5', '5m'], ['15', '15m'], ['60', '1h'], ['240', '4h'], ['1440', '1D'], ['10080', '1W'], ['43200', '1M']] as const).map(([k, label]) => (
                     <button key={k} type="button" data-interval-pick={k} onClick={() => { setTimeframe(k); setTfOpen(false); }}
                       className={`w-full flex items-center justify-between px-3 py-2.5 text-left text-[13px] font-medium active:bg-muted ${String(timeframe) === k ? 'text-primary' : 'text-foreground'}`}>
@@ -18885,7 +18885,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                     - the NIFTY Bias card is the one card, as on the index chart.
                     An option chart's switches are its own and start off (v324); the alerts'
                     and Bias Levels' are now its own too — they were the index chart's. */}
-                <div data-ind-list="" className={menuTo('indicators') ? 'scalp-menu-list' : 'fixed md:absolute inset-x-2 md:inset-x-auto bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] md:bottom-auto md:top-full md:mt-1.5 md:right-0 min-w-0 md:min-w-[240px] max-h-[55vh] md:max-h-none overflow-y-auto overscroll-contain md:overflow-hidden bg-card border border-foreground/15 dark:border-white/10 md:border-0 rounded-xl md:rounded-md py-1.5 z-[45] shadow-2xl flex flex-col'}>
+                <div data-ind-list="" className={menuTo('indicators') ? 'scalp-menu-list' : 'fixed md:absolute inset-x-2 md:inset-x-auto bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] md:bottom-auto md:top-full md:mt-1.5 md:right-0 min-w-0 md:min-w-[240px] max-h-[55vh] md:max-h-none overflow-y-auto overscroll-contain md:overflow-hidden bg-card border border-foreground/15 dark:border-white/10 md:border-0 rounded-xl md:rounded-md py-1.5 z-[45] shadow-2xl flex flex-col'}>
                   <div className="order-0 px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase">Available Indicators</div>
                   
                   {/* Previous Day High/Low */}
@@ -19732,7 +19732,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
           <MenuPortal to={menuTo('settings')}>
           <div data-settings-sheet={phoneSettingsOpen ? 'open' : 'closed'}
             className={menuTo('settings') ? 'scalp-menu-rows flex flex-col items-stretch' : `${phoneSettingsOpen && !isPane
-              ? 'max-md:flex max-md:fixed max-md:inset-x-2 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] max-md:z-[90] max-md:flex-col max-md:items-stretch max-md:gap-0 max-md:max-w-none max-md:overflow-visible max-md:rounded-xl max-md:border max-md:border-foreground/15 max-md:dark:border-white/10 max-md:bg-card max-md:p-1.5 max-md:shadow-2xl'
+              ? 'max-md:flex max-md:fixed max-md:inset-x-2 max-md:bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] max-md:z-[90] max-md:flex-col max-md:items-stretch max-md:gap-0 max-md:max-w-none max-md:overflow-visible max-md:rounded-xl max-md:border max-md:border-foreground/15 max-md:dark:border-white/10 max-md:bg-card max-md:p-1.5 max-md:shadow-2xl'
               : isPane ? 'flex' : 'max-md:hidden flex'} items-center gap-2 flex-none max-w-[45%] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:contents md:min-w-0 md:basis-auto pr-1`}>
           {/* Trailing TP, beside Quick Trade. Distinct icon and colour so the two
               switches are not mistaken for each other at a glance.
@@ -20044,7 +20044,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             */}
         {barRowShown && scalp && (
           <div ref={setFixedRow} data-bar-row="scalp" data-scrolled={pageScrolled ? '1' : '0'}
-            className={`md:hidden fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-40 bg-card px-3 pt-[3px] pb-1.5 flex items-center gap-2 border-t ${pageScrolled ? 'border-border' : 'border-transparent'} box-content h-10`}>
+            className={`md:hidden fixed bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom))] left-0 right-0 z-40 bg-card px-3 pt-[3px] pb-1.5 flex items-center gap-2 border-t ${pageScrolled ? 'border-border' : 'border-transparent'} box-content h-10`}>
             {/* THE CHAIN OF THE INDEX ON THIS CHART (19 Nov 2026). Martin: "I switched
                 to nifty and tried to open option chain. But it's still shows option
                 chain for Sensex." The button said only "open the chain", and the
@@ -20084,7 +20084,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             Martin: "keep a gap between the bottom bar and the chart card so that
             it does[n't] touch the bottom bar". */}
         {barRowShown && !scalp && (
-          <div ref={setFixedRow} data-layout="first-screen-foot" aria-hidden="true" className="md:hidden fixed left-0 right-0 h-0 bottom-[calc(4rem+env(safe-area-inset-bottom)+12px)] pointer-events-none" />
+          <div ref={setFixedRow} data-layout="first-screen-foot" aria-hidden="true" className="md:hidden fixed left-0 right-0 h-0 bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+12px)] pointer-events-none" />
         )}
         </div>
 
