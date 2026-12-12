@@ -436,7 +436,7 @@ export function Header() {
     >
       <div ref={barRef} data-bottom-bar="" className="pointer-events-auto absolute top-1 bottom-[calc(env(safe-area-inset-bottom)+4px)] left-[var(--card-gutter,16px)] right-[var(--card-gutter,16px)] rounded-full bg-card flex items-stretch pl-2 pr-3"
         style={{ boxShadow: '0 10px 24px -8px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.25), inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent)' }}>
-        <BottomBarLine barRef={barRef} activeKey={activeHref} />
+        <BottomBarLine barRef={barRef} activeKey={moreOpen || !activeHref ? '__more' : activeHref} />
         <button
           type="button"
           data-bottom-more=""
@@ -451,7 +451,7 @@ export function Header() {
         <div className="relative z-[1] flex-1 flex items-stretch ml-2.5">
           {primaryLinks.map((link) => {
             const Icon = link.icon;
-            const active = isActive(link.href);
+            const active = isActive(link.href) && !moreOpen; // while the More sheet is open, More is the one marked
             const showBlink = (link.href === '/notifications' && unreadCount > 0);
             return (
               <Link
@@ -598,6 +598,7 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   // sweeping round the end and fading. And the line keeps its full colour
   // along the whole bottom run, fading only on the short arc up into the
   // bar's rounded end, so a dome near the end is not drawn half faded.
+  const more = activeKey === '__more';
   const lastTab = !!shape && isLast;
   let endTail = '';
   if (shape) {
@@ -657,13 +658,33 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
       line += corner([Ltop[0], top], Rtop, Rout, rT) + corner(Rtop, Rout, [endX, bot], rB) + toEnd;
       stripFrom = Rout[0];
     }
+  } else if (more) {
+    // MORE, MARKED THE SAME WAY (12 Dec 2026; Martin, with the bar on a page
+    // reached from More and no curve anywhere: "this one is missing when the
+    // more icon is highlighted"). The last tab's shape, mirrored: the line
+    // comes out of a fade at the bar's lower left, wraps the bar's rounded
+    // left end round the button, runs along the top past it, comes down in
+    // the same long leaning S just after it, and runs along the bottom to the
+    // right end, fading there as always.
+    const rr = mid - top, lx = h / 2;
+    // The room between the button and the first tab is small, so this S is
+    // steeper and tighter than the last tab's: it comes down just past the
+    // button's edge and is on the bottom before Home's name.
+    const midX = cx + cr + 6;
+    const lean = Hl * 0.22;
+    const C2 = [midX - lean / 2, top], C1 = [midX + lean / 2, bot];
+    line = `M ${f(lx - rr)} ${f(mid)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(lx)} ${f(top)}`;
+    line += corner([lx, top], C2, C1, Hl * 0.26) + corner(C2, C1, [endX, bot], Hl * 0.24) + toEnd;
+    const ea = 122 * Math.PI / 180;
+    endTail = `M ${f(lx - rr)} ${f(mid)} A ${f(rr)} ${f(rr)} 0 0 0 ${f(lx + rr * Math.cos(ea))} ${f(mid + rr * Math.sin(ea))}`;
+    stripFrom = C1[0] + Hl * 0.24;
   } else {
     const b0 = [start[0], bot];
     line += ` L ${f(b0[0] + 12)} ${f(bot)}` + toEnd;
   }
   // the darker strip under the bottom run, tapering out at the bar's end
   const strip = stripFrom < endX ? `M ${f(stripFrom)} ${f(bot)}${toEnd} L ${f(w + 1)} ${f(endPt[1])} L ${f(w + 1)} ${f(h + 1)} L ${f(stripFrom)} ${f(h + 1)} Z` : '';
-  const gx1 = start[0], gx2 = lastTab ? w + 20 : lineEnd;
+  const gx1 = more ? 0 : start[0], gx2 = lastTab ? w + 20 : lineEnd;
   const at = (x: number) => Math.min(1, Math.max(0, (x - gx1) / (gx2 - gx1)));
   const fadeOutFrom = endX - 4;
   return (
@@ -671,7 +692,7 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
       <defs>
         <clipPath id="bb-clip"><rect x="0" y="0" width={w} height={h} rx={h / 2} ry={h / 2} /></clipPath>
         <linearGradient id="bb-fade" gradientUnits="userSpaceOnUse" x1={gx1} y1="0" x2={gx2} y2="0">
-          <stop offset="0" stopColor="var(--primary)" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--primary)" stopOpacity={more ? 1 : 0} />
           <stop offset={at(gx1 + 30)} stopColor="var(--primary)" stopOpacity="1" />
           <stop offset={Math.max(at(gx1 + 30), at(fadeOutFrom))} stopColor="var(--primary)" stopOpacity="1" />
           <stop offset="1" stopColor="var(--primary)" stopOpacity={lastTab ? 1 : 0} />
