@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'wouter';
 import { Send, Home, Newspaper, Activity, LogIn, CheckCircle2, BarChart2, PlayCircle, LineChart, Settings2, Bell, Menu, BookOpen, Gauge, FlaskConical, Layers, Zap, Wind, ArrowUpDown, RotateCcw, GripVertical, Check, Cpu, Compass, Landmark, Scale } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { FolderCard } from '@/components/ui/card';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
@@ -353,11 +354,21 @@ export function Header() {
       // dimmed under the sheet. The bar stays as it is, and its More closes this.
       <div className="md:hidden fixed inset-x-0 top-0 bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom))] z-[60]" onClick={() => setMoreOpen(false)}>
         <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-in fade-in duration-150" />
-        <div
-          className="absolute bottom-0 left-0 right-0 bg-sidebar border-t border-sidebar-border rounded-t-2xl p-4 pb-5 animate-in slide-in-from-bottom duration-200"
+        {/* A FOLDER CARD (12 Dec 2026). Martin, with the sheet open: "change this
+            more page card with the new card design with one tab on the left
+            saying more with an accent colored icon". It was a plain panel from
+            edge to edge with a grab handle (it was never dragged). It is now a
+            folder card like every page's: the "More" tab on the left with the
+            menu icon in the accent (the bar's own More button), no chip, the
+            body's 34px corners all round, at the card gutter, 12px above the
+            bar. It still slides up from the bar. */}
+        <FolderCard
+          data-more-sheet=""
+          title="More"
+          icon={<Menu className="w-4 h-4 text-primary" strokeWidth={2.4} />}
+          className="!absolute bottom-3 left-[var(--card-gutter,16px)] right-[var(--card-gutter,16px)] px-4 pb-4 animate-in slide-in-from-bottom duration-200"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="w-10 h-1 rounded-full bg-muted-foreground/30 mx-auto mb-4" />
           <div className="grid grid-cols-4 gap-3">
             {moreLinks.map((link) => {
               const Icon = link.icon;
@@ -398,7 +409,7 @@ export function Header() {
             </Link>
           </div>
           {/* Live status row */}
-          <div className="flex items-center justify-center gap-5 mt-4 pt-3 border-t border-sidebar-border text-[10px] font-mono uppercase tracking-wider">
+          <div className="flex items-center justify-center gap-5 mt-3 pt-3 border-t border-border text-[10px] font-mono uppercase tracking-wider">
             <span className={cn('flex items-center gap-1.5', isProxyAlive ? 'text-emerald-500' : 'text-rose-500')}>
               <span className={cn('w-1.5 h-1.5 rounded-full', isProxyAlive ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500')} /> Proxy
             </span>
@@ -406,7 +417,7 @@ export function Header() {
               <span className={cn('w-1.5 h-1.5 rounded-full', wsStatus === 'Connected' ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500')} /> Feed
             </span>
           </div>
-        </div>
+        </FolderCard>
       </div>
     )}
 
