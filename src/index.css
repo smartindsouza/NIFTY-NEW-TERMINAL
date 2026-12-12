@@ -576,15 +576,25 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
 .fcard-chip {
     position: relative;
     z-index: 0;
-    flex: 1 1 0;
-    min-width: 104px;
+    /* ONE WIDTH ON EVERY CARD (12 Dec 2026; Martin: "Maintain the same width
+       for all accent colored tabs"). It used to fill whatever the title left
+       (flex: 1), so a long title or a top-right "i" made it shorter: on the
+       chart page the four ran from 154px to 197px wide. Now it is fixed and
+       the title tab grows to meet it instead (below), so its S-curve still
+       lands on the chip and no page shows through between them. 164px, with
+       the padding below, holds the longest word any card puts on it ("REAL
+       CANDLES", 98px) and leaves the title tab 170px on a 400px phone: 180px
+       cut "Overnight Risk" and four Backtesting titles that used to fit. */
+    flex: 0 0 164px;
+    width: 164px;
+    min-width: 0;
     /* It ends where the body's top-right corner begins to curve (34px in),
        so none of it shows through the curve. It ended 18px in, before the
        corners were 34px. */
     margin: 24px 34px 0 0;
     /* Its left part lies under the slope: the left padding is the slope's
        width, so the line is centred in the part that shows. */
-    padding: 0 14px var(--fc-tuck) calc(var(--fc-slope) + 6px);
+    padding: 0 10px var(--fc-tuck) var(--fc-slope);
     display: flex;
     align-items: center;
     justify-content: safe center;
@@ -603,6 +613,19 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     text-overflow: ellipsis;
 }
 .fcard-chip > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The title tab takes all the room the fixed chip leaves, so the two still
+   meet under the slope. Its cap (100% less the slope, 18px and 104px) was for
+   a chip that shrank; the chip no longer shrinks, so the cap would only open a
+   gap. A title too long for what is left ends in "…", as before. */
+.fcard-top:has(.fcard-chip) > .fcard-tab, .fcard-top:has(.fcard-chip) > [data-slot='card-header'] {
+    flex: 1 1 0;
+    max-width: none;
+}
+/* Beside a top-right control the chip stops 6px short of it rather than 34px
+   short of the card's edge (the control already keeps it clear of the body's
+   corner), so it keeps its full width there too and ends within a few pixels
+   of where the others do. */
+.fcard-chip:has(+ .fcard-aside) { margin-right: 6px; }
 /* ALWAYS THE ACCENT (11 Dec 2026). Martin: "The right part of the cards tab
    has to be in accent color. That's what makes it stand out." It used to turn
    grey (the NIFTY card's clock after hours), green or red (BULLISH / BEARISH,
