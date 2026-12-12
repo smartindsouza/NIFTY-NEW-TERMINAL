@@ -540,12 +540,12 @@ export default function TradeJournal() {
           const isOpen = openDays[key] ?? i === 0;
           return (
             <div key={g.day} data-day={g.day} data-day-open={isOpen ? '1' : '0'} className="border-b border-border">
-              <button type="button" onClick={() => setOpenDays((o) => ({ ...o, [key]: !isOpen }))} className="relative block w-full text-left pt-[23px] pb-[17px]">
+              <button type="button" onClick={() => setOpenDays((o) => ({ ...o, [key]: !isOpen }))} className="relative block w-full text-left pt-[15px] pb-[13px]">
                 <span className="block text-[12px] leading-none font-semibold text-foreground/90">{dayTitle(g.day, today)}</span>
                 {/* Lemonn's arrowhead is 12pt across, its stroke included — this
                     one in a 20.5px box — and it is hung on the row, not set in
                     it, so the row is as tall as the day's name and no taller. */}
-                <span className="absolute right-[1.7px] top-[17.8px] text-muted-foreground/80">{isOpen ? <ChevronUp size={20.5} strokeWidth={2} /> : <ChevronDown size={20.5} strokeWidth={2} />}</span>
+                <span className="absolute right-[1.7px] top-[9.8px] text-muted-foreground/80">{isOpen ? <ChevronUp size={20.5} strokeWidth={2} /> : <ChevronDown size={20.5} strokeWidth={2} />}</span>
               </button>
               {isOpen && (
                 <div className="space-y-3 pb-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:items-start">
@@ -933,9 +933,17 @@ export default function TradeJournal() {
         </div>
       </div>
 
-      {/* THE TRADES, on Lemonn's black sheet with its rounded shoulders. */}
-      <div className="bg-card lg:bg-transparent">
-        <div className="rounded-t-[24px] bg-background px-4 max-md:px-[var(--card-gutter,16px)] lg:px-0 pt-6 lg:pt-0 pb-8 overflow-hidden">
+      {/* THE TRADES, straight on the page (12 Dec 2026). They sat on Lemonn's
+          black sheet with rounded shoulders, over a band of the card colour;
+          since the returns card became a folder card on the page's own
+          background, that band showed only as two lighter corners either side
+          of Open / History, which Martin marked as a glitch. With them went the
+          sheet's 24px top padding, the "huge gap" he marked between the card
+          and the buttons: it is the card's 14px now. That, 8px less above "All
+          Trades" and 12px less around each day's title, brings the trades up
+          about 44px, so on his phone the first three end above the bottom bar. */}
+      <div>
+        <div className="bg-background px-4 max-md:px-[var(--card-gutter,16px)] lg:px-0 pb-8 overflow-hidden">
           {/* THE SHEET SLIDES (see FUNDS ARE PART OF THE JOURNAL PAGE NOW). Two
               panels side by side, the trades and the margin statement; the row
               moves a panel's width to the left for Funds and back for Journal.
@@ -951,7 +959,7 @@ export default function TradeJournal() {
                 className={cn('h-8 rounded-full text-[12px] leading-none font-medium', tab === k ? 'bg-primary text-primary-foreground' : 'border border-foreground/[0.2] text-foreground/90')}>{k === 'OPEN' ? 'Open' : 'History'}</button>
             ))}
           </div>
-          <div className="mt-[24px] mb-[4px] flex items-center justify-between">
+          <div className="mt-[16px] mb-[4px] flex items-center justify-between">
             <h2 className="text-[16px] leading-none font-[650] text-foreground/90">{tab === 'OPEN' ? 'Open Trades' : filtered ? 'Trades' : 'All Trades'}</h2>
             <button type="button" data-journal="filter" data-filtered={filtered ? '1' : '0'} onClick={() => setFilterOpen(true)} className={cn('relative top-px h-8 -my-2 pl-3 pr-2 text-[12px] leading-none font-medium', LINK)}>Filter{filtered ? ' •' : ''}</button>
           </div>
