@@ -556,12 +556,12 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   // strip under that bottom run is a shade darker. Proportions taken from the
   // picture (bar height 350 there): the line's top is 13% of the bar's height
   // inside it and its bottom run 10%; the dome is as wide as one tab's spacing,
-  // its top corners about 38% of the line's height and the S's lower turn 30%.
+  // its top corners and the S's lower turn each about 30% of the line's height, its sides nearly upright.
   const top = h * 0.13, bot = h - h * 0.1, Hl = bot - top, mid = h / 2;
   const endX = w - h / 2;
   const R = cr + 5;                                      // the line's ring round the button
   const k = 0.5523;                                      // circle-ish cubic corners
-  const rT = Hl * 0.38, rB = Hl * 0.3, sl = Hl * 0.16;   // dome corners, the S's foot, the side's lean (the dome is wider at its foot)
+  const rT = Hl * 0.3, rB = Hl * 0.3, sl = Hl * 0.07;   // dome corners, the S's foot, the side's lean (the dome is wider at its foot)
   // SMOOTH ENDS (12 Dec 2026; Martin, circling both ends: "Make these edges
   // smoother"). At the left the line began below the button's lower left, its
   // tip sticking out; it now starts directly under the button, invisible, and
@@ -591,8 +591,15 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
     // The dome's sides lean out a little, standing mostly inside the tab so the
     // S's foot does not run under the next tab's name (the tabs here are
     // narrower for the bar's height than in the picture).
-    const Lfoot = [shape.a - sl * 0.3, bot], Ltop = [shape.a + sl * 0.7, top];
-    const Rtop = [shape.b - sl * 0.7, top], Rfoot = [shape.b + sl * 0.3, bot];
+    // NARROWER, TO HUG THE ICON AND ITS NAME (12 Dec 2026; Martin, circling the
+    // Home dome in his picture against ours: "The curve indicating the icons
+    // are a bit wider when compared to my reference image"). In the picture the
+    // dome is about four fifths of one tab's spacing at half its height; ours
+    // stood on the tab's own edges. Each side now comes in a tenth of the tab.
+    const inset = (shape.b - shape.a) * 0.1;
+    const sa = shape.a + inset, sb = shape.b - inset;
+    const Lfoot = [sa - sl * 0.3, bot], Ltop = [sa + sl * 0.7, top];
+    const Rtop = [sb - sl * 0.7, top], Rfoot = [sb + sl * 0.3, bot];
     if (Lfoot[0] - rB <= cx + R + 4) {
       // The first tab: the line wraps the button's lower right a little way
       // off, then runs straight up into the dome's left corner, the straight
