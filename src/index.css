@@ -645,16 +645,20 @@ html.neu [data-neu-bar] {
        these colored sliders"): it was the colour sliders' 20px groove with a
        12px strip, and on a card of figures that read as a control. The strip is
        now the bar's original 8px again. */
-    height: 14px !important;
-    margin-block: 10px 12px !important;
+    /* HOME'S SUPPORT-RESISTANCE GROOVE, EXACTLY (13 Dec 2026; Martin, with
+       the Daily Range bar and Home's bar ringed: "use the exact same groove
+       design from the 2nd image without [changing] its knob"). The bar was a
+       14px raised rim (inner and outer shadows) with the coloured strip 3px
+       inside it; it is now what data-sr-bar is: 8px, no rim and no outer
+       shadow, the colour filling it end to end, and the inset shading laid
+       over the colour (the strip's ::after, below). The 6px it lost is given
+       back to the margins, so nothing above or below it moves. */
+    height: 8px !important;
+    margin-block: 13px 15px !important;
     border-radius: 9999px;
-    box-shadow:
-        inset 3px 3px 5px var(--neu-shade),
-        inset -3px -3px 5px var(--neu-glow),
-        2px 2px 4px var(--neu-shade),
-        -2px -2px 4px var(--neu-glow) !important;
+    box-shadow: none !important;
 }
-html.neu [data-neu-bar] > [data-neu-strip] { inset: 3px !important; }
+html.neu [data-neu-bar] > [data-neu-strip] { inset: 0 !important; }
 /* THE COLOURED STRIP IS PRESSED IN TOO (Martin, 13 Dec 2026, of the Open
    Interest and Daily Range bars, pointing back at Home's support-resistance
    bar: "Use this design above for the 2 sliders in the chart screen"). The
@@ -676,7 +680,7 @@ html.neu [data-neu-bar] > [data-neu-strip]::after {
         inset -2px -2px 3px var(--neu-glow),
         inset 0 1px 1px var(--neu-shade) !important;
 }
-html.neu [data-neu-bar] > [data-neu-mid] { top: 3px !important; height: 8px !important; }
+html.neu [data-neu-bar] > [data-neu-mid] { top: 0 !important; height: 100% !important; z-index: 1; }
 html.neu [data-neu-bar] > [data-neu-knob] {
     width: 26px !important;
     height: 26px !important;
