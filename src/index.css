@@ -547,10 +547,47 @@ html.neu [data-chipbar] button.rounded-full[aria-selected='true'] {
     background-image: linear-gradient(145deg, color-mix(in srgb, var(--primary) 85%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 88%, black)) !important;
     border-color: transparent !important;
     box-shadow:
-        inset 0 1px 0 color-mix(in srgb, white 45%, transparent),
         inset 0 4px 4px -3px color-mix(in srgb, white 30%, transparent),
-        inset 0 -1px 0 color-mix(in srgb, color-mix(in srgb, var(--primary) 45%, black) 80%, transparent),
         inset 0 -4px 4px -3px color-mix(in srgb, color-mix(in srgb, var(--primary) 40%, black) 55%, transparent) !important;
+}
+
+/* THE RIMS SIT ON THE EDGE (13 Dec 2026). Martin, with the News "All" chip
+   and the ScalperX button: "Some of the buttons the inner shadow does not
+   sit exactly on the edges of the colored pill". Two faults. An inner
+   shadow is drawn inside the border, and some of these buttons have a 1px
+   border (made transparent above, with the colour running under it), so
+   their rims sat a pixel in from the edge with a ring of plain colour
+   outside. And a 1px inner shadow is the button's outline shifted down
+   (or up) a pixel: along the straight top it is a line on the edge, but
+   round the pill's ends it turns into a crescent that leaves the edge, so
+   the bottom one read as a second pill under the first.
+   So the crisp lines are now a ring of even width laid exactly on the
+   outline, border included, light along the top and fading out down the
+   sides, deepening to the darker accent along the bottom. It is a layer
+   over the button cut to a 1px ring by a mask, so no button changes size.
+   The soft fall-off inside each line stays as inner shadow (above). */
+html.neu :is(button.bg-primary, [data-chipbar] button.rounded-full[aria-selected='true']):not(.absolute):not(.fixed):not(.sticky) {
+    position: relative;
+}
+html.neu :is(button.bg-primary, [data-chipbar] button.rounded-full[aria-selected='true'])::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(to bottom,
+        color-mix(in srgb, white 50%, transparent),
+        transparent 45%, transparent 55%,
+        color-mix(in srgb, color-mix(in srgb, var(--primary) 45%, black) 85%, transparent));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* A bordered button's layer covers its border too: an absolute layer
+   starts inside the border, so it is pulled out by the border's 1px. */
+html.neu :is(button.bg-primary, [data-chipbar] button.rounded-full[aria-selected='true']).border::before {
+    inset: -1px;
 }
 
 /* THE ACCENT TABS GET THE PRIMARY BUTTONS' FINISH (Martin, 13 Dec 2026:
