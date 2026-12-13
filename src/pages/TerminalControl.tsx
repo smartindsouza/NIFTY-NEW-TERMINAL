@@ -293,7 +293,60 @@ export default function TerminalControl() {
                     <Layers className="w-3.5 h-3.5" />
                     {settings.neumorphic ? "Neumorphic on" : "Neumorphic"}
                   </button>
+                  {/* IN THE APP THEME'S SECTION (13 Dec 2026; Martin: "Move the dark
+                      theme colors section below the app theme. Both in the same
+                      section").
+                      TEMPORARY (12 Dec 2026; Martin: "give me temporary background
+                      color picker when in dark mode. Once I set the perfect
+                      background. I will tell you to remove it"). The page and the
+                      card colour of the dark theme, shown only while it is on
+                      screen. Remove with darkBg/darkCard in useUserSettings and
+                      the style in App.tsx.
+                      Every picker on this card has a ShadeSlider under it (12 Dec
+                      2026): black, through the picked colour, to white. */}
+                  {resolvedTheme === 'dark' && (
+                    <div className="space-y-1.5 pt-4" data-dark-colours="">
+                      <label className="text-xs text-muted-foreground font-medium">Dark theme colours (temporary)</label>
+                      <div className="grid grid-cols-2 gap-x-4 gap-y-3 items-start">
+                        {([
+                          { key: "darkBg" as const, label: "Background", def: "#111116" },
+                          { key: "darkCard" as const, label: "Cards", def: "#1d1d26" },
+                        ]).map((c) => (
+                          <div key={c.key} className="space-y-2 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <div className="relative w-9 h-9 rounded-full overflow-hidden border border-muted-foreground/25 cursor-pointer shrink-0">
+                              <input
+                                type="color"
+                                value={settings[c.key] || c.def}
+                                onChange={(e) => updateSetting(c.key, e.target.value)}
+                                aria-label={`Dark theme ${c.label.toLowerCase()} colour`}
+                                className="absolute inset-0 w-[200%] h-[200%] -translate-x-1/4 -translate-y-1/4 cursor-pointer p-0 border-0 outline-none bg-transparent"
+                                style={{ appearance: "none", WebkitAppearance: "none" }}
+                              />
+                            </div>
+                            <div className="leading-tight">
+                              <div className="text-xs text-foreground/90">{c.label}</div>
+                              <div className="text-[10px] font-mono text-muted-foreground">{settings[c.key] || c.def}</div>
+                            </div>
+                          </div>
+                          <ShadeSlider value={settings[c.key] || c.def} onChange={(hex) => updateSetting(c.key, hex)} label={`Dark theme ${c.label.toLowerCase()}`} />
+                          </div>
+                        ))}
+                        {(settings.darkBg || settings.darkCard) && (
+                          <button type="button" onClick={() => { updateSetting("darkBg", ""); updateSetting("darkCard", ""); }} className="col-span-2 justify-self-start text-xs text-primary px-3 py-1.5">Reset</button>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
+
+                {/* SECTIONS (13 Dec 2026). Martin: "separate the app theme, Global
+                    accent color & Presets, Card width and candle volume colors with
+                    thin dividers (with depth effect). Do not stretch the dividers to
+                    touch the edges of the card." A thin groove between each section
+                    (.section-divider, src/index.css), inside the card's padding so
+                    it stops short of the card's edges. */}
+                <div aria-hidden="true" className="section-divider sm:col-span-2" />
 
                 {/* Accent Color */}
                 <div className="space-y-1.5">
@@ -335,7 +388,18 @@ export default function TerminalControl() {
                       )}
                     >
                       <Wand2 className="w-3.5 h-3.5" />
-                      {settings.accentMode ? "Accent mode on" : "Accent mode"}
+                      {/* "ACCENT MODE OFF" (13 Dec 2026). Martin: "when the accent
+                          mode is off its button says just 'accent mode'. Change the
+                          text to accent mode off. Because of this the width of the
+                          button changes when it's on and off." Off now says so, and
+                          both words are laid in the same cell, the one not shown
+                          kept invisible, so the button is always as wide as the
+                          longer and does not change size when tapped. */}
+                      <span className="grid text-left">
+                        <span aria-hidden="true" className={cn("col-start-1 row-start-1", settings.accentMode && "invisible")}>Accent mode off</span>
+                        <span aria-hidden="true" className={cn("col-start-1 row-start-1", !settings.accentMode && "invisible")}>Accent mode on</span>
+                      </span>
+                      <span className="sr-only">{settings.accentMode ? "Accent mode on" : "Accent mode off"}</span>
                     </button>
                   </div>
                   <ShadeSlider value={settings.accentColor} onChange={(hex) => updateSetting("accentColor", hex)} label="Accent colour" className="mt-1" />
@@ -350,7 +414,7 @@ export default function TerminalControl() {
                         preset's new colour also makes it the accent at once when
                         that preset was the one in use, so the edit shows. */}
                     <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <p className="min-w-0 text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Presets (Excluded red & green)</p>
+                      <p className="min-w-0 text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Presets</p>
                       <div className="shrink-0 flex items-center gap-1.5">
                         {editPresets && (
                           <button type="button" data-presets="reset" onClick={() => updateSetting("accentPresets", DEFAULT_ACCENT_PRESETS)}
@@ -406,6 +470,8 @@ export default function TerminalControl() {
                   </div>
                 </div>
 
+                <div aria-hidden="true" className="section-divider sm:col-span-2" />
+
                 {/* CARD WIDTH (12 Dec 2026). Martin: "a card width adjustment slider
                     in the design & theme section to adjust the width of the cards
                     in the entire app". Right is wider: it takes room off the
@@ -434,48 +500,7 @@ export default function TerminalControl() {
                   <p className="text-[10px] text-muted-foreground">On a phone: the room at the screen's sides, on every screen.</p>
                 </div>
 
-                {/* TEMPORARY (12 Dec 2026; Martin: "give me temporary background
-                    color picker when in dark mode. Once I set the perfect
-                    background. I will tell you to remove it"). The page and the
-                    card colour of the dark theme, shown only while it is on
-                    screen. Remove with darkBg/darkCard in useUserSettings and
-                    the style in App.tsx.
-                    Every picker on this card has a ShadeSlider under it (12 Dec
-                    2026): black, through the picked colour, to white. */}
-                {resolvedTheme === 'dark' && (
-                  <div className="space-y-1.5" data-dark-colours="">
-                    <label className="text-xs text-muted-foreground font-medium">Dark theme colours (temporary)</label>
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-3 items-start">
-                      {([
-                        { key: "darkBg" as const, label: "Background", def: "#111116" },
-                        { key: "darkCard" as const, label: "Cards", def: "#1d1d26" },
-                      ]).map((c) => (
-                        <div key={c.key} className="space-y-2 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <div className="relative w-9 h-9 rounded-full overflow-hidden border border-muted-foreground/25 cursor-pointer shrink-0">
-                            <input
-                              type="color"
-                              value={settings[c.key] || c.def}
-                              onChange={(e) => updateSetting(c.key, e.target.value)}
-                              aria-label={`Dark theme ${c.label.toLowerCase()} colour`}
-                              className="absolute inset-0 w-[200%] h-[200%] -translate-x-1/4 -translate-y-1/4 cursor-pointer p-0 border-0 outline-none bg-transparent"
-                              style={{ appearance: "none", WebkitAppearance: "none" }}
-                            />
-                          </div>
-                          <div className="leading-tight">
-                            <div className="text-xs text-foreground/90">{c.label}</div>
-                            <div className="text-[10px] font-mono text-muted-foreground">{settings[c.key] || c.def}</div>
-                          </div>
-                        </div>
-                        <ShadeSlider value={settings[c.key] || c.def} onChange={(hex) => updateSetting(c.key, hex)} label={`Dark theme ${c.label.toLowerCase()}`} />
-                        </div>
-                      ))}
-                      {(settings.darkBg || settings.darkCard) && (
-                        <button type="button" onClick={() => { updateSetting("darkBg", ""); updateSetting("darkCard", ""); }} className="col-span-2 justify-self-start text-xs text-primary px-3 py-1.5">Reset</button>
-                      )}
-                    </div>
-                  </div>
-                )}
+                <div aria-hidden="true" className="section-divider sm:col-span-2" />
 
                 {/* THE GREEN ALTERNATIVE, one per theme: what green becomes while
                     accent mode is on (red becomes the accent itself). Shown only
@@ -574,6 +599,8 @@ export default function TerminalControl() {
                       : "Applies to candles, wicks and the volume histogram on every chart."}
                   </p>
                 </div>
+
+                <div aria-hidden="true" className="section-divider sm:col-span-2" />
 
                 {/* Custom Font Upload. Its Choose File (the file input's own button)
                     and Clear are pills, one line of text each (12 Dec 2026: the

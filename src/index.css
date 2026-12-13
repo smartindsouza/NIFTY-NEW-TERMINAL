@@ -1813,3 +1813,20 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
    still reads as its own column. The chain on other screens is unchanged. */
 [data-chain-sheet='open-top'] [data-chain=''] { background: var(--card); }
 [data-chain-sheet='open-top'] [data-chain-strikecol] { background: color-mix(in oklab, var(--card) 94%, var(--foreground)); }
+
+/* SECTION DIVIDERS (13 Dec 2026; Martin, of Design & Theme: "separate ...
+   with thin dividers (with depth effect). Do not stretch the dividers to touch
+   the edges of the card"). A 2px line set inside the card's padding, so it
+   stops short of the card's edges. In neumorphic mode it is a groove: a shade
+   along its top inside, a catch of light just under it, like the sliders'
+   track; otherwise a faint line in the text colour. */
+.section-divider {
+    height: 2px;
+    margin-inline: 4px;
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--foreground) 9%, transparent);
+}
+html.neu .section-divider {
+    background: color-mix(in oklab, var(--background) 60%, transparent);
+    box-shadow: inset 0 1px 1.5px var(--neu-shade), 0 1px 0 var(--neu-glow) !important;
+}
