@@ -278,7 +278,7 @@ function ScalpScreen({ onClose }: { onClose: () => void }) {
             not centered between the line above and below it". The place was
             the tab's height (37 of the row's 44, at its foot), so the pills sat
             3.5pt low between the row's two lines. It is the row's height now. */}
-        <div data-scalp-pills="" className="relative flex-1 min-w-0 h-11 ml-[19px] flex items-center gap-[6px] pr-3 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        <div data-scalp-pills="" className="relative flex-1 min-w-0 h-[60px] -my-2 ml-[9px] pl-[10px] flex items-center gap-[6px] pr-3 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={{ touchAction: 'pan-x', overscrollBehaviorX: 'contain' }} />
       </div>
       <div ref={bodyRef} className="flex flex-col flex-1 min-h-0">
@@ -305,12 +305,12 @@ function ScalpScreen({ onClose }: { onClose: () => void }) {
             bar and the room a finger needs around it: 96pt wide and 32 tall,
             8pt of that over each chart's edge, in the middle of the screen
             where neither pane has anything to press. */}
-        <div data-scalp="handle"
+        <div data-scalp="handle" data-pane-divider=""
           className="relative z-[47] shrink-0 h-4 flex items-center justify-center select-none bg-background border-y border-border dark:border-y-0">
           <div data-scalp="grip" onPointerDown={startDrag} title="Drag to resize the charts" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the charts"
             className="group absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-8 flex items-center justify-center cursor-row-resize"
             style={{ touchAction: 'none' }}>
-            <div className="w-[42px] h-1 rounded-full bg-foreground/65 group-active:bg-foreground" />
+            <div data-pane-knob="" className="w-[42px] h-1 rounded-full bg-foreground/65 group-active:bg-foreground" />
           </div>
         </div>
         <div data-scalp-pane="option" className="overflow-hidden" style={{ flex: `${1 - frac} 1 0%`, minHeight: 'calc(156px + env(safe-area-inset-bottom))' }}>

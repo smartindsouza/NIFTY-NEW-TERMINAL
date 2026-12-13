@@ -21057,10 +21057,11 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                 try { localStorage.setItem('rsiPaneHeight', String(rsiPaneHeightRef.current || '')); } catch (err) {}
               }}
               onPointerCancel={() => { rsiDragRef.current = null; }}
+              data-pane-divider=""
               className="w-full h-3 shrink-0 cursor-row-resize touch-none select-none bg-white/5 border-y border-white/10 flex items-center justify-center active:bg-white/15"
               title="Drag to resize the RSI pane"
             >
-              <div className="w-10 h-1 rounded-full bg-white/25" />
+              <div data-pane-knob="" className="w-10 h-1 rounded-full bg-white/25" />
             </div>
           )}
 
@@ -21156,7 +21157,11 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                   pills shapes a little so that MARKET sits comfortably inside it".
                   132px left MARKET touching its highlight's ends; 156px gives each
                   half room, the same for both switches. */}
-              <div className="flex justify-center items-center gap-2 mb-0.5">
+              {/* A LITTLE GAP UNDER THE SWITCHES (13 Dec 2026). Martin, with the
+                  space between the switches and the Buy / Sell row marked: "Add a
+                  little bit of gap between the 2". They were 2px apart, so the
+                  switches' outlines all but touched the buttons. */}
+              <div className="flex justify-center items-center gap-2 mb-2">
                 <div data-scalp="product" className="grid grid-cols-2 items-center w-[156px] h-[34px] rounded-full border border-foreground/15 bg-card p-1 text-[12px] leading-none font-bold">
                   {(['NRML', 'MIS'] as const).map((p) => (
                     <button key={p} type="button" data-product={p} aria-pressed={scalpProduct === p} onClick={() => { if (scalpProduct !== p) setScalpProduct(p); }}
@@ -22146,35 +22151,14 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
         onOpenPositions={() => navigate('/journal')}
       />
     )}
-    {/* THE SMALL HEADER (phone), as Lemonn's: the back arrow, and in the middle
-        the chart's name over its price and the day's change. The price is not
-        kept twice: it is read off the big header's line, which is still being
-        written a few times a second just above the top of the screen. Always
-        there, and see-through until the page scrolls: its background, its arrow
-        and its words come in as the name and the price glide up into it (see
-        THE NAME AND THE PRICE GLIDE INTO THE SMALL HEADER). */}
-    {!isPane && !scalp && !isFocusedChart && (
-      <div ref={pinRef} data-layout="pinned-head" className="md:hidden fixed top-0 inset-x-0 z-[46] pt-[max(env(safe-area-inset-top),12px)]" style={{ pointerEvents: 'none', transform: 'translateY(-100%)' }}>
-        <div ref={pinBgRef} aria-hidden="true" className="absolute inset-0 bg-background border-b border-foreground/15 dark:border-white/10" style={{ opacity: 0 }} />
-        <div className="relative h-[52px] flex items-center">
-          {/* A "Chart" PILL, NOT A BACK ARROW (12 Dec 2026). Martin: "Instead of
-              this back button when the screen is scrolled down. Show a pill
-              shaped Chart (status button) so that it takes me right to the top".
-              The arrow read as "leave this screen", when all it ever did was
-              scroll back up to the chart; the pill says where it goes. One line
-              of text, so a pill, sized like the app's other status chips. */}
-          <button ref={pinBackRef} type="button" data-pinned="to-chart" onClick={() => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); } }} aria-label="Back to the chart"
-            className="absolute left-[var(--card-gutter,16px)] top-1/2 -translate-y-1/2 h-7 pl-2 pr-3 rounded-full flex items-center gap-1 bg-foreground/[0.08] border border-foreground/10 text-foreground text-xs font-semibold active:opacity-60" style={{ opacity: 0 }}>
-            <ChevronsUp size={14} strokeWidth={2.2} />
-            Chart
-          </button>
-          <div className="mx-auto flex flex-col items-center min-w-0 max-w-[70%]">
-            <span data-pinned="name" className="text-[16px] leading-5 font-semibold text-foreground truncate max-w-full" style={{ opacity: 0 }}>{isOptionView && selectedInstrument ? shortOptionName(selectedInstrument.tradingsymbol) : indexLabel}</span>
-            <PinnedQuote priceEl={headPriceRef} changeEl={headChangeRef} />
-          </div>
-        </div>
-      </div>
-    )}
+    {/* NO SMALL HEADER (13 Dec 2026). Martin, circling the bar that slid down
+        from the top as the page scrolled (the "Chart" pill, the chart's name
+        and its price): "Remove this entire thing which slides down when
+        scrolling along with the chart button. I don't need anything there".
+        It is no longer drawn. Its scroll handler (THE SMALL HEADER SLIDES DOWN,
+        above) finds no header and does nothing; the strip behind the phone's
+        status bar (App.tsx) stays, so the page does not scroll up under the
+        clock. */}
     </>
   );
 }

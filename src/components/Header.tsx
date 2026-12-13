@@ -354,13 +354,25 @@ export function Header() {
     </header>
 
     {/* ===== Mobile bottom navigation (TradingView-style) — small screens only ===== */}
+    {/* The backdrop covers the whole screen UNDER the bottom bar (z 49; the bar
+        is 50), not just down to the bar's footprint: the bar's rounded body
+        starts below that line, and a strip of the page showed between the
+        two. Taps on it are the sheet layer's below, which closes the sheet. */}
+    {moreOpen && <div data-more-backdrop="" aria-hidden="true" className="md:hidden fixed inset-0 z-[49] bg-background pointer-events-none animate-in fade-in duration-150" />}
     {moreOpen && (
       // The sheet's layer stops at the top of the bottom bar (18 Nov 2026; Martin:
       // "Keep the bottom bar background below this instead of showing a blurred
       // background"): it covered the bar too, so the bar showed blurred and
       // dimmed under the sheet. The bar stays as it is, and its More closes this.
       <div className="md:hidden fixed inset-x-0 top-0 bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom))] z-[60]" onClick={() => setMoreOpen(false)}>
-        <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-in fade-in duration-150" />
+        {/* THE PAGE'S OWN COLOUR BEHIND IT, NOT A BLUR (13 Dec 2026; Martin: "Add
+            the background color to this screen instead of blurring the
+            background"). It was the page dimmed to half black and blurred, so
+            the screen behind showed through as smudged shapes. Now it is the
+            app's background, opaque: the sheet stands on a clean page. In
+            Neumorphic it is the theme's top-to-bottom gradient (src/index.css).
+            The backdrop itself is drawn just above, under the bar. */}
+
         {/* A FOLDER CARD (12 Dec 2026). Martin, with the sheet open: "change this
             more page card with the new card design with one tab on the left
             saying more with an accent colored icon". It was a plain panel from
@@ -618,6 +630,27 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   const endA = 32 * Math.PI / 180;
   const endPt = [endX + ri * Math.cos(endA), mid + ri * Math.sin(endA)];
   const toEnd = ` L ${f(endX)} ${f(bot)} A ${f(ri)} ${f(ri)} 0 0 0 ${f(endPt[0])} ${f(endPt[1])}`;
+  // THE ENDS TAPER AS THEY FADE (13 Dec 2026; Martin, circling both ends of the
+  // line: "Make this accent line much thinner at the edges as it fades away").
+  // A stroke has one width all along it, so the line went round the bar's
+  // rounded ends at its full 2px and only grew fainter. The two end arcs (and
+  // the last tab's tail round the right end) are now cut out of the stroke and
+  // drawn as filled slivers that narrow from the line's 2px where they leave
+  // the bottom run to nothing at their tips, with the same fade and glow.
+  // taper(cx, cy, r, from, to, w0, w1): a sliver along the circle (cx, cy, r)
+  // from angle `from` to `to` (degrees, clockwise from three o'clock, as SVG's
+  // y runs down), w0 wide at `from` and w1 at `to`.
+  const taper = (tcx: number, tcy: number, r: number, from: number, to: number, w0: number, w1: number) => {
+    const n = 24, outer: string[] = [], inner: string[] = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, a = (from + (to - from) * t) * Math.PI / 180, hw = (w0 + (w1 - w0) * t) / 2;
+      outer.push(`${f(tcx + (r + hw) * Math.cos(a))} ${f(tcy + (r + hw) * Math.sin(a))}`);
+      inner.unshift(`${f(tcx + (r - hw) * Math.cos(a))} ${f(tcy + (r - hw) * Math.sin(a))}`);
+    }
+    return `M ${outer.join(' L ')} L ${inner.join(' L ')} Z`;
+  };
+  const toEndRun = ` L ${f(endX)} ${f(bot)}`;
+  const endSliver = taper(endX, mid, ri, 90, 32, 2, 0);
   const lineEnd = endPt[0];
   const ring = (deg: number) => [cx + R * Math.cos(deg * Math.PI / 180), mid + R * Math.sin(deg * Math.PI / 180)];
   // THE LEFT END MIRRORS THE RIGHT (12 Dec 2026; Martin: "extend the line on
@@ -639,7 +672,8 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
     const p1 = [c[0] + ui[0] * r, c[1] + ui[1] * r], p2 = [c[0] + uo[0] * r, c[1] + uo[1] * r];
     return ` L ${f(p1[0])} ${f(p1[1])} C ${f(p1[0] - ui[0] * r * k)} ${f(p1[1] - ui[1] * r * k)} ${f(p2[0] - uo[0] * r * k)} ${f(p2[1] - uo[1] * r * k)} ${f(p2[0])} ${f(p2[1])}`;
   };
-  let line = `M ${f(startTip[0])} ${f(startTip[1])} A ${f(ri)} ${f(ri)} 0 0 0 ${f(start[0])} ${f(start[1])}`;
+  let line = `M ${f(start[0])} ${f(start[1])}`;
+  const startSliver = taper(startX, mid, ri, 180 - 32, 90, 0, 2);
   let stripFrom = cx + R;
   // SHARPER AT THE RIGHT END (12 Dec 2026; Martin, circling the last tabs'
   // ends: "Make the edges of this sharper at the end"). Since the dome was
@@ -692,7 +726,8 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
       line += ` L ${f(endX)} ${f(top)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(endX + rr)} ${f(mid)}`;
       // the tail round the end, fading, drawn on its own with a gradient down it
       const ea = 58 * Math.PI / 180;
-      endTail = `M ${f(endX + rr)} ${f(mid)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(endX + rr * Math.cos(ea))} ${f(mid + rr * Math.sin(ea))}`;
+      void ea;
+      endTail = taper(endX, mid, rr, 0, 58, 2, 0);
       stripFrom = w;
     } else {
       // THE LEFT SIDE MIRRORS THE RIGHT, FOR EVERY TAB (12 Dec 2026; Martin,
@@ -710,12 +745,12 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
       line += ` L ${f(Math.min(start[0] + 2, footX - rBL))} ${f(bot)}`;
       line += corner([start[0], bot], [footX, bot], Ltop, rBL) + corner([footX, bot], Ltop, Rtop, rT);
       const Rout = [Rfoot[0] + sl, bot];
-      line += corner([Ltop[0], top], Rtop, Rout, rT) + corner(Rtop, Rout, [endX, bot], rB) + toEnd;
+      line += corner([Ltop[0], top], Rtop, Rout, rT) + corner(Rtop, Rout, [endX, bot], rB) + toEndRun;
       stripFrom = Rout[0];
     }
   } else {
     const b0 = [start[0], bot];
-    line += ` L ${f(b0[0] + 12)} ${f(bot)}` + toEnd;
+    line += ` L ${f(b0[0] + 12)} ${f(bot)}` + toEndRun;
   }
   // the darker strip under the bottom run, tapering out at the bar's end
   void stripFrom;
@@ -749,10 +784,15 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
             left of where the line curves down off the dome, showed as a short
             grey line in the light theme (Martin: "There a small additional line
             popping out in the area marked"). It is no longer drawn. */}
-        {endTail && <path d={endTail} fill="none" stroke="url(#bb-tail)" strokeWidth={2} strokeLinecap="round"
-          style={{ filter: 'drop-shadow(0 0 2.5px color-mix(in srgb, var(--primary) 60%, transparent))' }} />}
-        <path d={line} fill="none" stroke="url(#bb-fade)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
-          style={{ filter: 'drop-shadow(0 0 2.5px color-mix(in srgb, var(--primary) 60%, transparent))' }} />
+        {/* One glow for the whole line, pieces and all: each drawn with its own
+            drop-shadow, the glows overlapped where a tapered end meets the
+            line and left a brighter notch there. */}
+        <g style={{ filter: 'drop-shadow(0 0 2.5px color-mix(in srgb, var(--primary) 60%, transparent))' }}>
+          {endTail && <path d={endTail} fill="url(#bb-tail)" stroke="none" />}
+          <path d={startSliver} fill="url(#bb-fade)" stroke="none" />
+          {!lastTab && <path d={endSliver} fill="url(#bb-fade)" stroke="none" />}
+          <path d={line} fill="none" stroke="url(#bb-fade)" strokeWidth={2} strokeLinecap="butt" strokeLinejoin="round" />
+        </g>
       </g>
     </svg>
   );

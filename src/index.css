@@ -417,8 +417,8 @@ html.neu [data-bottom-more][aria-pressed='true'] {
     box-shadow: inset 3px 3px 6px var(--neu-shade), inset -3px -3px 6px var(--neu-glow) !important;
 }
 /* Pill buttons in cards: raised and borderless; accent-filled ones keep their
-   colour and get the same lift. */
-html.neu .fcard button.rounded-full {
+   colour (they cast nothing: see TOP AND BOTTOM RIMS, NOTHING OUTSIDE). */
+html.neu .fcard button.rounded-full:not(.bg-primary) {
     border-color: transparent !important;
     box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow) !important;
 }
@@ -444,82 +444,78 @@ html.neu .fcard :is(input:not([type='range']), select, textarea) {
     box-shadow: inset 3px 3px 6px var(--neu-shade), inset -3px -3px 6px var(--neu-glow) !important;
 }
 
-/* NEUMORPHIC SLIDERS, FROM MARTIN'S REFERENCES (13 Dec 2026: "Use these exact
-   designs ... for color sliders as shown in the 2nd image ... For the non
-   color sliders use the design from the 3rd image").
+/* NEUMORPHIC SLIDERS. ONE DESIGN FOR EVERY SLIDER (13 Dec 2026). Martin, of
+   the card-width slider's grip knob: "Add the same slider marked here for the
+   color sliders as well and add a depth effect for the horizontal line".
+   Before that (the same morning, from his references) the colour sliders had a
+   20px groove with a raised rim and a large round knob, and the others a flat
+   2px line with the grip knob.
 
-   COLOUR SLIDERS (the shade sliders in Settings, and the drawing tools'
-   opacity slider): a groove pressed into the card with a soft raised rim
-   round it, the colour strip lying inside the groove 4px in from its walls
-   (the reference's blue fill), and a large round knob standing up off it, in
-   the card's own colour, lit from the top left. The strip is the slider's own
-   background, painted only inside its padding (background-clip), so the
-   groove round it is the card's colour with the groove's shade drawn on it.
+   THE LINE: a 10px groove pressed into the card, shaded inside along its top
+   and lit along its bottom. A colour slider's own colours (the shade
+   slider's track, the opacity slider's gradient) lie in it; on the others it
+   is the page's colour. It is drawn inside a 9px transparent border, so the
+   slider is still 28px tall to touch while the groove is 10px: the
+   background is painted only inside the border (background-clip:
+   padding-box), and the inner edge of a fully rounded border is fully rounded
+   too, so the groove has round ends and its inset shadow follows them. The
+   knob travels inside the border as well, so at either end its edge lines up
+   with the groove's.
 
-   OTHER SLIDERS (card width, the chart's gap slider): a thin line across the
-   card, no groove and no fill, and a raised pill-shaped knob with three grip
-   lines, the reference's lower slider. */
+   THE KNOB: a raised pill in the card's own colour, lit from the top left,
+   with three grip lines, on every slider. Its shadows and the groove's are
+   !important because light mode strips every shadow that is not. */
 html.neu input[type='range'] {
     -webkit-appearance: none;
     appearance: none;
-    border: 0 !important;
-    outline: none;
-}
-html.neu input[type='range']:is(.shade-slider, [style*='--slider-color']) {
-    height: 20px !important;
-    padding: 4px;
-    border-radius: 9999px;
-    background-clip: content-box !important;
-    box-shadow:
-        inset 3px 3px 5px var(--neu-shade),
-        inset -3px -3px 5px var(--neu-glow),
-        2px 2px 4px var(--neu-shade),
-        -2px -2px 4px var(--neu-glow) !important;
-}
-html.neu input[type='range']:not(.shade-slider):not([style*='--slider-color']) {
     height: 28px !important;
-    border-radius: 0;
-    background: linear-gradient(color-mix(in oklab, var(--foreground) 45%, transparent), color-mix(in oklab, var(--foreground) 45%, transparent)) center / 100% 2px no-repeat !important;
-    box-shadow: none !important;
+    padding: 0 !important;
+    border: 9px solid transparent !important;
+    border-radius: 9999px;
+    outline: none;
+    background-clip: padding-box !important;
+    box-shadow:
+        inset 2px 2px 3px var(--neu-shade),
+        inset -2px -2px 3px var(--neu-glow),
+        inset 0 1px 1px var(--neu-shade) !important;
 }
-/* The colour sliders' knob: round, larger than the groove, raised. */
+/* The groove is the page's colour. The shade sliders (Global Accent Colour,
+   the dark theme's Background and Cards) painted their range across it, a
+   fade from the colour to white; Martin, 13 Dec 2026, with those three
+   ringed: "Remove the fading color bar inside these color sliders". The
+   swatch beside each already shows the colour, so the groove is plain, as
+   on every other slider. The chart's drawing sliders (--slider-color) keep
+   their fade: it is the only place their opacity is shown. */
+html.neu input[type='range']:not([style*='--slider-color']) {
+    background: var(--background) padding-box !important;
+}
 html.neu input[type='range']::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 30px;
-    height: 30px;
+    width: 46px;
+    height: 26px;
     border-radius: 9999px;
     border: 0;
-    background: linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card));
-    box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), inset 1px 1px 1px color-mix(in srgb, white 35%, transparent);
+    background:
+        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% - 6px) 50% / 2px 11px no-repeat,
+        linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 2px 11px no-repeat,
+        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 6px) 50% / 2px 11px no-repeat,
+        linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card));
+    box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), inset 1px 1px 1px color-mix(in srgb, white 35%, transparent) !important;
 }
 html.neu input[type='range']::-moz-range-thumb {
-    width: 30px;
-    height: 30px;
+    width: 46px;
+    height: 26px;
     border-radius: 9999px;
     border: 0;
-    background: linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card));
-    box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), inset 1px 1px 1px color-mix(in srgb, white 35%, transparent);
-}
-/* The other sliders' knob: a pill with three grip lines. */
-html.neu input[type='range']:not(.shade-slider):not([style*='--slider-color'])::-webkit-slider-thumb {
-    width: 46px;
-    height: 26px;
     background:
         linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% - 6px) 50% / 2px 11px no-repeat,
         linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 2px 11px no-repeat,
         linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 6px) 50% / 2px 11px no-repeat,
         linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card));
+    box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), inset 1px 1px 1px color-mix(in srgb, white 35%, transparent) !important;
 }
-html.neu input[type='range']:not(.shade-slider):not([style*='--slider-color'])::-moz-range-thumb {
-    width: 46px;
-    height: 26px;
-    background:
-        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% - 6px) 50% / 2px 11px no-repeat,
-        linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 2px 11px no-repeat,
-        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 6px) 50% / 2px 11px no-repeat,
-        linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card));
-}
+html.neu input[type='range']::-moz-range-track { background: transparent; }
 html.neu { --neu-grip: color-mix(in oklab, var(--foreground) 40%, transparent); }
 
 /* PRIMARY BUTTONS, FROM MARTIN'S FIRST REFERENCE: the accent fill is soft and
@@ -534,15 +530,27 @@ html.neu { --neu-grip: color-mix(in oklab, var(--foreground) 40%, transparent); 
    so on any accent it reads as the fill curving away at its border rather
    than a dirty outline. Shapes are unchanged (Martin: "Keep the primary
    button shapes in the app as it is"). */
+/* TOP AND BOTTOM RIMS, NOTHING OUTSIDE (13 Dec 2026). Martin, with the
+   bottom bar's top edge ringed: "Add this similar inner shadow on the top
+   and bottom for the color buttons and tabs. Remove the outer glow from
+   these as well". The bar has a crisp light line just inside its top edge;
+   a coloured button now has the same, and a deeper line of its own accent
+   just inside its bottom, each with a short soft fall-off so it reads as a
+   rounded edge rather than a stripe. The all-round inner ring of v603 gave
+   way to these, and the shade the button cast on the card is gone: the
+   buttons and tabs in colour no longer cast anything outside themselves.
+   The selected chip in a chip strip (News's tabs) is one of these tabs; it
+   is named here so it outranks the strip's raised-chip shadow. */
 html.neu button.bg-primary,
-html.neu button[aria-selected='true'].bg-primary {
+html.neu button[aria-selected='true'].bg-primary,
+html.neu [data-chipbar] button.rounded-full[aria-selected='true'] {
     background-image: linear-gradient(145deg, color-mix(in srgb, var(--primary) 85%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 88%, black)) !important;
     border-color: transparent !important;
     box-shadow:
-        4px 4px 9px var(--neu-shade),
-        inset 0 0 6px 1px color-mix(in srgb, color-mix(in srgb, var(--primary) 50%, black) 70%, transparent),
-        inset 1px 1px 2px color-mix(in srgb, white 35%, transparent),
-        inset -2px -2px 4px color-mix(in srgb, black 12%, transparent) !important;
+        inset 0 1px 0 color-mix(in srgb, white 45%, transparent),
+        inset 0 4px 4px -3px color-mix(in srgb, white 30%, transparent),
+        inset 0 -1px 0 color-mix(in srgb, color-mix(in srgb, var(--primary) 45%, black) 80%, transparent),
+        inset 0 -4px 4px -3px color-mix(in srgb, color-mix(in srgb, var(--primary) 40%, black) 55%, transparent) !important;
 }
 
 /* THE ACCENT TABS GET THE PRIMARY BUTTONS' FINISH (Martin, 13 Dec 2026:
@@ -554,9 +562,12 @@ html.neu button[aria-selected='true'].bg-primary {
    part runs under the title tab's slope, where a shade would show as a smudge. */
 html.neu .fcard-chip {
     background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 82%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 85%, black));
+    /* The same top and bottom rims as the coloured buttons above. */
     box-shadow:
-        inset 1px 1px 2px color-mix(in srgb, white 35%, transparent),
-        inset -2px -2px 4px color-mix(in srgb, black 12%, transparent) !important;
+        inset 0 1px 0 color-mix(in srgb, white 45%, transparent),
+        inset 0 4px 4px -3px color-mix(in srgb, white 30%, transparent),
+        inset 0 -1px 0 color-mix(in srgb, color-mix(in srgb, var(--primary) 45%, black) 80%, transparent),
+        inset 0 -4px 4px -3px color-mix(in srgb, color-mix(in srgb, var(--primary) 40%, black) 55%, transparent) !important;
 }
 
 /* THE CARDS' BARS ARE THE COLOUR SLIDERS (Martin, 13 Dec 2026: "use the new
@@ -598,16 +609,131 @@ html.neu [data-neu-bar] > [data-neu-knob] { left: calc(13px + (100% - 26px) * va
 /* THE KNOBS' ICONS (13 Dec 2026, Martin: "Add an icon inside the knobs for
    these sliders and add a drop shadow for the icons"): the Open Interest knob
    carries the card's scales, the Daily Range knob its bolt, both in the
-   accent, each casting a small shadow down and to the right onto the knob as
-   if raised off it. The shadow is !important because light mode strips every
+   accent, each casting a small shadow up and to the left onto the knob
+   (Martin, 13 Dec 2026: the shadow "should be on the opposite side"; it was
+   down and to the right). It hugs the icon: offset 0.5px / 1px with almost no
+   blur (Martin: "Don't spread the shadow too much for the icons. Keep them as
+   close to the icon as possible"); at 1px / 2px with 1.5px blur it spread
+   into a haze round the whole icon on the light knob. The shadow is !important because light mode strips every
    filter that is not. */
 html.neu [data-neu-knob] [data-knob-icon] {
     display: block !important;
     color: var(--primary);
-    filter: drop-shadow(1px 2px 1.5px var(--neu-shade)) !important;
+    filter: drop-shadow(-0.5px -1px 0.3px var(--neu-shade)) !important;
 }
 html.neu [data-neu-knob] [data-day='bolt'] { fill: var(--primary); width: 16px; height: 16px; }
 html.neu [data-neu-knob] [data-oi='knob-icon'], html.neu [data-oi='knob'] [data-knob-icon] { width: 13px; height: 13px; }
+
+/* THE CHART SCREEN'S SEARCH BAR, FROM MARTIN'S REFERENCE (13 Dec 2026: "Use
+   this for the search bar in the chart screen", a soft raised pill: the
+   magnifier on the left, the words left-aligned after it, a thin upright line,
+   then the control at the right end). Ours is the field that takes over the
+   index's tab while searching (SymbolSearch inside data-head="search-field").
+   The pill stands up off the tab with the cards' shade and glow, a touch
+   lighter at its top left; the close cross keeps the right-hand place the
+   reference gives its filter icon, behind the same hairline. The field
+   itself draws no box: the pill is the field. Phone only, as the field is. */
+@media (max-width: 767px) {
+    html.neu [data-chart-head] [data-head='search-field'] > div > div:first-child {
+        height: 44px !important;
+        padding: 0 4px 0 16px !important;
+        /* 10px from the tab's edge on each side, the same as from its top
+           (Martin: "Reduce the width of the search bar so that the padding at
+           the sides are the same the padding at the top"). The field starts
+           8px in from the tab's left and ends 4px short of its right, so the
+           pill steps 2px further in on the left and 6px on the right. */
+        margin-left: 2px !important;
+        width: calc(100% - 8px) !important;
+        background: linear-gradient(145deg, color-mix(in srgb, var(--card) 92%, white), var(--card)) !important;
+        box-shadow:
+            4px 4px 9px var(--neu-shade),
+            -4px -4px 9px var(--neu-glow),
+            inset 1px 1px 1px color-mix(in srgb, white 8%, transparent) !important;
+    }
+    html.neu [data-chart-head] [data-head='search-field'] .lucide-search {
+        width: 19px;
+        height: 19px;
+        margin-right: 12px;
+        color: color-mix(in oklab, var(--foreground) 85%, transparent);
+    }
+    html.neu [data-chart-head] [data-searching] [data-head='search-field'] input {
+        text-align: left !important;
+        font-size: 15px;
+    }
+    html.neu [data-chart-head] [data-head='search-field'] [data-search='close'] {
+        position: relative;
+        width: 46px;
+        height: 44px;
+        margin: 0 0 0 8px !important;
+        color: color-mix(in oklab, var(--foreground) 85%, transparent);
+    }
+    html.neu [data-chart-head] [data-head='search-field'] [data-search='close']::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 9px;
+        bottom: 9px;
+        width: 1px;
+        background: color-mix(in oklab, var(--foreground) 16%, transparent);
+    }
+    html.neu [data-chart-head] [data-head='search-field'] [data-search='close'] svg { width: 19px; height: 19px; }
+}
+
+/* The More sheet's backdrop is the page's gradient in this theme, as the
+   screen behind it is, ending where the bottom bar begins (Header.tsx). */
+html.neu [data-more-backdrop] {
+    background: linear-gradient(170deg, var(--neu-top) 0%, var(--background) 45%, var(--neu-bottom) 100%);
+}
+
+/* THE CHART DIVIDERS ARE SLIDERS TOO (13 Dec 2026; Martin, of the strip
+   between the chart and its RSI pane: "Add a depth effect to this divider and
+   add a knob design from the slider bar we used in the controls screen. Add
+   the same to the scalper x chart divider as well"). The strip is a groove
+   pressed into the card, shaded along its top and lit along its bottom like
+   the sliders' line, with no lines of its own; the little bar in its middle
+   becomes the sliders' raised pill knob with three grip lines. The knob is
+   taller than the strip and stands over both panes' edges, so the strip is
+   lifted above them (the panes come after it and would paint over the knob's
+   lower half). Nothing about what can be dragged changed: on the chart the
+   whole strip still drags, in ScalperX still only the grip round the knob. */
+html.neu [data-pane-divider] {
+    position: relative;
+    z-index: 20;
+    background: var(--background) !important;
+    border-color: transparent !important;
+    box-shadow:
+        inset 0 3px 4px -1px var(--neu-shade),
+        inset 0 -2px 3px -1px var(--neu-glow) !important;
+}
+html.neu [data-pane-knob] {
+    width: 46px !important;
+    height: 26px !important;
+    flex: none;
+    border-radius: 9999px;
+    background:
+        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% - 6px) 50% / 2px 11px no-repeat,
+        linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 2px 11px no-repeat,
+        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 6px) 50% / 2px 11px no-repeat,
+        linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card)) !important;
+    box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), inset 1px 1px 1px color-mix(in srgb, white 35%, transparent) !important;
+}
+
+/* THE SCALPERX TAB STANDS UP (13 Dec 2026). Martin, with the ScalperX tab
+   and the option pill beside it ringed: "fix the shadows for nifty and the
+   scalper x tab". The tab was still drawn with the outline of the plain
+   theme (a hairline round it and under the row), so it stood flat beside a
+   pill that casts a shadow. It is lifted the way the chart page's tab row
+   is: no outline, and one drop-shadow on the tab with its feet, so the
+   curve of each foot casts it too. The shadow below the tab falls on the
+   panes under the row, which are painted after it and cover it, so the tab
+   and the chart under it stay one piece. (The pill's own shadow was being
+   cut by its swiping strip; see the strip in ChartWorkspace.) */
+html.neu [data-scalp-top] > .h-px { display: none; }
+html.neu [data-scalp='tab'] {
+    border-color: transparent !important;
+    filter: drop-shadow(3px 3px 4px var(--neu-shade)) drop-shadow(-3px -3px 4px var(--neu-glow)) !important;
+}
+html.neu [data-scalp='tab'] [data-tab-foot] path:last-child { stroke: transparent !important; }
 
 /* NO WELL FOR THE TRADE PLAN (Martin, 13 Dec 2026: "remove the punched
    background for this box"). Entry / Stop loss / Target 1 / Invalidation sit
@@ -653,7 +779,9 @@ html.neu [data-journal-seg] {
 /* OUTLINED PILLS OUTSIDE CARDS (Journal's Open / History, the heatmap's
    Index / Nifty 50 / Expiry) stand up like the ones inside: no outline, a
    soft lift. The bottom bar draws its own. */
-html.neu button.rounded-full:is(.border, [data-tab]):not([data-bottom-nav] *) {
+/* Not a coloured one: it outranked the coloured buttons' rule and gave them
+   back the glow Martin had removed. */
+html.neu button.rounded-full:is(.border, [data-tab]):not([data-bottom-nav] *):not(.bg-primary) {
     border-color: transparent !important;
     box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow) !important;
 }
@@ -813,7 +941,10 @@ html.neu [data-layout='cards'] { padding-top: 28px !important; }
    whole head) covered them, and only a sliver showed above the price. While
    a list is open the row has no filter, so the list rises over the price as
    it does without the theme; and the lists carry no shadow of their own. */
-html.neu [data-chart-head] [data-layout='selector']:has([data-index-menu], [data-opt-menu]) { filter: none !important; }
+/* The search results list is trapped the same way (13 Dec 2026, found while
+   restyling the search bar): it opened under the field and was cut off at the
+   tab row's foot, the price row painted over what showed. */
+html.neu [data-chart-head] [data-layout='selector']:has([data-index-menu], [data-opt-menu], [data-search-results]) { filter: none !important; }
 html.neu :is([data-index-menu], [data-opt-menu]) { box-shadow: none !important; }
 
 /* CARDS BELOW THE BOTTOM BAR ARE FADED OUT, and fade up into place as they
