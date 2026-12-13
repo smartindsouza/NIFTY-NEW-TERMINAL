@@ -947,7 +947,7 @@ export default function TradeJournal() {
           59pt status bar, 34pt home indicator, the bar's top at 838pt) the
           third card of the day now ends about 50pt above the bar. */}
       <div>
-        <div className="bg-background px-4 max-md:px-[var(--card-gutter,16px)] lg:px-0 pb-8 overflow-hidden">
+        <div data-journal-trades="" className="bg-background px-4 max-md:px-[var(--card-gutter,16px)] lg:px-0 pb-8 overflow-hidden">
           {/* THE SHEET SLIDES (see FUNDS ARE PART OF THE JOURNAL PAGE NOW). Two
               panels side by side, the trades and the margin statement; the row
               moves a panel's width to the left for Funds and back for Journal.

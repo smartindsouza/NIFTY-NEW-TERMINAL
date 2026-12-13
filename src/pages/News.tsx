@@ -131,7 +131,7 @@ export function News() {
       </FolderCard>
 
       {/* Main Content Area */}
-      <div className="space-y-2.5 md:space-y-4">
+      <div data-news-list="" className="space-y-2.5 md:space-y-4">
         {isLoading && (
           <LoadingNewsCards />
         )}
@@ -176,6 +176,7 @@ export function News() {
           return (
             <Card
               key={item.id}
+              data-news-card=""
               onClick={() => window.open(item.link || '#', '_blank')}
               className={cn(
                 "px-3.5 py-3 md:p-6 border-0 rounded-xl transition-all duration-300 cursor-pointer hover:bg-white/[0.03] group flex flex-col gap-2 md:gap-4 bg-card",

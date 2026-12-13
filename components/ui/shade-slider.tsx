@@ -15,6 +15,18 @@ import { cn } from "@/lib/utils"
  * turn grey and the colour could not be brought back. So the hue and saturation
  * are taken from the colour only when it changes from elsewhere (the picker, the
  * hex field, a preset), never from what this slider itself just wrote.
+ *
+ * LIGHTER ONLY, FROM THE PICKED COLOUR (13 Dec 2026). Martin: "I don't need the
+ * black color on the slider for the color selected. Just lighten the shade
+ * towards lighter from the color shade chosen." The track used to run black ->
+ * colour -> white, so half of it was darker versions nobody wanted and the
+ * picked colour sat in the middle. It now starts AT the picked colour and runs
+ * to white; dragging right only lightens. The starting lightness is remembered
+ * with the hue, for the same reason: what the slider wrote is lighter than
+ * where the track starts, and reading it back would move the start each drag
+ * and the picked colour could never be brought back by dragging left. A colour
+ * that is already near black (the dark-theme background) still gets its whole
+ * black-to-white range, because black is where it starts.
  */
 
 function hexToHsl(hex: string): [number, number, number] | null {
@@ -41,25 +53,32 @@ function hslToHex(h: number, s: number, l: number): string {
 
 function ShadeSlider({ value, onChange, label, className }: { value: string; onChange: (hex: string) => void; label?: string; className?: string }) {
   const hsl = hexToHsl(value)
-  const base = React.useRef<{ h: number; s: number } | null>(null)
+  const base = React.useRef<{ h: number; s: number; l: number; hex: string } | null>(null)
   const wrote = React.useRef<string | null>(null)
   if (hsl && (base.current === null || wrote.current?.toLowerCase() !== value.toLowerCase())) {
-    base.current = { h: hsl[0], s: hsl[1] }
+    base.current = { h: hsl[0], s: hsl[1], l: Math.min(99, Math.floor(hsl[2] * 2) / 2), hex: value }
     wrote.current = null
   }
   if (!hsl || !base.current) return null
-  const { h, s } = base.current
-  const track = `linear-gradient(to right, ${[0, 25, 50, 75, 100].map((l) => hslToHex(h, s, l)).join(", ")})`
+  const { h, s, l: from } = base.current
+  const track = `linear-gradient(to right, ${[0, 0.25, 0.5, 0.75, 1].map((t) => hslToHex(h, s, from + (100 - from) * t)).join(", ")})`
   return (
     <input
       type="range"
-      min={0}
+      min={from}
       max={100}
       step={0.5}
-      value={Math.round(hsl[2] * 2) / 2}
+      value={Math.max(from, Math.round(hsl[2] * 2) / 2)}
       aria-label={label ? `${label}, shade` : "Shade"}
       data-shade-slider=""
-      onChange={(e) => { const hex = hslToHex(h, s, Number(e.target.value)); wrote.current = hex; onChange(hex) }}
+      onChange={(e) => {
+        // Back at the left end is the picked colour itself, exactly: worked
+        // out again from a rounded lightness it came back one shade off
+        // (#eab308 returned as #e8b108).
+        const v = Number(e.target.value)
+        const hex = v <= from ? base.current!.hex : hslToHex(h, s, v)
+        wrote.current = hex; onChange(hex)
+      }}
       className={cn("shade-slider w-full", className)}
       style={{ background: track, ["--thumb" as any]: value }}
     />

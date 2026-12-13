@@ -465,7 +465,7 @@ export function Dashboard() {
              );
            })()}
 
-           <div className="space-y-3 text-xs font-mono bg-secondary/30 dark:bg-black/20 p-4 rounded-xl border border-border">
+           <div data-no-well="" className="space-y-3 text-xs font-mono bg-secondary/30 dark:bg-black/20 p-4 rounded-xl border border-border">
              <div className="grid grid-cols-[112px_1fr] items-center gap-3">
                <span className="text-primary uppercase tracking-wider font-bold text-[10px] bg-primary/10 px-2 py-1 rounded w-fit">ENTRY</span>
                <span className="text-muted-foreground font-sans">{decision.entry}</span>

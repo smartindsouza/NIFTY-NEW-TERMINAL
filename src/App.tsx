@@ -322,7 +322,7 @@ export default function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className={`flex flex-col bg-background text-foreground min-h-screen selection:bg-primary/30 font-sans custom-scrollbar relative ${settings.appTheme}`}>
+      <div data-app-shell="" className={`flex flex-col bg-background text-foreground min-h-screen selection:bg-primary/30 font-sans custom-scrollbar relative ${settings.appTheme}`}>
         <style>{`
           .dark {
             --primary: ${settings.accentColor};

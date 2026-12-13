@@ -324,26 +324,16 @@ html.neu [data-chart-head] [data-layout='selector'] {
            square-topped shadow beside that corner (Martin: "there's some
            kind of shadow glitch here"). Square at the top, so the two meet
            in a straight line down the sides. */
-        top: 90px;
+        top: 104px;
         bottom: 0;
         left: var(--card-gutter, 16px);
         right: var(--card-gutter, 16px);
         border-radius: 0 0 34px 34px;
-        /* And it fades in over its first 48px, so its shadow takes over from
-           the tab row's gradually; a hard start left a pale notch where one
-           shadow ended and the other began. Its face is under the blocks. */
-        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 48px);
-        mask-image: linear-gradient(to bottom, transparent 0, #000 48px);
-        /* A mask clips to the box by default, which would take the shadow with
-           it: it is laid 30px wider than the box each way and not clipped. */
-        -webkit-mask-clip: no-clip;
-        mask-clip: no-clip;
-        -webkit-mask-repeat: no-repeat;
-        mask-repeat: no-repeat;
-        -webkit-mask-size: calc(100% + 60px) calc(100% + 30px);
-        mask-size: calc(100% + 60px) calc(100% + 30px);
-        -webkit-mask-position: -30px 0;
-        mask-position: -30px 0;
+        /* No mask here. A fade-in mask (v591) needs mask-clip: no-clip to keep
+           the shadow, which lies outside the box; iPhone Safari does not
+           support no-clip, so it clipped the whole shadow away and the card
+           had no side edges on Martin's phone ("The left and the right edge
+           of the chart card is still not there"). */
         background: var(--card);
         z-index: -1;
         pointer-events: none;
@@ -415,12 +405,168 @@ html.neu .fcard button.rounded-full {
     border-color: transparent !important;
     box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow) !important;
 }
-/* Wells: the boxes inside a card, and the fields. */
-html.neu .fcard :is(.bg-muted, .bg-secondary, [class*='bg-muted/'], [class*='bg-secondary/'], [class*='bg-black/'], [class*='bg-white/']):not(button),
-html.neu .fcard :is(input, select, textarea) {
+/* RAISED TILES: the boxes inside a card (Martin, 13 Dec 2026, from his
+   neumorphism references: what holds data inside a card stands up off it like
+   the references' "Card Element" and icon tiles, it is not punched in). Only
+   the tracks of controls (sliders, the D/W/M/Y switch) and text fields are
+   pressed in, as in the references.
+   The class match is written as ' bg-x/' or a class list that starts with
+   'bg-x/' on purpose: a bare [class*='bg-white/'] also matched
+   'hover:bg-white/5', so every list row with a hover tint became a box. */
+html.neu .fcard :is(.bg-muted, .bg-secondary, [class^='bg-muted/'], [class*=' bg-muted/'], [class^='bg-secondary/'], [class*=' bg-secondary/'], [class^='bg-black/'], [class*=' bg-black/'], [class^='bg-white/'], [class*=' bg-white/']):not(button):not(input):not([data-no-well]) {
+    background: var(--card) !important;
+    border-color: transparent !important;
+    box-shadow: 4px 4px 9px var(--neu-shade), -4px -4px 9px var(--neu-glow) !important;
+}
+/* Fields stay pressed in. Sliders are left out: the colour sliders paint
+   their track as their own background (black, the colour, white), and this
+   rule's background used to paint over it: the empty track in Settings. */
+html.neu .fcard :is(input:not([type='range']), select, textarea) {
     background: var(--background) !important;
     border-color: transparent !important;
     box-shadow: inset 3px 3px 6px var(--neu-shade), inset -3px -3px 6px var(--neu-glow) !important;
+}
+
+/* NEUMORPHIC SLIDERS (Martin's references): the track is a groove pressed
+   into the card, the colour sits inside the groove, and the handle is a round
+   knob standing up off it. The colour sliders keep their own gradient track
+   (the groove's shade is drawn over it with an inset shadow) and show the
+   picked colour as a dot in the middle of the knob. The card-width slider
+   fills the groove with the accent up to the handle, from --fill. */
+html.neu input[type='range'] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 12px;
+    border-radius: 9999px;
+    border: 0 !important;
+    box-shadow: inset 2px 2px 4px var(--neu-shade), inset -2px -2px 4px var(--neu-glow) !important;
+}
+html.neu input[type='range'][data-fill] {
+    background: linear-gradient(to right, var(--primary) 0 var(--fill, 50%), var(--background) var(--fill, 50%)) !important;
+}
+html.neu input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 9999px;
+    border: 0;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--card) 88%, white), var(--card));
+    box-shadow: 3px 3px 6px var(--neu-shade), -2px -2px 5px var(--neu-glow);
+}
+html.neu input[type='range']::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+    border-radius: 9999px;
+    border: 0;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--card) 88%, white), var(--card));
+    box-shadow: 3px 3px 6px var(--neu-shade), -2px -2px 5px var(--neu-glow);
+}
+html.neu input[type='range'].shade-slider::-webkit-slider-thumb {
+    background: radial-gradient(circle, var(--thumb) 0 6px, transparent 6.5px), linear-gradient(145deg, color-mix(in srgb, var(--card) 88%, white), var(--card));
+}
+html.neu input[type='range'].shade-slider::-moz-range-thumb {
+    background: radial-gradient(circle, var(--thumb) 0 6px, transparent 6.5px), linear-gradient(145deg, color-mix(in srgb, var(--card) 88%, white), var(--card));
+}
+
+/* NO WELL FOR THE TRADE PLAN (Martin, 13 Dec 2026: "remove the punched
+   background for this box"). Entry / Stop loss / Target 1 / Invalidation sit
+   straight on the card, lined up with the card's other text (no side padding,
+   which only made sense inside a box). */
+html.neu [data-no-well] {
+    padding-inline: 0 !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+/* CHIP SHADOWS NEED ROOM. The chip strip scrolls sideways, and a scroller
+   clips on both axes, so the raised chips' glow (up-left) and shade
+   (down-right) were sliced off at the strip's edges: the cut-off look in the
+   news card. The strip gets 8px of room all round, given back with negative
+   margins top and bottom so the bar keeps its height. */
+html.neu [data-chipbar] [role='tablist'] {
+    padding: 8px 8px 8px 8px;
+    margin-block: -8px;
+}
+html.neu [data-chipbar] button.rounded-full {
+    border-color: transparent !important;
+    box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow) !important;
+}
+html.neu [data-chipbar] button.rounded-full[aria-selected='true'] { background: var(--primary) !important; }
+/* D / W / M / Y spread apart so each raised circle's shadow shows, in a
+   sunken track instead of an outlined one. */
+html.neu [data-journal-seg] {
+    gap: 6px;
+    padding: 4px 6px;
+    border-color: transparent !important;
+    background: var(--background);
+    box-shadow: inset 3px 3px 6px var(--neu-shade), inset -3px -3px 6px var(--neu-glow) !important;
+}
+
+/* OUTLINED PILLS OUTSIDE CARDS (Journal's Open / History, the heatmap's
+   Index / Nifty 50 / Expiry) stand up like the ones inside: no outline, a
+   soft lift. The bottom bar draws its own. */
+html.neu button.rounded-full:is(.border, [data-tab]):not([data-bottom-nav] *) {
+    border-color: transparent !important;
+    box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow) !important;
+}
+/* BARS ARE GROOVES, like the references' slider and progress tracks: a
+   track that holds a filled bar (the Flow page's bought / sold bars) is
+   pressed into the card and the colour sits inside it. */
+html.neu .fcard div.rounded-full.overflow-hidden:has(> .h-full) {
+    height: 8px;
+    background: var(--background) !important;
+    box-shadow: inset 2px 2px 3px var(--neu-shade), inset -2px -2px 3px var(--neu-glow);
+}
+
+/* THE PAGE HAS A SLIGHT GRADIENT (Martin, 13 Dec 2026, from his dark
+   thermostat reference: the screen is a touch lighter at the top and a touch
+   darker at the bottom, and the raised cards read better against it than
+   against one flat colour). It is painted once, on a layer fixed to the
+   screen behind everything, so it does not stretch with a long page;
+   background-attachment: fixed would do the same in one line, but iPhone
+   Safari ignores it. The app's own full-page backing is made see-through so
+   the layer shows, and the two flat strips that must stay opaque (the status
+   strip under the notch, the backing under the bottom bar) are painted the
+   gradient's own colour at their end of the screen, so no band shows where
+   they meet it. */
+html.neu.light, html.neu.light .light { --neu-top: #eef1f5; --neu-bottom: #d8dde5; }
+html.neu.dark, html.neu.dark .dark { --neu-top: #30343c; --neu-bottom: #1e2026; }
+html.neu body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(170deg, var(--neu-top) 0%, var(--background) 45%, var(--neu-bottom) 100%);
+}
+html.neu body { background-color: var(--neu-bottom); }
+html.neu [data-app-shell] { background-color: transparent !important; }
+html.neu [data-status-strip] { background-color: var(--neu-top) !important; }
+html.neu [data-bottom-backdrop] { background-color: var(--neu-bottom) !important; }
+html.neu [data-layout='cards'],
+html.neu [data-journal-trades] { background-color: transparent !important; }
+/* ROOM BETWEEN THE JOURNAL CARD AND OPEN / HISTORY (Martin, 13 Dec 2026: "the
+   shadow from the top card is overlapping the shadow of the bottom card").
+   The card's shade falls 6-12px below it and the pills' glow reaches 6px
+   above them, and they were 14px apart, so the two ran into one dark smear.
+   12px more lets each shadow show. It is padding, not a margin, because this
+   wrapper clips (overflow hidden, for the sliding Funds panel): the pills'
+   upper glow needs to be inside it to be drawn at all. */
+html.neu [data-journal-trades] { padding-top: 12px; }
+
+/* NEWS ARTICLES ARE RAISED CARDS (Martin, 13 Dec 2026: "if you are not using
+   the neumorphism design for the cards, then completely remove the shadows").
+   They had no shadow; they were flat card-coloured boxes on the page's
+   gradient, a shade darker than the page at the top of the screen and a shade
+   lighter at the bottom, which read as a half-drawn shadow. They now stand up
+   like every other card in the theme, and the list is spaced 22px so one
+   card's shade (6px down-right) and the next one's glow (5px up-left) both
+   show instead of meeting in a smear, the same fix as the Journal's pills. */
+html.neu [data-news-list] > * + * { margin-top: 22px !important; }
+html.neu [data-news-card] {
+    background: var(--card) !important;
+    box-shadow: 6px 6px 12px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
 }
 
 /* LIGHT MODE: the pale -300/-400 tints were chosen for dark surfaces and land
