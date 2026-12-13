@@ -1346,6 +1346,9 @@ export function onSignalCall(fn: (callId: number) => void | Promise<void>) { cal
 export function onSignalButton(fn: (act: string, id: number) => Promise<string | null>) { buttonListeners.push(fn); }
 export function signalTiming() { return { allowAbove: settings.allowAbove, waitMin: settings.waitMin, lastEntry: settings.lastEntry, squareOff: settings.squareOff, channelTitle: settings.channelTitle }; }
 export function signalNowMs() { return Date.now() + clockOffsetMs; }
+/** The logged-in Telegram client, shared with the H levels reader (13 Dec 2026),
+ *  which reads a second channel with the same login. null when not logged in. */
+export function signalTgClient(): TelegramClient | null { return tg && tgLoggedIn ? tg : null; }
 export function signalNotify(text: string, buttons?: { text: string; data?: string; url?: string }[]) { return notify(text, buttons); }
 export function signalPinOk(given: any) { return pinOk(given); }
 
