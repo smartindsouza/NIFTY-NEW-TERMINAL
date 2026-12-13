@@ -512,14 +512,20 @@ html.neu { --neu-grip: color-mix(in oklab, var(--foreground) 40%, transparent); 
    bottom right, a faint highlight along the top edge), and the button stands
    off the card with the theme's shade. No pale glow up and to the left of it
    (Martin, 13 Dec 2026: "Remove the glow from all colors in the tabs as well
-   as buttons"): round a coloured button it read as a halo, not as light. Shapes are unchanged (Martin:
-   "Keep the primary button shapes in the app as it is"). */
+   as buttons"): round a coloured button it read as a halo, not as light.
+   An inner shadow runs round the inside of the whole edge (Martin, 13 Dec
+   2026: "Add an inner shadow at the inner edges/borders of the gradient
+   color for every buttons"): a deeper shade of the accent itself, not grey,
+   so on any accent it reads as the fill curving away at its border rather
+   than a dirty outline. Shapes are unchanged (Martin: "Keep the primary
+   button shapes in the app as it is"). */
 html.neu button.bg-primary,
 html.neu button[aria-selected='true'].bg-primary {
     background-image: linear-gradient(145deg, color-mix(in srgb, var(--primary) 85%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 88%, black)) !important;
     border-color: transparent !important;
     box-shadow:
         4px 4px 9px var(--neu-shade),
+        inset 0 0 6px 1px color-mix(in srgb, color-mix(in srgb, var(--primary) 50%, black) 70%, transparent),
         inset 1px 1px 2px color-mix(in srgb, white 35%, transparent),
         inset -2px -2px 4px color-mix(in srgb, black 12%, transparent) !important;
 }
