@@ -365,15 +365,14 @@ html.neu [data-chart-head] [data-layout='selector'] {
         clip-path: inset(40px -30px -30px -30px);
     }
 }
-/* The first card under the chart (Your Positions) rests just below the
-   bottom bar, so all that showed of it was its white glow rising into the
-   16px above it: a pale band over the bar's top edge (Martin: "Remove the
-   white shadow that appears above the bottom bar", then "the haze is gone
-   but the color is still there"). That card keeps only its shadow. */
-html.neu [data-layout='cards'] > .fcard:first-child {
-    /* 12px down with an 8px blur, so not even the shadow reaches above it. */
-    filter: drop-shadow(4px 8px 6px var(--neu-shade)) !important;
-}
+/* The first card under the chart (Your Positions) has the same glow as every
+   other card again (Martin, 13 Dec 2026: "the top shadow from this card is
+   missing"). It had only its shade, because it once rested just below the
+   bottom bar and all that showed of it was its glow, as a pale band over the
+   bar's top edge. With the card gap at 28px (v595) and the cards starting
+   28px under the chart, its top is in open view on the first screen (74px
+   above the bar at 430x932 with Martin's 11px card width), so its glow lies
+   on the page, not along the bar. */
 html.neu .fcard::before,
 html.neu [data-chart-head-body],
 html.neu [data-chain-edge] { box-shadow: none !important; }
