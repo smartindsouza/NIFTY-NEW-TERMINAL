@@ -11512,49 +11512,62 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   const pillGroups = PILL_GROUPS
     .map((g) => ({ g, list: pillCharts.filter((c) => (rootOfOption(c.tradingsymbol) || 'Other') === g) }))
     .filter((x) => x.list.length);
-  const [pillMenu, setPillMenu] = useState<{ g: string; left: number; top: number } | null>(null);
-  const pillMenuList = pillMenu ? (pillGroups.find((x) => x.g === pillMenu.g)?.list || []) : [];
-  useEffect(() => { if (pillMenu && !pillMenuList.length) setPillMenu(null); }, [pillMenu, pillMenuList.length]);
+  // THE OPTIONS UNDER THE ACCENT TAB (13 Dec 2026). Martin, with the ScalperX
+  // screen: "Show all the nifty, sensex and other options in one single list
+  // under the colored tab." The pills above (one per index, each with its own
+  // list) became one accent tab, the right-hand tab of the screen's folder
+  // card (ChartWorkspace, ONE CARD, WITH THE CHART PAGE'S TABS). It says
+  // "Options" and how many are on the list; tapped, it drops one list of them
+  // all, under a heading for each index in the order above, the one on this
+  // chart marked. A row and its x work as the pills' rows did: a tap puts the
+  // option on this chart, the x takes it off the list (remembered as closed on
+  // purpose). The list is drawn on the body, fixed under the tab, so nothing
+  // the card clips can cut it; the layer behind it closes it.
+  const [pillMenu, setPillMenu] = useState<{ right: number; top: number } | null>(null);
+  const pillCount = pillGroups.reduce((n, x) => n + x.list.length, 0);
+  useEffect(() => { if (pillMenu && !pillCount) setPillMenu(null); }, [pillMenu, pillCount]);
   const pillLabel = (ts: string) => {
     const p = parseContract(ts);
     if (!p || p.strike == null) return ts;
     return `${p.strike} ${p.optionType}${p.expiryLabel ? ` · ${p.expiryLabel}` : ''}`;
   };
-  const scalpPills = pillSlot && pillGroups.length ? createPortal(
-    <>
-      {pillGroups.map(({ g, list }) => (
-        <button key={g} type="button" data-scalp-pill={g} aria-label={`${g} options on the list`}
-          onClick={(e) => {
-            if (pillMenu?.g === g) { setPillMenu(null); return; }
-            const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-            setPillMenu({ g, left: Math.max(8, Math.min(r.left, window.innerWidth - 228)), top: r.bottom + 6 });
-          }}
-          className={`shrink-0 h-[26px] pl-[11px] pr-[8px] flex items-center gap-[5px] rounded-full border text-[11.5px] leading-none font-medium whitespace-nowrap active:opacity-60 ${pillMenu?.g === g || list.some((c) => c.tradingsymbol === selectedInstrument?.tradingsymbol) ? 'border-primary/60 text-foreground' : 'border-foreground/20 text-foreground/90'}`}>
-          {g}<span className="text-foreground/55">{list.length}</span>
-          {list.length > 0 && <ChevronDown size={12} className={pillMenu?.g === g ? 'rotate-180 transition-transform' : 'transition-transform'} />}
-        </button>
-      ))}
-    </>, pillSlot) : null;
-  const scalpPillMenu = pillMenu && pillMenuList.length ? createPortal(
+  const scalpPills = pillSlot ? createPortal(
+    <button type="button" data-scalp-options="" aria-label="Options on the list" aria-expanded={!!pillMenu}
+      onClick={(e) => {
+        if (pillMenu) { setPillMenu(null); return; }
+        if (!pillCount) return;
+        const r = ((e.currentTarget as HTMLElement).parentElement || (e.currentTarget as HTMLElement)).getBoundingClientRect();
+        setPillMenu({ right: Math.max(8, window.innerWidth - r.right), top: r.top + 40 });
+      }}
+      className="no-pill w-full h-full flex items-center justify-center gap-[6px] active:opacity-70">
+      <span>Options</span>{pillCount > 0 && <span className="opacity-70">{pillCount}</span>}
+      {pillCount > 0 && <ChevronDown size={14} strokeWidth={2.6} className={pillMenu ? 'rotate-180 transition-transform' : 'transition-transform'} />}
+    </button>, pillSlot) : null;
+  const scalpPillMenu = pillMenu && pillCount ? createPortal(
     <>
       <div className="fixed inset-0 z-[90] touch-none" onPointerDown={() => setPillMenu(null)} />
-      <div data-scalp-pill-menu={pillMenu.g} style={{ left: pillMenu.left, top: pillMenu.top }}
-        className="fixed z-[91] w-[220px] max-h-[50vh] overflow-y-auto overscroll-contain bg-card border border-white/10 rounded-md shadow-2xl">
-        {pillMenuList.map((c) => {
-          const on = c.tradingsymbol === selectedInstrument?.tradingsymbol;
-          return (
-            <div key={c.tradingsymbol} data-scalp-pill-row={c.tradingsymbol} className="flex items-center h-10 border-b border-white/5">
-              <button type="button" aria-label={`Open ${c.tradingsymbol}`}
-                onClick={() => { if (!on) setSelectedInstrument(c); setPillMenu(null); }}
-                className={`flex-1 min-w-0 h-full pl-3 pr-1 flex items-center gap-2 text-left text-[12.5px] font-medium whitespace-nowrap active:opacity-60 ${on ? 'text-primary' : 'text-foreground/90'}`}>
-                <span className="truncate">{pillLabel(c.tradingsymbol)}</span>{on && <Check size={13} className="shrink-0" />}
-              </button>
-              <button type="button" aria-label={`Remove ${c.tradingsymbol} from the list`}
-                onClick={() => { try { dismissedChart.add(c.tradingsymbol); } catch (e) {} setOpenCharts((prev) => prev.filter((x) => x.tradingsymbol !== c.tradingsymbol)); }}
-                className="h-full px-3 flex items-center text-foreground/55 active:text-foreground"><X size={14} strokeWidth={2.2} /></button>
-            </div>
-          );
-        })}
+      <div data-scalp-pill-menu="" style={{ right: pillMenu.right, top: pillMenu.top }}
+        className="fixed z-[91] w-[236px] max-h-[55vh] overflow-y-auto overscroll-contain bg-card border border-white/10 rounded-2xl shadow-2xl py-1">
+        {pillGroups.map(({ g, list }) => (
+          <div key={g} data-scalp-pill-group={g}>
+            <div className="px-3 pt-2.5 pb-1 text-[10.5px] font-bold tracking-[0.08em] text-foreground/50">{g === 'BANKNIFTY' ? 'BANK NIFTY' : g.toUpperCase()}</div>
+            {list.map((c) => {
+              const on = c.tradingsymbol === selectedInstrument?.tradingsymbol;
+              return (
+                <div key={c.tradingsymbol} data-scalp-pill-row={c.tradingsymbol} className="flex items-center h-10 border-b border-white/5 last:border-b-0">
+                  <button type="button" aria-label={`Open ${c.tradingsymbol}`}
+                    onClick={() => { if (!on) setSelectedInstrument(c); setPillMenu(null); }}
+                    className={`no-pill flex-1 min-w-0 h-full pl-3 pr-1 flex items-center gap-2 text-left text-[12.5px] font-medium whitespace-nowrap active:opacity-60 ${on ? 'text-primary' : 'text-foreground/90'}`}>
+                    <span className="truncate">{pillLabel(c.tradingsymbol)}</span>{on && <Check size={13} className="shrink-0" />}
+                  </button>
+                  <button type="button" aria-label={`Remove ${c.tradingsymbol} from the list`}
+                    onClick={() => { try { dismissedChart.add(c.tradingsymbol); } catch (e) {} setOpenCharts((prev) => prev.filter((x) => x.tradingsymbol !== c.tradingsymbol)); }}
+                    className="no-pill h-full px-3 flex items-center text-foreground/55 active:text-foreground"><X size={14} strokeWidth={2.2} /></button>
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </>, document.body) : null;
 

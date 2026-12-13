@@ -1,4 +1,3 @@
-import { FolderTabFeet } from "../components/FolderTabFeet";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { lockPageScroll } from '../lib/scrollLock';
@@ -235,53 +234,35 @@ function ScalpScreen({ onClose }: { onClose: () => void }) {
     // itself.
     <div ref={rootRef} data-scalp-screen="" className="flex flex-col w-full min-h-0 bg-background"
       style={{ height: top === null ? '80dvh' : `calc(100dvh - ${top}px)`, fontFamily: SCALP_FONT, touchAction: 'none' }}>
-      {/* THE TOP ROW IS LEMONN'S (16 Nov 2026). Martin, with a picture of theirs:
-          "add this design on the top and instead of All -211 text show the scalp
-          pro text" — and of the button beside their tab, "No need of add more
-          strategies button". Measured off the picture: a back arrow 16pt wide,
-          10pt in from the edge; then a tab cut like a folder's — 37pt tall, its
-          top corners rounded at 12pt, its feet flaring out at 11pt into the
-          surface below — in the charts' own colour, so the tab and the chart
-          under it are one piece, with a hairline under the rest of the row. */}
-      <div data-scalp-top="" className="relative shrink-0 h-11 flex items-end bg-background">
-        <div className="absolute inset-x-0 bottom-0 h-px bg-foreground/10" aria-hidden="true" />
-        <button type="button" data-scalp="back" aria-label="Back" onClick={onClose}
-          className="relative h-11 w-9 flex items-center justify-center text-foreground active:opacity-60">
-          {/* Smaller, and in the middle of its corner, as the chart page's
-              search icon is (18 Nov 2026; Martin: "Reduce the size of the back
-              button and center it like the search icon in the scalperX screen").
-              The corner is 47 wide to the tab and the box 36, so the arrow is
-              shifted 5.5 right, and 3.5 down to the tab's middle. */}
-          <ArrowLeft size={18} strokeWidth={2} className="translate-x-[5.5px] translate-y-[3.5px]" />
-        </button>
-        <div data-scalp="tab" className="relative ml-[11px] h-[37px] px-[17px] flex items-center rounded-t-[12px] border border-b-0 border-foreground/15 bg-card text-[12px] font-[650] text-foreground">
-          {/* Its feet, with their outline (19 Nov 2026): see FolderTabFeet. */}
-          <FolderTabFeet />
-          {/* SCALPERX (17 Nov 2026). Martin: "Also change the ScalpPro name to
-              ScaperX everywhere in my app", and asked which he meant, ScalperX. The
-              name on the screen is changed wherever it is shown; the code's own
-              names for it (scalp, ScalpScreen, openInScalpPro) are not. */}
-          ScalperX
+      {/* ONE CARD, WITH THE CHART PAGE'S TABS (13 Dec 2026). Martin, with the
+          whole ScalperX screen: "Convert this entire screen in to one single
+          card just like the chart screen and change the above tabs design to
+          the new design. Show all the nifty, sensex and other options in one
+          single list under the colored tab."
+          Before this the screen was Lemonn's (16 Nov): a back arrow, a small
+          folder tab saying ScalperX with a hairline under the rest of the row,
+          and beside it one outlined pill per index (NIFTY 1, SENSEX 1, Other)
+          each with its own list. Now the two charts, the handle between them
+          and the Buy / Sell bar are the body of one folder card (src/index.css,
+          SCALPERX IS ONE CARD), and the row above is its tabs, the same .fcard
+          tabs as every card and the chart page: the left tab holds the back
+          arrow and "ScalperX", and the accent tab on the right holds every
+          option on the list, all indices in one list under it, grouped by
+          index. The accent tab is only a place here: its button and list are
+          drawn into it by the option chart below, which owns the list (see
+          THE OPTIONS UNDER THE ACCENT TAB in AdvancedChart). */}
+      <div data-scalp-card="" className="relative isolate flex flex-col flex-1 min-h-0">
+      <div data-scalp-top="" className="fcard-top">
+        <div data-scalp="tab" className="fcard-tab">
+          <button type="button" data-scalp="back" aria-label="Back" onClick={onClose}
+            className="shrink-0 -ml-1 h-9 w-9 flex items-center justify-center active:opacity-60">
+            <ArrowLeft size={18} strokeWidth={2.2} />
+          </button>
+          <span>ScalperX</span>
         </div>
-        {/* THE OTHER OPTIONS ON THE LIST, BESIDE THE TAB (19 Nov 2026). Martin,
-            with this stretch of the row marked: "display all the other options
-            that are listed in chart screen but not the one open in scalperX
-            screen in a pill shaped outline button with an x button to close it
-            as well. I want horizontal swiping to swipe through the list".
-            Only the place is made here. The pills are drawn into it by the
-            option chart below (see THE PILLS BESIDE THE SCALPERX TAB in
-            AdvancedChart), which owns the list. It is the one part of this
-            screen a finger may scroll: sideways only (the root is
-            touch-action none; see THE SCREEN DOES NOT SCROLL). */}
-        {/* IN THE MIDDLE OF THE ROW, NOT OF THE TAB (19 Nov 2026). Martin, with a
-            picture: "move the pill shaped options a little upward because it's
-            not centered between the line above and below it". The place was
-            the tab's height (37 of the row's 44, at its foot), so the pills sat
-            3.5pt low between the row's two lines. It is the row's height now. */}
-        <div data-scalp-pills="" className="relative flex-1 min-w-0 h-[60px] -my-2 ml-[9px] pl-[10px] flex items-center gap-[6px] pr-3 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          style={{ touchAction: 'pan-x', overscrollBehaviorX: 'contain' }} />
+        <div data-scalp-pills="" className="fcard-chip" />
       </div>
-      <div ref={bodyRef} className="flex flex-col flex-1 min-h-0">
+      <div ref={bodyRef} data-scalp-body="" className="flex flex-col flex-1 min-h-0">
         {/* Neither pane is ever squeezed below what it must keep: its two lines
             of name and price (58px), and for the option pane the Buy / Sell bar
             under them as well (98px with its Market | Limit/Trigger switch, and
@@ -316,6 +297,7 @@ function ScalpScreen({ onClose }: { onClose: () => void }) {
         <div data-scalp-pane="option" className="overflow-hidden" style={{ flex: `${1 - frac} 1 0%`, minHeight: 'calc(156px + env(safe-area-inset-bottom))' }}>
           <AdvancedChart key="scalp-option" paneRole="option" split scalp scalpAt={at} onScalpAt={setAt} scalpShared={shared} />
         </div>
+      </div>
       </div>
     </div>
   );

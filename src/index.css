@@ -755,22 +755,61 @@ html.neu [data-pane-knob] {
     box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), inset 1px 1px 1px color-mix(in srgb, white 35%, transparent) !important;
 }
 
-/* THE SCALPERX TAB STANDS UP (13 Dec 2026). Martin, with the ScalperX tab
-   and the option pill beside it ringed: "fix the shadows for nifty and the
-   scalper x tab". The tab was still drawn with the outline of the plain
-   theme (a hairline round it and under the row), so it stood flat beside a
-   pill that casts a shadow. It is lifted the way the chart page's tab row
-   is: no outline, and one drop-shadow on the tab with its feet, so the
-   curve of each foot casts it too. The shadow below the tab falls on the
-   panes under the row, which are painted after it and cover it, so the tab
-   and the chart under it stay one piece. (The pill's own shadow was being
-   cut by its swiping strip; see the strip in ChartWorkspace.) */
-html.neu [data-scalp-top] > .h-px { display: none; }
-html.neu [data-scalp='tab'] {
-    border-color: transparent !important;
-    filter: drop-shadow(3px 3px 4px var(--neu-shade)) drop-shadow(-3px -3px 4px var(--neu-glow)) !important;
+
+/* SCALPERX IS ONE CARD (13 Dec 2026). Martin: "Convert this entire screen in
+   to one single card just like the chart screen and change the above tabs
+   design to the new design" (ChartWorkspace, ONE CARD, WITH THE CHART PAGE'S
+   TABS). The card is built from the same pieces as every folder card, but not
+   as an .fcard: an .fcard is lifted by a filter in neumorphic mode, and a
+   filter makes the card the frame for anything fixed inside it, which would
+   pin the charts' own sheets and menus to the card instead of the screen.
+   So, as on the chart page, the parts are lifted one by one:
+   - the tabs (.fcard-top, the usual left tab and accent tab) take the filter
+     themselves; they hold nothing fixed. Not clipped to the card's foot as on
+     a card, where that cut the tuck under a short body: this body is never
+     short, and the clip would cut the tabs' own shadow;
+   - the body (data-scalp-body: both charts, the handle and the Buy / Sell
+     bar) is the card's colour with the card's 34px corners, clipping the
+     charts' square corners to them; its top 10px is plain body, so nothing
+     on the price rows reaches into the top corners' curve;
+   - its shadow is a shape behind it that starts at the foot of the tabs, not
+     at the body's top edge, so it adds no second shadow across the tabs (the
+     same seam the chart page's frame was fixed for, v606). */
+[data-scalp-card] {
+    --fc-top: 64px;
+    --fc-tuck: 34px;
+    --fc-slope: 56px;
+    padding-top: var(--fc-top);
 }
-html.neu [data-scalp='tab'] [data-tab-foot] path:last-child { stroke: transparent !important; }
+[data-scalp-card] > .fcard-top { clip-path: none; }
+[data-scalp-card] [data-scalp='tab'] { gap: 4px; padding-left: 12px; }
+[data-scalp-card] [data-scalp='tab'] [data-scalp='back'] svg { color: var(--foreground); }
+[data-scalp-card] > .fcard-chip { padding: 0 6px var(--fc-tuck) calc(var(--fc-slope) - 8px); }
+[data-scalp-body] {
+    position: relative;
+    background: var(--card);
+    border-radius: 34px;
+    overflow: hidden;
+    padding-top: 10px;
+}
+[data-scalp-card]::before {
+    content: '';
+    position: absolute;
+    top: calc(var(--fc-top) + var(--fc-tuck));
+    bottom: 0;
+    left: 0;
+    right: 0;
+    border-radius: 0 0 34px 34px;
+    z-index: -1;
+    pointer-events: none;
+}
+[data-scalp-screen] { padding-bottom: 6px; }
+html.neu [data-scalp-top] {
+    filter: drop-shadow(4px 4px 6px var(--neu-shade)) drop-shadow(-5px -5px 7px var(--neu-glow)) !important;
+}
+html.neu [data-scalp-card]::before {
+    box-shadow: 4px 4px 12px var(--neu-shade), -5px -5px 14px var(--neu-glow) !important;
+}
 
 /* NO WELL FOR THE TRADE PLAN (Martin, 13 Dec 2026: "remove the punched
    background for this box"). Entry / Stop loss / Target 1 / Invalidation sit
