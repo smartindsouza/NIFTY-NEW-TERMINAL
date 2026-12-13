@@ -406,7 +406,13 @@ export default function App() {
             it was: a fixed-height column that does not scroll. */}
         <main className={`flex-1 w-full relative bg-transparent pl-0 ${isFocusedChart ? '' : 'md:pl-[80px]'} pt-[max(env(safe-area-inset-top),12px)] ${onChart ? 'md:pt-0 md:pb-0 md:h-screen md:min-h-0 md:flex-none md:flex md:flex-col md:overflow-hidden' : 'md:pt-8 md:pb-12 overflow-y-auto'} pr-0 ${onChart ? '' : 'md:pr-6 lg:pr-8'} ${onChart ? 'pb-24 max-md:pb-0' : 'pb-24 max-md:pb-[calc(var(--nav-h)+env(safe-area-inset-bottom)+16px)]'}`}>
           {<div aria-hidden="true" data-toast-space={toastSpace} className="shrink-0" style={{ height: toastSpace, transition: 'height 0.3s ease' }} />}
-          <ActivePositions />
+          {/* NO BANNER WIDER THAN THE CARDS (13 Dec 2026). Martin: "Every
+              notification banner that appears should not exceed the card width".
+              This sits above the page frame, so it missed the cards' side
+              padding (--card-gutter) and its "Position check failed" banner ran
+              from one edge of the screen to the other. On a phone it now takes
+              the same padding as the cards; the desktop is unchanged. */}
+          <div data-positions-frame="" className="max-md:px-[var(--card-gutter,16px)]"><ActivePositions /></div>
           {/* THE PAGE FRAME: no box of its own (display: contents), only a
               handle on each screen's own block for Card width (the style above). */}
           <div data-page-frame="" className="contents">
@@ -548,7 +554,7 @@ export default function App() {
         /* On every route the toast sits at the top, where the page begins, and
            the page moves down to make room (NOTIFICATIONS PUSH THE CHART DOWN
            and EVERY SCREEN, above). */
-        mobileOffset={{ top: 'max(env(safe-area-inset-top, 0px), 12px)', left: '12px', right: '12px' }}
+        mobileOffset={{ top: 'max(env(safe-area-inset-top, 0px), 12px)', left: 'var(--card-gutter, 16px)', right: 'var(--card-gutter, 16px)' }}
         toastOptions={{
           classNames: { toast: "cn-toast" },
           style: { fontSize: '12px', padding: '7px 12px', minHeight: '0', width: 'fit-content', maxWidth: 'calc(100vw - 24px)', margin: '0 auto', borderRadius: '9999px' },

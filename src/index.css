@@ -337,18 +337,21 @@ html.accent-mode.dark :is(.bg-emerald-400, .bg-emerald-500, .bg-emerald-600, .bg
   .cn-toast {
     left: 0 !important;
     right: 0 !important;
-    width: calc(100vw - 24px) !important;
-    max-width: calc(100vw - 24px) !important;
+    /* As wide as a card and no wider (13 Dec 2026; Martin: "Every
+       notification banner that appears should not exceed the card width").
+       It was the screen less 12px a side, 4px past the cards' edges on each
+       side; the side offsets in App.tsx are now the cards' own gutter. */
+    width: calc(100vw - 2 * var(--card-gutter, 16px)) !important;
+    max-width: calc(100vw - 2 * var(--card-gutter, 16px)) !important;
     margin: 0 !important;
     justify-content: center !important;
     text-align: center !important;
     /* The card's own curve, not a pill (11 Dec 2026; Martin: "The corners of the
        notification banner is too much rounded. Match the corner roundness with
-       the card behind it"). The card behind it is rounded 34px and the toast
-       sits 8px inside it (see the mobileOffset in App.tsx), so 34 - 8 = 26px
-       keeps the two curves parallel, the gap even all round the corner. A
-       one-line toast is shorter than 52px, so it still comes out a pill. */
-    border-radius: 26px !important;
+       the card behind it"). It was 26px while the toast sat 8px inside a 34px
+       card. It is now exactly a card's width, so it takes the card's own 34px.
+       A one-line toast is shorter than 68px, so it still comes out a pill. */
+    border-radius: 34px !important;
   }
 }
 
