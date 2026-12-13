@@ -639,6 +639,27 @@ html.neu [data-neu-bar] {
         -2px -2px 4px var(--neu-glow) !important;
 }
 html.neu [data-neu-bar] > [data-neu-strip] { inset: 3px !important; }
+/* THE COLOURED STRIP IS PRESSED IN TOO (Martin, 13 Dec 2026, of the Open
+   Interest and Daily Range bars, pointing back at Home's support-resistance
+   bar: "Use this design above for the 2 sliders in the chart screen"). The
+   strip's colour was flat inside its groove; it now carries the same inset
+   shading as data-sr-bar, darker along its top and left, lit along its
+   bottom and right, so the colour reads as lying at the bottom of the
+   groove. It is an ::after laid over the strip, not the strip's own inset
+   shadow, because Open Interest's green and red are child blocks that would
+   paint over a shadow in the strip's background. The knob and the Daily
+   Range's middle tick come after the strip, so they stay on top of it. */
+html.neu [data-neu-bar] > [data-neu-strip]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow:
+        inset 2px 2px 3px var(--neu-shade),
+        inset -2px -2px 3px var(--neu-glow),
+        inset 0 1px 1px var(--neu-shade) !important;
+}
 html.neu [data-neu-bar] > [data-neu-mid] { top: 3px !important; height: 8px !important; }
 html.neu [data-neu-bar] > [data-neu-knob] {
     width: 26px !important;
@@ -747,38 +768,16 @@ html.neu [data-more-backdrop] {
    knob keeps its size, so a finger has the same thing to hold, and ScalperX's
    grip round it (32px tall) is unchanged; the chart's strip, which is itself
    the drag area, is held by the knob too, which stands over it. */
-/* A ROUND-ENDED GROOVE, AS ON HOME'S SUPPORT-RESISTANCE BAR (13 Dec 2026;
-   Martin, of the two dividers here: "Use this design above for the 2 sliders
-   in the chart screen as well", then "Keep the knob design as it is though").
-   The strip used to be the groove itself, edge to edge across the card and
-   shaded only along its top and bottom. The strip is now the card's colour
-   and the groove is drawn in it (::before): 16px in from each side, fully
-   rounded ends, and the same inset shading on all sides as data-sr-bar and
-   the sliders' line. The knob is lifted over the groove (position:relative
-   puts it after the ::before in painting order); ScalperX's knob sits in its
-   absolutely placed grip, which is already above it. The strip's height and
-   what can be dragged are unchanged. */
 html.neu [data-pane-divider] {
     position: relative;
     z-index: 20;
     height: 8px !important;
-    background: var(--card) !important;
+    background: var(--background) !important;
     border-color: transparent !important;
-    box-shadow: none !important;
-}
-html.neu [data-pane-divider]::before {
-    content: '';
-    position: absolute;
-    inset: 0 16px;
-    border-radius: 9999px;
-    background: var(--background);
-    pointer-events: none;
     box-shadow:
-        inset 2px 2px 3px var(--neu-shade),
-        inset -2px -2px 3px var(--neu-glow),
-        inset 0 1px 1px var(--neu-shade) !important;
+        inset 0 2px 3px -1px var(--neu-shade),
+        inset 0 -1px 2px -1px var(--neu-glow) !important;
 }
-html.neu [data-pane-divider] > [data-pane-knob] { position: relative; }
 /* PURE WHITE ALONG THE TOP (13 Dec 2026). Martin, with the chart divider's
    knob ringed: "The inner top shadow of these as well other non colored
    buttons should be pure white color". The knobs (this one, the sliders',
