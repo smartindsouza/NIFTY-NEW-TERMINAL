@@ -554,7 +554,15 @@ html.neu button[aria-selected='true'].bg-primary,
 html.neu [data-chipbar] button.rounded-full[aria-selected='true'] {
     background-image: linear-gradient(145deg, color-mix(in srgb, var(--primary) 85%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 88%, black)) !important;
     border-color: transparent !important;
+    /* THEIR SHADE IS BACK (Martin, 13 Dec 2026, with the ScalperX and "Buy at
+       Mkt" buttons: "For all these colored buttons throughout the app the
+       outer shadows are missing. They don't look good without the outer
+       shadows"). The same shade down and to the right as the uncoloured
+       raised buttons cast. The pale glow up and to the left stays off: that
+       is what Martin had removed ("Remove the outer glow from these"), as a
+       halo round the colour. */
     box-shadow:
+        3px 3px 6px var(--neu-shade),
         inset 0 4px 4px -3px color-mix(in srgb, white 30%, transparent),
         inset 0 -4px 4px -3px color-mix(in srgb, color-mix(in srgb, var(--primary) 40%, black) 55%, transparent) !important;
 }
