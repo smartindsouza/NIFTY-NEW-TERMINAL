@@ -429,46 +429,98 @@ html.neu .fcard :is(input:not([type='range']), select, textarea) {
     box-shadow: inset 3px 3px 6px var(--neu-shade), inset -3px -3px 6px var(--neu-glow) !important;
 }
 
-/* NEUMORPHIC SLIDERS (Martin's references): the track is a groove pressed
-   into the card, the colour sits inside the groove, and the handle is a round
-   knob standing up off it. The colour sliders keep their own gradient track
-   (the groove's shade is drawn over it with an inset shadow) and show the
-   picked colour as a dot in the middle of the knob. The card-width slider
-   fills the groove with the accent up to the handle, from --fill. */
+/* NEUMORPHIC SLIDERS, FROM MARTIN'S REFERENCES (13 Dec 2026: "Use these exact
+   designs ... for color sliders as shown in the 2nd image ... For the non
+   color sliders use the design from the 3rd image").
+
+   COLOUR SLIDERS (the shade sliders in Settings, and the drawing tools'
+   opacity slider): a groove pressed into the card with a soft raised rim
+   round it, the colour strip lying inside the groove 4px in from its walls
+   (the reference's blue fill), and a large round knob standing up off it, in
+   the card's own colour, lit from the top left. The strip is the slider's own
+   background, painted only inside its padding (background-clip), so the
+   groove round it is the card's colour with the groove's shade drawn on it.
+
+   OTHER SLIDERS (card width, the chart's gap slider): a thin line across the
+   card, no groove and no fill, and a raised pill-shaped knob with three grip
+   lines, the reference's lower slider. */
 html.neu input[type='range'] {
     -webkit-appearance: none;
     appearance: none;
-    height: 12px;
-    border-radius: 9999px;
     border: 0 !important;
-    box-shadow: inset 2px 2px 4px var(--neu-shade), inset -2px -2px 4px var(--neu-glow) !important;
+    outline: none;
 }
-html.neu input[type='range'][data-fill] {
-    background: linear-gradient(to right, var(--primary) 0 var(--fill, 50%), var(--background) var(--fill, 50%)) !important;
+html.neu input[type='range']:is(.shade-slider, [style*='--slider-color']) {
+    height: 20px !important;
+    padding: 4px;
+    border-radius: 9999px;
+    background-clip: content-box !important;
+    box-shadow:
+        inset 3px 3px 5px var(--neu-shade),
+        inset -3px -3px 5px var(--neu-glow),
+        2px 2px 4px var(--neu-shade),
+        -2px -2px 4px var(--neu-glow) !important;
 }
+html.neu input[type='range']:not(.shade-slider):not([style*='--slider-color']) {
+    height: 28px !important;
+    border-radius: 0;
+    background: linear-gradient(color-mix(in oklab, var(--foreground) 45%, transparent), color-mix(in oklab, var(--foreground) 45%, transparent)) center / 100% 2px no-repeat !important;
+    box-shadow: none !important;
+}
+/* The colour sliders' knob: round, larger than the groove, raised. */
 html.neu input[type='range']::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
     border-radius: 9999px;
     border: 0;
-    background: linear-gradient(145deg, color-mix(in srgb, var(--card) 88%, white), var(--card));
-    box-shadow: 3px 3px 6px var(--neu-shade), -2px -2px 5px var(--neu-glow);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card));
+    box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), inset 1px 1px 1px color-mix(in srgb, white 35%, transparent);
 }
 html.neu input[type='range']::-moz-range-thumb {
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
     border-radius: 9999px;
     border: 0;
-    background: linear-gradient(145deg, color-mix(in srgb, var(--card) 88%, white), var(--card));
-    box-shadow: 3px 3px 6px var(--neu-shade), -2px -2px 5px var(--neu-glow);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card));
+    box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), inset 1px 1px 1px color-mix(in srgb, white 35%, transparent);
 }
-html.neu input[type='range'].shade-slider::-webkit-slider-thumb {
-    background: radial-gradient(circle, var(--thumb) 0 6px, transparent 6.5px), linear-gradient(145deg, color-mix(in srgb, var(--card) 88%, white), var(--card));
+/* The other sliders' knob: a pill with three grip lines. */
+html.neu input[type='range']:not(.shade-slider):not([style*='--slider-color'])::-webkit-slider-thumb {
+    width: 46px;
+    height: 26px;
+    background:
+        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% - 6px) 50% / 2px 11px no-repeat,
+        linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 2px 11px no-repeat,
+        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 6px) 50% / 2px 11px no-repeat,
+        linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card));
 }
-html.neu input[type='range'].shade-slider::-moz-range-thumb {
-    background: radial-gradient(circle, var(--thumb) 0 6px, transparent 6.5px), linear-gradient(145deg, color-mix(in srgb, var(--card) 88%, white), var(--card));
+html.neu input[type='range']:not(.shade-slider):not([style*='--slider-color'])::-moz-range-thumb {
+    width: 46px;
+    height: 26px;
+    background:
+        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% - 6px) 50% / 2px 11px no-repeat,
+        linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 2px 11px no-repeat,
+        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 6px) 50% / 2px 11px no-repeat,
+        linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card));
+}
+html.neu { --neu-grip: color-mix(in oklab, var(--foreground) 40%, transparent); }
+
+/* PRIMARY BUTTONS, FROM MARTIN'S FIRST REFERENCE: the accent fill is soft and
+   slightly domed (a touch lighter at the top left, a touch deeper at the
+   bottom right, a faint highlight along the top edge), and the button stands
+   off the card with the theme's shade and glow. Shapes are unchanged (Martin:
+   "Keep the primary button shapes in the app as it is"). */
+html.neu button.bg-primary,
+html.neu button[aria-selected='true'].bg-primary {
+    background-image: linear-gradient(145deg, color-mix(in srgb, var(--primary) 85%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 88%, black)) !important;
+    border-color: transparent !important;
+    box-shadow:
+        4px 4px 9px var(--neu-shade),
+        -3px -3px 8px var(--neu-glow),
+        inset 1px 1px 2px color-mix(in srgb, white 35%, transparent),
+        inset -2px -2px 4px color-mix(in srgb, black 12%, transparent) !important;
 }
 
 /* NO WELL FOR THE TRADE PLAN (Martin, 13 Dec 2026: "remove the punched

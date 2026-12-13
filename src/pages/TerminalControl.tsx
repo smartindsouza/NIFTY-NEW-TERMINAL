@@ -428,8 +428,7 @@ export default function TerminalControl() {
                       value={36 - (settings.cardGutter ?? 16)}
                       onChange={(e) => updateSetting("cardGutter", 36 - Number(e.target.value))}
                       aria-label="Card width"
-                      data-fill=""
-                      className="flex-1 min-w-0 h-1.5 cursor-pointer" style={{ accentColor: 'var(--primary)', ['--fill' as any]: `${((36 - (settings.cardGutter ?? 16) - 4) / 28) * 100}%` }} />
+                      className="flex-1 min-w-0 h-1.5 cursor-pointer" style={{ accentColor: 'var(--primary)' }} />
                     <span className="text-[10px] text-muted-foreground">Wide</span>
                   </div>
                   <p className="text-[10px] text-muted-foreground">On a phone: the room at the screen's sides, on every screen.</p>
