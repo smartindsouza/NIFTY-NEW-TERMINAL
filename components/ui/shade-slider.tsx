@@ -27,7 +27,18 @@ import { cn } from "@/lib/utils"
  * and the picked colour could never be brought back by dragging left. A colour
  * that is already near black (the dark-theme background) still gets its whole
  * black-to-white range, because black is where it starts.
+ *
+ * IT STOPS SHORT OF WHITE (13 Dec 2026). Martin: "Don't bring the slider all
+ * the way to white. Keep the maximum lighter shade of that color selected
+ * before it becomes white." Lightness 100 is white whatever the hue, so the
+ * right end used to throw the chosen colour away and the last few steps were
+ * all near-white tints nobody could tell apart. The track now ends at
+ * LIGHTEST (95), the palest shade that still reads as the colour (the yellow
+ * accent #eab308 ends at #fef8e6, a grey at #f2f2f2). A colour already paler
+ * than that keeps its own lightness as both ends, so it is never darkened.
  */
+
+const LIGHTEST = 95
 
 function hexToHsl(hex: string): [number, number, number] | null {
   const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec((hex || "").trim())
@@ -61,21 +72,22 @@ function ShadeSlider({ value, onChange, label, className }: { value: string; onC
   }
   if (!hsl || !base.current) return null
   const { h, s, l: from } = base.current
-  const track = `linear-gradient(to right, ${[0, 0.25, 0.5, 0.75, 1].map((t) => hslToHex(h, s, from + (100 - from) * t)).join(", ")})`
+  const top = Math.max(from, LIGHTEST)
+  const track = `linear-gradient(to right, ${[0, 0.25, 0.5, 0.75, 1].map((t) => hslToHex(h, s, from + (top - from) * t)).join(", ")})`
   return (
     <input
       type="range"
       min={from}
-      max={100}
+      max={top}
       step={0.5}
-      value={Math.max(from, Math.round(hsl[2] * 2) / 2)}
+      value={Math.min(top, Math.max(from, Math.round(hsl[2] * 2) / 2))}
       aria-label={label ? `${label}, shade` : "Shade"}
       data-shade-slider=""
       onChange={(e) => {
         // Back at the left end is the picked colour itself, exactly: worked
         // out again from a rounded lightness it came back one shade off
         // (#eab308 returned as #e8b108).
-        const v = Number(e.target.value)
+        const v = Math.min(top, Number(e.target.value))
         const hex = v <= from ? base.current!.hex : hslToHex(h, s, v)
         wrote.current = hex; onChange(hex)
       }}
