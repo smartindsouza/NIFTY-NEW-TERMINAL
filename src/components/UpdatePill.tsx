@@ -20,7 +20,7 @@ export function UpdatePill() {
     <button type="button" data-update-pill="" disabled={busy}
       onClick={async () => { setBusy(true); await forceUpdate(); }}
       title={version ? `Update to v${version}` : "Update to the latest build"}
-      className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold whitespace-nowrap shadow-[0_0_14px_color-mix(in_srgb,var(--primary)_45%,transparent)] active:opacity-80 disabled:opacity-60">
+      className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold whitespace-nowrap active:opacity-80 disabled:opacity-60">
       <RefreshCw className={busy ? "w-3 h-3 animate-spin" : "w-3 h-3"} />
       {busy ? "Updating…" : version ? `Update v${version}` : "Update"}
     </button>

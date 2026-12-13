@@ -510,7 +510,9 @@ html.neu { --neu-grip: color-mix(in oklab, var(--foreground) 40%, transparent); 
 /* PRIMARY BUTTONS, FROM MARTIN'S FIRST REFERENCE: the accent fill is soft and
    slightly domed (a touch lighter at the top left, a touch deeper at the
    bottom right, a faint highlight along the top edge), and the button stands
-   off the card with the theme's shade and glow. Shapes are unchanged (Martin:
+   off the card with the theme's shade. No pale glow up and to the left of it
+   (Martin, 13 Dec 2026: "Remove the glow from all colors in the tabs as well
+   as buttons"): round a coloured button it read as a halo, not as light. Shapes are unchanged (Martin:
    "Keep the primary button shapes in the app as it is"). */
 html.neu button.bg-primary,
 html.neu button[aria-selected='true'].bg-primary {
@@ -518,7 +520,6 @@ html.neu button[aria-selected='true'].bg-primary {
     border-color: transparent !important;
     box-shadow:
         4px 4px 9px var(--neu-shade),
-        -3px -3px 8px var(--neu-glow),
         inset 1px 1px 2px color-mix(in srgb, white 35%, transparent),
         inset -2px -2px 4px color-mix(in srgb, black 12%, transparent) !important;
 }
@@ -527,13 +528,12 @@ html.neu button[aria-selected='true'].bg-primary {
    "Give a gradient color finish for the primary accent colored buttons", with
    the Open Interest and Daily Range cards' "PCR" and "1D" tabs pointed at).
    The same domed fill as the buttons above: lighter at the top left, deeper
-   at the bottom right, a faint highlight along the top. The tab keeps its
-   short accent glow rather than the buttons' shade, because its left part
-   runs under the title tab's slope and a shade there would show as a smudge. */
+   at the bottom right, a faint highlight along the top. It casts no glow and
+   no shade (Martin: "Remove the glow from all colors in the tabs"): its left
+   part runs under the title tab's slope, where a shade would show as a smudge. */
 html.neu .fcard-chip {
     background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 82%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 85%, black));
     box-shadow:
-        0 0 10px color-mix(in oklab, var(--primary) 35%, transparent),
         inset 1px 1px 2px color-mix(in srgb, white 35%, transparent),
         inset -2px -2px 4px color-mix(in srgb, black 12%, transparent) !important;
 }
@@ -1175,9 +1175,11 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     border-radius: 0 36px 0 0;
     background: var(--primary);
     color: var(--primary-foreground);
-    /* A short glow (11 Dec 2026; Martin: "Reduce the accent color glow. It
-       extends too much outside"): 10px at 35%, it was 24px at 50%. */
-    box-shadow: 0 0 10px color-mix(in oklab, var(--primary) 35%, transparent);
+    /* NO GLOW (13 Dec 2026; Martin: "Remove the glow from all colors in the
+       tabs as well as buttons"). It had been cut to 10px at 35% on 11 Dec
+       ("Reduce the accent color glow. It extends too much outside"), from 24px
+       at 50%; now the tab is a flat colour with a clean edge. */
+    box-shadow: none;
     font-size: 13px;
     font-weight: 800;
     letter-spacing: 0.02em;
@@ -1317,10 +1319,8 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
         border-radius: 0 36px 0 0;
         background: var(--primary);
         color: var(--primary-foreground);
-        /* The cards' glow, kept off the price row: there the body is in front
-           of the tabs and hides the glow's lower half, and here the price row is
-           not, so the glow is lifted and pulled in to stop at the tab's foot. */
-        box-shadow: 0 -5px 10px -4px color-mix(in oklab, var(--primary) 35%, transparent);
+        /* No glow, as on the cards' tabs (13 Dec 2026). */
+        box-shadow: none;
     }
     /* The words in both: one line, centred, 14px / 13px heavy as on the cards. */
     [data-chart-head] [data-ctab] > button {
