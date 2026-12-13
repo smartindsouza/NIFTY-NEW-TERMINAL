@@ -209,21 +209,40 @@
   box-shadow: none !important;
   filter: none !important;
 }
-/* EXCEPT THE CARDS' SILVER EDGE (12 Dec 2026). Martin: "Why is the silver
-   lining missing in the top part of the cards in the light theme". The rule
-   above takes every box-shadow off, and the cards draw their top hairline (and
-   the faint ones down their sides) as inset box-shadows, so in light mode the
-   body's top edge vanished into the white tab. These put back the hairlines
-   alone, not the soft shadows: the folder cards' bodies, the chart header's
-   body strip and the option chain card's edge layer. More specific than the
-   rule above, so their !important wins. */
+/* LIGHT MODE'S OWN DEPTH (13 Dec 2026). Martin: "the cards top silver lining
+   which appears to be card's 3D shadow and the more buttons 3D Shadow does not
+   appear the same as dark theme in the light theme". Two reasons, both here.
+   The rule above takes every shadow off in light mode, so the More button's
+   drop shadow and the soft shadow each card's body casts up onto its tab were
+   gone; v578 put back only the cards' hairlines. And the dark theme's 3D is a
+   HIGHLIGHT: the top hairline is drawn in the text colour, near-white there,
+   so it reads as light catching the card's edge. In light mode the same rule
+   draws a grey pencil line on white, and a white highlight would vanish on a
+   white card. On a light surface depth comes from SHADOW, so:
+   - the top hairline is fainter (10%, was 22%): an edge, not a line;
+   - the body casts a soft cool-grey shadow up onto its tab, as in dark, so the
+     tab looks tucked behind it;
+   - and a soft shadow under the card lifts it off the grey page.
+   Cards' bodies, the chart header's body strip and the option chain card's
+   edge layer, as before. More specific than the rule above, so their
+   !important wins; everything else in light mode still has no shadow. */
 .light .fcard::before,
 .light [data-chart-head-body],
 .light [data-chain-edge] {
   box-shadow:
-    inset 0 1px 0 color-mix(in oklab, var(--foreground) 22%, transparent),
-    inset 1px 0 0 color-mix(in oklab, var(--foreground) 5%, transparent),
-    inset -1px 0 0 color-mix(in oklab, var(--foreground) 5%, transparent) !important;
+    inset 0 1px 0 color-mix(in oklab, var(--foreground) 10%, transparent),
+    inset 1px 0 0 color-mix(in oklab, var(--foreground) 4%, transparent),
+    inset -1px 0 0 color-mix(in oklab, var(--foreground) 4%, transparent),
+    0 -8px 18px -10px rgba(15, 23, 42, 0.22),
+    0 10px 22px -14px rgba(15, 23, 42, 0.22) !important;
+}
+/* The More button: the dark theme's drop shadow, in a cool grey that reads on
+   the light bar, and a white catch-light along its top, which shows here
+   because the button's own fill is a shade darker than white. */
+.light [data-bottom-more] {
+  box-shadow:
+    0 4px 10px rgba(15, 23, 42, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
 }
 
 /* LIGHT MODE: the pale -300/-400 tints were chosen for dark surfaces and land
