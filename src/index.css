@@ -615,6 +615,13 @@ html.neu [data-neu-knob] [data-oi='knob-icon'], html.neu [data-oi='knob'] [data-
    which only made sense inside a box). */
 html.neu [data-no-well] {
     padding-inline: 0 !important;
+    /* And 4px above and below, from the box's 16px (Martin, 13 Dec 2026:
+       "Reduce the height of this card to keep the same gap between it and the
+       bottom bar as the gap between it and the card above"). With no box
+       round the rows the 16px was empty card, above the first row and below
+       the last; 24px off the AI Decision card brings its foot 28-29px above
+       the bottom bar on his screen, the same as the gap to the card above. */
+    padding-block: 4px !important;
     background: transparent !important;
     border-color: transparent !important;
     box-shadow: none !important;
