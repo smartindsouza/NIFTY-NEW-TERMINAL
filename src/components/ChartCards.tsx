@@ -217,12 +217,12 @@ export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions 
                 bar stood at exactly half with a ratio of 0.94; this one is
                 drawn to the figures, which is the same picture near 1 and says
                 something away from it. */}
-            <div className="relative mt-[7.67px] h-[8.33px]">
-              <div className="absolute inset-0 rounded-full overflow-hidden flex">
+            <div data-neu-bar="" className="relative mt-[7.67px] h-[8.33px]">
+              <div data-neu-strip="" className="absolute inset-0 rounded-full overflow-hidden flex">
                 <div data-oi="put-bar" style={{ width: `${(oi ? oi.put / (oi.put + oi.call) : 0.5) * 100}%`, background: OI_GREEN }} />
                 <div data-oi="call-bar" className="flex-1" style={{ background: RED }} />
               </div>
-              <div data-oi="knob" className="absolute top-1/2 h-[16.33px] w-[3.33px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground dark:bg-white" style={{ left: `${(oi ? oi.put / (oi.put + oi.call) : 0.5) * 100}%` }} />
+              <div data-oi="knob" data-neu-knob="" className="absolute top-1/2 h-[16.33px] w-[3.33px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground dark:bg-white" style={{ left: `${(oi ? oi.put / (oi.put + oi.call) : 0.5) * 100}%`, ['--f' as string]: oi ? oi.put / (oi.put + oi.call) : 0.5 }} />
             </div>
             <div className="mt-[8px] flex justify-between text-[12px] leading-4">
               <span className="font-semibold text-foreground/65">Put : Call Ratio</span>
@@ -243,11 +243,17 @@ export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions 
             <div className="-mt-[0.33px] flex justify-between text-[12px] leading-4 font-semibold text-foreground/95">
               <span data-day="low">{inr(day.low)}</span><span data-day="high">{inr(day.high)}</span>
             </div>
-            <div className="relative mt-[11.83px] h-[8.33px]">
-              <div className="absolute inset-0 rounded-full" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--primary) 70%, #ffffff), color-mix(in srgb, var(--primary) 70%, #000000))' }} />
-              <div className="absolute left-1/2 top-0 h-full w-[0.67px] -translate-x-1/2 bg-white" />
+            <div data-neu-bar="" className="relative mt-[11.83px] h-[8.33px]">
+              <div data-neu-strip="" className="absolute inset-0 rounded-full" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--primary) 70%, #ffffff), color-mix(in srgb, var(--primary) 70%, #000000))' }} />
+              <div data-neu-mid="" className="absolute left-1/2 top-0 h-full w-[0.67px] -translate-x-1/2 bg-white" />
+              {/* The bolt sits in a holder so the Neumorphic theme can turn the
+                  holder into the slider's round raised knob with the bolt on it
+                  (13 Dec 2026, Martin: "use the new slider design for these").
+                  Elsewhere the holder is just the bolt's size and draws nothing. */}
               {dayFrac !== null && (
-                <Zap data-day="bolt" size={19} strokeWidth={0} fill="#fff" className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_0_1px_rgba(0,0,0,0.55)] dark:drop-shadow-none" style={{ left: `${dayFrac * 100}%` }} />
+                <span data-neu-knob="" className="absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center" style={{ left: `${dayFrac * 100}%`, ['--f' as string]: dayFrac }}>
+                  <Zap data-day="bolt" size={19} strokeWidth={0} fill="#fff" className="drop-shadow-[0_0_1px_rgba(0,0,0,0.55)] dark:drop-shadow-none" />
+                </span>
               )}
             </div>
             <div className="mt-[23.83px] flex items-center text-[12px] leading-4 font-semibold whitespace-nowrap">

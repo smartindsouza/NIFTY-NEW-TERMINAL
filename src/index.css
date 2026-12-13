@@ -523,6 +523,54 @@ html.neu button[aria-selected='true'].bg-primary {
         inset -2px -2px 4px color-mix(in srgb, black 12%, transparent) !important;
 }
 
+/* THE ACCENT TABS GET THE PRIMARY BUTTONS' FINISH (Martin, 13 Dec 2026:
+   "Give a gradient color finish for the primary accent colored buttons", with
+   the Open Interest and Daily Range cards' "PCR" and "1D" tabs pointed at).
+   The same domed fill as the buttons above: lighter at the top left, deeper
+   at the bottom right, a faint highlight along the top. The tab keeps its
+   short accent glow rather than the buttons' shade, because its left part
+   runs under the title tab's slope and a shade there would show as a smudge. */
+html.neu .fcard-chip {
+    background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 82%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 85%, black));
+    box-shadow:
+        0 0 10px color-mix(in oklab, var(--primary) 35%, transparent),
+        inset 1px 1px 2px color-mix(in srgb, white 35%, transparent),
+        inset -2px -2px 4px color-mix(in srgb, black 12%, transparent) !important;
+}
+
+/* THE CARDS' BARS ARE THE COLOUR SLIDERS (Martin, 13 Dec 2026: "use the new
+   slider design for these as well"). The Open Interest split and the Daily
+   Range bar become the same groove as the colour sliders: 20px, pressed into
+   the card, with a rim, and the coloured strip lying 4px inside it. The marker
+   (OI's tick, the Daily Range bolt) becomes the sliders' round raised knob,
+   the bolt drawn on it in the accent. They are pictures, not controls (and their shadows are !important because light mode
+   strips every shadow that is not): nothing
+   about what they show or where the knob sits changed, only how it is drawn. */
+html.neu [data-neu-bar] {
+    height: 20px !important;
+    margin-block: 10px 12px !important;
+    border-radius: 9999px;
+    box-shadow:
+        inset 3px 3px 5px var(--neu-shade),
+        inset -3px -3px 5px var(--neu-glow),
+        2px 2px 4px var(--neu-shade),
+        -2px -2px 4px var(--neu-glow) !important;
+}
+html.neu [data-neu-bar] > [data-neu-strip] { inset: 4px !important; }
+html.neu [data-neu-bar] > [data-neu-mid] { top: 4px !important; height: 12px !important; }
+html.neu [data-neu-bar] > [data-neu-knob] {
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 9999px;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card)) !important;
+    box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), inset 1px 1px 1px color-mix(in srgb, white 35%, transparent) !important;
+}
+/* Like a slider's knob, it stops at the groove's ends rather than hanging half
+   off them: its centre travels from 15px in to 15px short of the far end, by
+   the same fraction (--f) the bar was drawn to. */
+html.neu [data-neu-bar] > [data-neu-knob] { left: calc(15px + (100% - 30px) * var(--f, 0.5)) !important; }
+html.neu [data-neu-knob] [data-day='bolt'] { fill: var(--primary); filter: none; }
+
 /* NO WELL FOR THE TRADE PLAN (Martin, 13 Dec 2026: "remove the punched
    background for this box"). Entry / Stop loss / Target 1 / Invalidation sit
    straight on the card, lined up with the card's other text (no side padding,
