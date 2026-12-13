@@ -621,6 +621,17 @@ html.neu :not(.grid) > .fcard:has(+ .fcard) { margin-block-end: 28px !important;
 html.neu .grid:has(> .fcard + .fcard) { row-gap: 24px; }
 html.neu [data-layout='cards'] { padding-top: 28px !important; }
 
+/* THE CHART'S DROP-DOWN LISTS OPEN IN FRONT AGAIN (Martin, 13 Dec 2026:
+   "Drop down list don't show up properly. They don't need the shadows").
+   The tab row's raised look is a drop-shadow FILTER, and a filter makes the
+   row its own layer, so the index and option lists that hang from its tabs
+   (z 60) could rise only within it: the price row (z 4, a sibling of the
+   whole head) covered them, and only a sliver showed above the price. While
+   a list is open the row has no filter, so the list rises over the price as
+   it does without the theme; and the lists carry no shadow of their own. */
+html.neu [data-chart-head] [data-layout='selector']:has([data-index-menu], [data-opt-menu]) { filter: none !important; }
+html.neu :is([data-index-menu], [data-opt-menu]) { box-shadow: none !important; }
+
 /* LIGHT MODE: the pale -300/-400 tints were chosen for dark surfaces and land
    at 1.5-3:1 against white — the sync icon and the FLAT badge in Martin's
    screenshot. Remapped to the -700 shades app-wide, which clear AA (4.5:1) on
