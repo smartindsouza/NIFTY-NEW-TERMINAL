@@ -183,7 +183,12 @@ export function Header() {
   // Institutional Flow is the fifth, where Diag was (18 Nov 2026; Martin:
   // "Remove the app diagnostic button in the bottom bar and bring the
   // institutional flow icon here"). App Diagnostics opens from the More sheet.
-  const primaryHrefs = ['/', '/advanced-chart', '/journal', '/news', '/institutional-flow'];
+  // THE ORDER, LEFT TO RIGHT AFTER MORE (13 Dec 2026). Martin: "Keep the
+  // more icon button as it is. Then from left to right, news, flow, journal,
+  // chart and home". Home is now at the right-hand end, nearest the thumb.
+  // The bar's accent line (BottomBarLine) finds the active tab by measuring
+  // it, so it follows the new order with nothing else to change.
+  const primaryHrefs = ['/news', '/institutional-flow', '/journal', '/advanced-chart', '/'];
   const closeDiagnostics = () => { try { window.dispatchEvent(new CustomEvent('close_diagnostics')); } catch (e) {} };
   const shortLabels: Record<string, string> = {
     '/': 'Home', '/advanced-chart': 'Chart', '/journal': 'Journal', '/news': 'News', '/institutional-flow': 'Flow',
