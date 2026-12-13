@@ -452,10 +452,10 @@ export function Dashboard() {
              const tone = pos < 0 || pos > 1 ? 'text-primary' : pos <= 0.2 ? 'text-emerald-400' : pos >= 0.8 ? 'text-rose-400' : 'text-muted-foreground';
              return (
                <div className="mt-4 mb-4">
-                 <div className="relative h-2 w-full rounded-full overflow-visible bg-muted">
+                 <div data-sr-bar="" className="relative h-2 w-full rounded-full overflow-visible bg-muted">
                    <div className="absolute inset-y-0 left-0 w-[20%] rounded-l-full bg-emerald-500/25" />
                    <div className="absolute inset-y-0 right-0 w-[20%] rounded-r-full bg-rose-500/25" />
-                   <div className="absolute -top-1.5 w-3 h-5 -translate-x-1/2 rounded-sm bg-foreground shadow"
+                   <div data-sr-knob="" className="absolute -top-1.5 w-3 h-5 -translate-x-1/2 rounded-sm bg-foreground shadow"
                         style={{ left: `${clamped * 100}%` }} title={`Spot ${spot.toFixed(2)}`} />
                    <p className="absolute top-4 left-0 text-[10px] text-muted-foreground font-mono">S {sup}</p>
                    <p className="absolute top-4 right-0 text-[10px] text-muted-foreground font-mono">R {res}</p>

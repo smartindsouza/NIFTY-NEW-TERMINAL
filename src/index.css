@@ -1964,3 +1964,26 @@ html.neu [data-seg] {
     background: var(--card);
     box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow), var(--neu-btn-hi, inset 0 0 0 transparent) !important;
 }
+
+/* THE SUPPORT-RESISTANCE BAR IS A GROOVE (Martin, 13 Dec 2026, of the bar
+   under BEAR:BULL on Home's AI Decision card: "Add some depth effect to the
+   inner part of this slider"). It is pressed into the card like the
+   sliders' groove (NEUMORPHIC SLIDERS): shaded inside along its top, lit
+   along its bottom. The shading is drawn by an ::after laid OVER the green
+   and red end zones, not as the bar's own inset shadow, because the zones
+   are children with their own fill and would paint over a shadow drawn
+   in the bar's background; the spot knob is lifted above that layer so the
+   groove's shade does not fall across it. */
+html.neu [data-sr-bar] { background: var(--background) !important; }
+html.neu [data-sr-bar]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow:
+        inset 2px 2px 3px var(--neu-shade),
+        inset -2px -2px 3px var(--neu-glow),
+        inset 0 1px 1px var(--neu-shade) !important;
+}
+html.neu [data-sr-bar] > [data-sr-knob] { z-index: 1; }
