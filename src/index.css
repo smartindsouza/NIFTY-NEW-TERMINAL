@@ -279,7 +279,7 @@ html.neu.light, html.neu.light .light {
     --input: #e4e8ee;
     --sidebar: #e4e8ee;
     --border: rgba(163, 177, 198, 0.35);
-    --neu-shade: rgba(163, 177, 198, 0.8);
+    --neu-shade: rgba(163, 177, 198, 0.7);
     --neu-glow: rgba(255, 255, 255, 0.95);
 }
 html.neu.dark, html.neu.dark .dark {
@@ -292,12 +292,15 @@ html.neu.dark, html.neu.dark .dark {
     --input: #272a31;
     --sidebar: #272a31;
     --border: rgba(255, 255, 255, 0.06);
-    --neu-shade: rgba(0, 0, 0, 0.55);
+    /* .45, from .55 (Martin, 13 Dec 2026: the shadows under the cards were
+       "a little too much which makes them floating instead of neumorphic").
+       With the 4px offset (from 6px) a card sits on the page, not above it. */
+    --neu-shade: rgba(0, 0, 0, 0.45);
     --neu-glow: rgba(255, 255, 255, 0.07);
 }
 html.neu .fcard,
 html.neu [data-chart-head] [data-layout='selector'] {
-    filter: drop-shadow(6px 6px 8px var(--neu-shade)) drop-shadow(-5px -5px 7px var(--neu-glow)) !important;
+    filter: drop-shadow(4px 4px 6px var(--neu-shade)) drop-shadow(-5px -5px 7px var(--neu-glow)) !important;
 }
 /* THE CHART PAGE'S CARD HAS EDGES TOO (13 Dec 2026). Martin, with the switch
    on: "the left and right edge are missing. Also the bottom edge below the
@@ -337,7 +340,7 @@ html.neu [data-chart-head] [data-layout='selector'] {
         background: var(--card);
         z-index: -1;
         pointer-events: none;
-        box-shadow: 6px 6px 12px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
+        box-shadow: 4px 4px 9px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
         clip-path: inset(0 -30px -30px -30px);
     }
     /* ITS BOTTOM EDGE IS DRAWN FROM BELOW. On a phone the chart page's frame
@@ -358,7 +361,7 @@ html.neu [data-chart-head] [data-layout='selector'] {
         right: var(--card-gutter, 16px);
         border-radius: 0 0 34px 34px;
         pointer-events: none;
-        box-shadow: 6px 6px 12px var(--neu-shade) !important;
+        box-shadow: 4px 4px 9px var(--neu-shade) !important;
         clip-path: inset(40px -30px -30px -30px);
     }
 }
@@ -369,7 +372,7 @@ html.neu [data-chart-head] [data-layout='selector'] {
    but the color is still there"). That card keeps only its shadow. */
 html.neu [data-layout='cards'] > .fcard:first-child {
     /* 12px down with an 8px blur, so not even the shadow reaches above it. */
-    filter: drop-shadow(6px 12px 8px var(--neu-shade)) !important;
+    filter: drop-shadow(4px 8px 6px var(--neu-shade)) !important;
 }
 html.neu .fcard::before,
 html.neu [data-chart-head-body],
@@ -540,7 +543,17 @@ html.neu body::before {
     pointer-events: none;
     background: linear-gradient(170deg, var(--neu-top) 0%, var(--background) 45%, var(--neu-bottom) 100%);
 }
-html.neu body { background-color: var(--neu-bottom); }
+/* The page's own colour is the gradient's TOP colour (Martin, 13 Dec 2026:
+   "remove this dark background under the status bar"). It was the bottom
+   colour, and on his iPhone the whole strip under the status bar came out
+   exactly that (#1f2025 sampled from his screenshot) while the app's own
+   strip there (data-status-strip, the top colour) and the fixed gradient
+   layer showed in Chrome. iPhone Safari fills the status-bar area of a home-
+   screen app from the page's background colour, not from what is drawn
+   there, so that colour has to be the one at the top of the screen. It shows
+   nowhere else: the gradient layer covers the page, and the backing under
+   the bottom bar paints the bottom colour itself. */
+html.neu body { background-color: var(--neu-top); }
 html.neu [data-app-shell] { background-color: transparent !important; }
 html.neu [data-status-strip] { background-color: var(--neu-top) !important; }
 html.neu [data-bottom-backdrop] { background-color: var(--neu-bottom) !important; }
@@ -570,7 +583,7 @@ html.neu [data-journal-trades] { padding-top: 12px; }
 html.neu [data-news-list] > * + * { margin-top: 22px !important; }
 html.neu [data-news-card] {
     background: var(--card) !important;
-    box-shadow: 6px 6px 12px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
+    box-shadow: 4px 4px 9px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
 }
 
 /* THE OPTION CHAIN CARD IN NEUMORPHIC (Martin, 13 Dec 2026, on his iPhone:
@@ -590,7 +603,7 @@ html.neu [data-chain-sheet='open-top'] { background: transparent !important; }
    the flat colour that used to fill it. */
 html.neu [data-chain-sheet='open-top'] > div:first-child {
     border-top-left-radius: 0 !important;
-    box-shadow: 6px 6px 12px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
+    box-shadow: 4px 4px 9px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
     clip-path: inset(0 -30px -30px -30px);
 }
 
