@@ -327,7 +327,7 @@ html.neu [data-chart-head] [data-layout='selector'] {
            square-topped shadow beside that corner (Martin: "there's some
            kind of shadow glitch here"). Square at the top, so the two meet
            in a straight line down the sides. */
-        top: 104px;
+        top: 114px;
         bottom: 0;
         left: var(--card-gutter, 16px);
         right: var(--card-gutter, 16px);
@@ -340,8 +340,23 @@ html.neu [data-chart-head] [data-layout='selector'] {
         background: var(--card);
         z-index: -1;
         pointer-events: none;
-        box-shadow: 4px 4px 9px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
-        clip-path: inset(0 -30px -30px -30px);
+        /* NO SEAM WHERE IT MEETS THE TAB ROW (13 Dec 2026; Martin: "There's a
+           strange shadow break in the chart as well as option chain screen").
+           The tab row (the selector, 98px tall, its last 34px the top of the
+           card's body) casts its own glow and shade, and this shape used to
+           start 10px above the row's foot with its shadow cut off square at
+           its top. For those 10px both shadows lay on the page beside the
+           card, so the edge had a brighter band with a hard top: the break.
+           Now the shape starts exactly at the row's foot (114px below the
+           frame's top; the row ends 126px down the screen and the frame begins
+           12px down), and its shadow is not cut: it fades in over the same
+           distance the row's fades out, so down the side the two hand over
+           without a step. Its blur is twice the row's drop-shadow, because a
+           box-shadow's blur is a radius and a drop-shadow's is a standard
+           deviation: 12px and 14px here are the row's 6px and 7px. Above its
+           top the shadow falls behind the row's body strip, which is opaque,
+           so nothing extra shows over the card. */
+        box-shadow: 4px 4px 12px var(--neu-shade), -5px -5px 14px var(--neu-glow) !important;
     }
     /* ITS BOTTOM EDGE IS DRAWN FROM BELOW. On a phone the chart page's frame
        is overflow:hidden (it sizes the first screen), so the shape's shadow is
@@ -736,8 +751,36 @@ html.neu [data-chain-sheet='open-top'] { background: transparent !important; }
    the flat colour that used to fill it. */
 html.neu [data-chain-sheet='open-top'] > div:first-child {
     border-top-left-radius: 0 !important;
-    box-shadow: 4px 4px 9px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
-    clip-path: inset(0 -30px -30px -30px);
+}
+/* ITS SHADOW IS CAST BY A SHAPE BEHIND IT, AS ON THE CHART PAGE (13 Dec 2026;
+   Martin: "There's a strange shadow break in the chart as well as option
+   chain screen"). The card itself cast it, cut square at its top. But the
+   card starts 34px up inside the tab row (it is the body strip under the
+   tabs), and the row casts its own shadow down to its foot, so for those 34px
+   the two lay on top of each other beside the card: a brighter band with a
+   hard top edge, and a sharper, darker shadow than the cards' (a 9-10px
+   box-shadow is half the blur of the row's 6-7px drop-shadow). Now a shape
+   the card's width starts at the row's foot (34px down the sheet) and casts
+   the chart page's shadow, uncut, so it fades in as the row's fades out. The
+   sheet is position:fixed with a z-index, so z-index -1 puts the shape above
+   the sheet's (see-through) background and under the card, whose face hides
+   it; above the shape's top its glow lies behind the opaque card. */
+/* While the chain is open, the chart page's card under it casts nothing: the
+   sheet is see-through beside its card, so the chart card's shadow showed in
+   the same gutters as the chain card's and the two added up into a brighter
+   band from the tab row's foot down. */
+html.neu:has([data-chain-sheet='open-top']) [data-layout='page']:has([data-chart-head])::before { box-shadow: none !important; }
+html.neu [data-chain-sheet='open-top']::before {
+    content: '';
+    position: absolute;
+    top: 34px;
+    bottom: 0;
+    left: var(--card-gutter, 16px);
+    right: var(--card-gutter, 16px);
+    border-radius: 0 0 34px 34px;
+    z-index: -1;
+    pointer-events: none;
+    box-shadow: 4px 4px 12px var(--neu-shade), -5px -5px 14px var(--neu-glow) !important;
 }
 
 /* MORE ROOM BETWEEN CARDS (Martin, 13 Dec 2026: "a little more gap in
