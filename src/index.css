@@ -575,7 +575,18 @@ html.neu [data-neu-bar] > [data-neu-knob] {
    off them: its centre travels from 15px in to 15px short of the far end, by
    the same fraction (--f) the bar was drawn to. */
 html.neu [data-neu-bar] > [data-neu-knob] { left: calc(15px + (100% - 30px) * var(--f, 0.5)) !important; }
-html.neu [data-neu-knob] [data-day='bolt'] { fill: var(--primary); filter: none; }
+/* THE KNOBS' ICONS (13 Dec 2026, Martin: "Add an icon inside the knobs for
+   these sliders and add a drop shadow for the icons"): the Open Interest knob
+   carries the card's scales, the Daily Range knob its bolt, both in the
+   accent, each casting a small shadow down and to the right onto the knob as
+   if raised off it. The shadow is !important because light mode strips every
+   filter that is not. */
+html.neu [data-neu-knob] [data-knob-icon] {
+    display: block !important;
+    color: var(--primary);
+    filter: drop-shadow(1px 2px 1.5px var(--neu-shade)) !important;
+}
+html.neu [data-neu-knob] [data-day='bolt'] { fill: var(--primary); }
 
 /* NO WELL FOR THE TRADE PLAN (Martin, 13 Dec 2026: "remove the punched
    background for this box"). Entry / Stop loss / Target 1 / Invalidation sit

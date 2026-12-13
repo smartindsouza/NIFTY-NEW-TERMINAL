@@ -222,7 +222,13 @@ export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions 
                 <div data-oi="put-bar" style={{ width: `${(oi ? oi.put / (oi.put + oi.call) : 0.5) * 100}%`, background: OI_GREEN }} />
                 <div data-oi="call-bar" className="flex-1" style={{ background: RED }} />
               </div>
-              <div data-oi="knob" data-neu-knob="" className="absolute top-1/2 h-[16.33px] w-[3.33px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground dark:bg-white" style={{ left: `${(oi ? oi.put / (oi.put + oi.call) : 0.5) * 100}%`, ['--f' as string]: oi ? oi.put / (oi.put + oi.call) : 0.5 }} />
+              {/* The scales inside are only shown in Neumorphic, where this tick becomes
+                  the slider's round knob (13 Dec 2026, Martin: "Add an icon inside the
+                  knobs for these sliders"). Elsewhere the knob is a 3px tick, too thin
+                  to hold anything, and the icon stays hidden. */}
+              <div data-oi="knob" data-neu-knob="" className="absolute top-1/2 flex h-[16.33px] w-[3.33px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-foreground dark:bg-white" style={{ left: `${(oi ? oi.put / (oi.put + oi.call) : 0.5) * 100}%`, ['--f' as string]: oi ? oi.put / (oi.put + oi.call) : 0.5 }}>
+                <Scale data-knob-icon="" size={15} strokeWidth={2.4} className="hidden" />
+              </div>
             </div>
             <div className="mt-[8px] flex justify-between text-[12px] leading-4">
               <span className="font-semibold text-foreground/65">Put : Call Ratio</span>
@@ -252,7 +258,7 @@ export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions 
                   Elsewhere the holder is just the bolt's size and draws nothing. */}
               {dayFrac !== null && (
                 <span data-neu-knob="" className="absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center" style={{ left: `${dayFrac * 100}%`, ['--f' as string]: dayFrac }}>
-                  <Zap data-day="bolt" size={19} strokeWidth={0} fill="#fff" className="drop-shadow-[0_0_1px_rgba(0,0,0,0.55)] dark:drop-shadow-none" />
+                  <Zap data-day="bolt" data-knob-icon="" size={19} strokeWidth={0} fill="#fff" className="drop-shadow-[0_0_1px_rgba(0,0,0,0.55)] dark:drop-shadow-none" />
                 </span>
               )}
             </div>
