@@ -812,9 +812,45 @@ html.neu [data-pane-knob] {
     padding-top: var(--fc-top);
 }
 [data-scalp-card] > .fcard-top { clip-path: none; }
-[data-scalp-card] [data-scalp='tab'] { gap: 4px; padding-left: 12px; }
+/* THE TABS ARE THE CHART PAGE'S WIDTHS (13 Dec 2026; Martin: "change the top
+   tabs width (both left and right tabs) and keep them same as the chart
+   screen"). There the row of tabs stops 46px short of the card's right edge
+   (room for the AI button) and is split so the left tab is half of it less
+   26px and the accent tab, which starts under the left tab's slope, half of
+   it plus 26px: 155px and 207px on a 408px card. The same sums here, with
+   the chart page's padding in each (18px either side of the name; the
+   accent tab's text clear of the slope by 58px). */
+[data-scalp-card] > .fcard-top > [data-scalp='tab'] {
+    flex: 0 0 calc((100% - 46px - 52px) / 2) !important;
+    max-width: none;
+    gap: 4px;
+    padding: 0 18px var(--fc-tuck) 12px;
+}
 [data-scalp-card] [data-scalp='tab'] [data-scalp='back'] svg { color: var(--foreground); }
-[data-scalp-card] > .fcard-chip { padding: 0 6px var(--fc-tuck) calc(var(--fc-slope) - 8px); }
+[data-scalp-card] > .fcard-top > .fcard-chip {
+    flex: 0 0 calc((100% - 46px + 52px) / 2);
+    width: auto;
+    margin: 24px 0 0 0;
+    padding: 0 10px var(--fc-tuck) 58px;
+}
+/* THE TOP RIGHT CORNER HAS ITS SHADOW (13 Dec 2026; Martin, with the
+   card's top right corner ringed: "The shadow here is missing"). The body's
+   shadow starts at the tabs' foot, 34px below the body's top edge, so that
+   it adds no second shadow across the tabs; but past the accent tab's end
+   the body's top edge and corner had no shadow at all. As on the chart page
+   (data-chart-head-body), a strip of the card's colour is laid along the
+   body's top edge inside the tabs' row, which carries the tabs' shadow, so
+   the corner is lifted with them. The body itself covers the strip's face. */
+[data-scalp-card] [data-scalp-head-body] {
+    position: absolute;
+    top: var(--fc-top);
+    left: 0;
+    right: 0;
+    height: var(--fc-tuck);
+    border-radius: 34px 34px 0 0;
+    background: var(--card);
+    pointer-events: none !important;
+}
 [data-scalp-body] {
     position: relative;
     background: var(--card);

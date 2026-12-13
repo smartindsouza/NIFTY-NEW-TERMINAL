@@ -261,6 +261,10 @@ function ScalpScreen({ onClose }: { onClose: () => void }) {
           <span>ScalperX</span>
         </div>
         <div data-scalp-pills="" className="fcard-chip" />
+        {/* The body's top edge, inside the tabs' row so it takes their shadow
+            (as the chart page's data-chart-head-body does): see THE TOP RIGHT
+            CORNER HAS ITS SHADOW in src/index.css. */}
+        <div aria-hidden="true" data-scalp-head-body="" />
       </div>
       <div ref={bodyRef} data-scalp-body="" className="flex flex-col flex-1 min-h-0">
         {/* Neither pane is ever squeezed below what it must keep: its two lines
