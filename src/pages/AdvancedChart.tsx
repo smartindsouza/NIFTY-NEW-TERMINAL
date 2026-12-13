@@ -5891,8 +5891,26 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
           .then(t => {
             if (t && t.isTradingDay === false) return;
             if (localStorage.getItem('hLevelsPromptedFor') === d) return;
-            localStorage.setItem('hLevelsPromptedFor', d);
-            setIsEditingHLevels(true);
+            // TODAY'S LEVELS ALREADY IN (13 Dec 2026): the server now reads them off
+            // the Telegram channel's screenshot each morning ("fetch it every morning
+            // from there instead of inputting the values myself"). If today's set
+            // is filed, there is nothing to ask: load it (a chart opened before
+            // 08:02 still holds yesterday's) and skip the pop-up.
+            return fetch(`/api/h-levels?limit=1&symbol=${underlyingRef.current}`)
+              .then(r => r.json())
+              .catch(() => null)
+              .then((j: any) => {
+                if (localStorage.getItem('hLevelsPromptedFor') === d) return;
+                localStorage.setItem('hLevelsPromptedFor', d);
+                const row = j?.rows?.[0];
+                if (row && row.date === d && Array.isArray(row.levels) && row.levels.length === 6) {
+                  const norm = row.levels.map((v: any) => Math.round(Number(v) || 0));
+                  lastServerLevelsRef.current = JSON.stringify(norm);   // came from the server: never echo it back
+                  setHLevels(norm);
+                  return;
+                }
+                setIsEditingHLevels(true);
+              });
           })
           .catch(() => {
             // Server unreachable: fall back to the weekday check already done

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FolderCard } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
-import { Layers, Trash2, Save, CalendarDays } from 'lucide-react';
+import { Layers, Trash2, Save, CalendarDays, Send, Image as ImageIcon } from 'lucide-react';
 
 // Daily journal for the externally-supplied "H levels" (calculation undisclosed).
 // Purpose: collect a clean dated series for 1-2+ months, then reverse-engineer
@@ -12,6 +12,61 @@ const istToday = () => {
   const x = new Date(Date.now() + 5.5 * 3600 * 1000);
   return `${x.getUTCFullYear()}-${String(x.getUTCMonth() + 1).padStart(2, '0')}-${String(x.getUTCDate()).padStart(2, '0')}`;
 };
+
+const ampm = (hm: string | null | undefined) => {
+  if (!hm) return '';
+  const [h, m] = hm.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+};
+const SYM: Record<string, string> = { NIFTY: 'NIFTY', BANKNIFTY: 'Bank Nifty', SENSEX: 'SENSEX' };
+
+/** TELEGRAM FEED (13 Dec 2026). Martin: "Can you fetch it every morning from there
+ *  instead of inputting the values myself". The server reads the channel's
+ *  screenshot each trading morning and files the levels; this shows what it did
+ *  today, with each screenshot one tap away so a reading can be checked. */
+function TelegramFeedCard() {
+  const { data } = useQuery({
+    queryKey: ['h-feed-status'],
+    queryFn: async () => (await fetch('/api/h-levels/feed/status')).json(),
+    refetchInterval: 120000,
+  });
+  const log: any[] = data?.log || [];
+  const saved = log.filter(l => l.levels).length;
+  const chip = !data ? '…' : !data.telegram ? 'Telegram off' : saved ? `${saved} read today` : 'Waiting';
+  return (
+    <FolderCard title="Telegram feed" icon={<Send className="w-4 h-4" />} chip={chip} chipTone={!data?.telegram ? 'down' : saved ? 'up' : 'muted'} className="mb-4">
+      <div className="px-4 pb-1 space-y-2">
+        <p className="text-[11px] text-muted-foreground">
+          Reads {data?.channel || 'the channel'}'s H levels picture every trading morning (7:45 AM – noon) and fills them in for you.
+          {data && !data.telegram && ' Telegram is not logged in — log in on the Signals page.'}
+          {data?.lastError && ` Last check failed: ${data.lastError}`}
+        </p>
+        {log.length === 0 && <p className="text-xs text-muted-foreground">{data?.lastRun ? `Nothing posted yet today (checked ${ampm(data.lastRun)}).` : 'Nothing read yet today.'}</p>}
+        {log.map((l, i) => (
+          <div key={i} className="rounded-xl bg-muted/40 px-3 py-2 text-xs space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-semibold">{l.symbol ? SYM[l.symbol] || l.symbol : 'Picture'}</span>
+              <span className="text-muted-foreground">posted {ampm(l.posted_ist)}</span>
+              <span className={cn('ml-auto', l.levels && l.result === 'saved' ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground')}>{l.result}</span>
+            </div>
+            {l.levels && (
+              <div className="flex flex-wrap gap-1.5">
+                {l.levels.map((v: number, j: number) => (
+                  <span key={j} className={cn('px-1.5 py-0.5 rounded bg-muted/60 font-mono', j < 2 ? 'text-rose-600 dark:text-rose-400' : j < 4 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400')}>{v.toLocaleString('en-IN')}</span>
+                ))}
+              </div>
+            )}
+            {l.msg_id && (
+              <a href={`/api/h-levels/feed/image?msg=${l.msg_id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] text-primary">
+                <ImageIcon className="w-3 h-3" /> See the screenshot
+              </a>
+            )}
+          </div>
+        ))}
+      </div>
+    </FolderCard>
+  );
+}
 
 export default function HLevels() {
   // Each index keeps its own levels, so the journal is browsed one index at a
@@ -66,6 +121,8 @@ export default function HLevels() {
           ))}
         </div>
       </FolderCard>
+
+      <TelegramFeedCard />
 
       {/* Entry */}
       <div className="bg-card p-4 mb-4 fcard-plain">

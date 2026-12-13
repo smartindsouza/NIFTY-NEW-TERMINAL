@@ -4047,7 +4047,7 @@ setInterval(() => {
   // is moved to another region (27 Nov 2026; see server/data_backup.ts). To be
   // taken out again in the release after the move.
   registerDataBackup(app, { dataDir: KITE_DATA_DIR, pinOk: signalPinOk, pinConfigured: () => !!process.env.SIGNALS_PIN });
-  registerHLevelsFeed(app);
+  registerHLevelsFeed(app, { db, isTradingDay: (d: string) => !calIsNseHoliday(d) });
   registerSignalTrader(app, {
     db,
     getKiteClient,
