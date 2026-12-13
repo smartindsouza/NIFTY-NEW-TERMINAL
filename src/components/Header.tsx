@@ -7,8 +7,10 @@ import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { useGlobalWebSocket } from '../hooks/useWebSocket';
 import { useNotifications } from '../hooks/useNotifications';
+import { useBelowBarFade } from '../hooks/useBelowBarFade';
 
 export function Header() {
+  useBelowBarFade();
   const [location] = useLocation();
   const { status: wsStatus } = useGlobalWebSocket();
   const { unreadCount } = useNotifications();
