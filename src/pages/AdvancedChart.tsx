@@ -21175,17 +21175,32 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                   little bit of gap between the 2". They were 2px apart, so the
                   switches' outlines all but touched the buttons. */}
               <div className="flex justify-center items-center gap-2 mb-2">
-                <div data-scalp="product" className="grid grid-cols-2 items-center w-[156px] h-[34px] rounded-full border border-foreground/15 bg-card p-1 text-[12px] leading-none font-bold">
-                  {(['NRML', 'MIS'] as const).map((p) => (
+              {/* ONE BAR, TWO HALVES (13 Dec 2026). Martin, with a picture of a
+                  segmented bar (Today | Week | Month, the chosen one filled to the
+                  bar's edge): "Use this design (with 2 buttons side by side and
+                  not 3) for the NRML/MIS and MARKET/LIMIT buttons." Each switch
+                  was an outlined pill with a smaller lit pill floating inside it.
+                  Now it is one pill split down the middle: the chosen half is
+                  filled with the accent right out to the pill's edge, square
+                  where it meets the other half and round at its own end, and
+                  the other half is the bar's own surface. A hairline marks the
+                  middle (data-seg-split), under the lit half's square edge. The
+                  bar's raised look in neumorphic mode is in src/index.css
+                  (SEGMENTED SWITCHES). Each half is still pressed over the
+                  bar's whole height. */}
+                <div data-scalp="product" data-seg="" className="relative grid grid-cols-2 items-stretch w-[156px] h-[34px] rounded-full overflow-hidden border border-foreground/15 bg-card text-[12px] leading-none font-bold">
+                  <span aria-hidden="true" data-seg-split="" />
+                  {(['NRML', 'MIS'] as const).map((p, i) => (
                     <button key={p} type="button" data-product={p} aria-pressed={scalpProduct === p} onClick={() => { if (scalpProduct !== p) setScalpProduct(p); }}
-                      className={`relative h-6 w-full rounded-full after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] ${scalpProduct === p ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>{p}</button>
+                      className={`no-pill relative h-full w-full ${i === 0 ? 'rounded-l-full rounded-r-none' : 'rounded-r-full rounded-l-none'} ${scalpProduct === p ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>{p}</button>
                   ))}
                 </div>
-                <div data-scalp="mode" className="grid grid-cols-2 items-center w-[156px] h-[34px] rounded-full border border-foreground/15 bg-card p-1 text-[12px] leading-none font-bold">
+                <div data-scalp="mode" data-seg="" className="relative grid grid-cols-2 items-stretch w-[156px] h-[34px] rounded-full overflow-hidden border border-foreground/15 bg-card text-[12px] leading-none font-bold">
+                  <span aria-hidden="true" data-seg-split="" />
                   <button type="button" data-mode="market" aria-pressed={!atOn} onClick={() => { if (atOn) atOff(); }}
-                    className={`relative h-6 w-full rounded-full after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] ${!atOn ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>MARKET</button>
+                    className={`no-pill relative h-full w-full rounded-l-full rounded-r-none ${!atOn ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>MARKET</button>
                   <button type="button" data-mode="at" aria-pressed={atOn} onClick={() => { if (!atOn) onScalpAt?.(() => ({ on: true, src: 'option', optPx: null, spotPx: null })); }}
-                    className={`relative h-6 w-full rounded-full after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-[''] ${atOn ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>LIMIT</button>
+                    className={`no-pill relative h-full w-full rounded-r-full rounded-l-none ${atOn ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>LIMIT</button>
                 </div>
               </div>
               <div className="flex items-center h-9">
