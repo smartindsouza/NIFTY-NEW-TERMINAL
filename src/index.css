@@ -615,6 +615,22 @@ html.neu .fcard-chip {
         inset 0 -4px 4px -3px color-mix(in srgb, color-mix(in srgb, var(--primary) 40%, black) 55%, transparent) !important;
 }
 
+/* The chart page's accent tab (the option's name, next to the index's
+   search tab) is the same kind of tab but not an .fcard-chip, so it had a
+   flat accent fill with no rims (Martin, 13 Dec 2026, of the SENSEX 84900 CE
+   tab: "this accent colored tab is missing the inner shadows"). It takes the
+   accent tabs' finish and rims too. */
+@media (max-width: 767px) {
+    html.neu [data-chart-head] [data-ctab='opt'] {
+        background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 82%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 85%, black));
+        box-shadow:
+            inset 0 1px 0 color-mix(in srgb, white 45%, transparent),
+            inset 0 4px 4px -3px color-mix(in srgb, white 30%, transparent),
+            inset 0 -1px 0 color-mix(in srgb, color-mix(in srgb, var(--primary) 45%, black) 80%, transparent),
+            inset 0 -4px 4px -3px color-mix(in srgb, color-mix(in srgb, var(--primary) 40%, black) 55%, transparent) !important;
+    }
+}
+
 /* THE CARDS' BARS ARE THE COLOUR SLIDERS (Martin, 13 Dec 2026: "use the new
    slider design for these as well"). The Open Interest split and the Daily
    Range bar become the colour sliders' kind of groove, pressed into the card
@@ -2008,3 +2024,22 @@ html.neu [data-sr-bar]::after {
         inset 0 1px 1px var(--neu-shade) !important;
 }
 html.neu [data-sr-bar] > [data-sr-knob] { z-index: 1; }
+
+/* SWITCHES THAT ARE ON GET THE COLOURED BUTTONS' RIMS (Martin, 13 Dec 2026:
+   "Pls find any other tabs or cards or buttons that are missing their inner
+   shadows"). A scan of every screen in the theme for filled colour without
+   an inner shadow found, besides the chart's option tab, the toggle switches'
+   tracks: Telegram Signals' trail switches, the Jodi card's Practice
+   switch, RSI Backtest's three, and the option chain's Greeks switch (blue).
+   Each is a coloured pill holding a white knob; when on it now carries the
+   same soft light along its top and shade along its bottom as the coloured
+   buttons. The rims are thinner (3px, not 4px) to suit a 12-18px track. Off,
+   a track is grey and stays as it was. */
+html.neu :is(
+    button span.rounded-full.bg-primary:has(> span.absolute.rounded-full.bg-white),
+    [role='switch'][aria-checked='true'] > span.rounded-full:has(> span.absolute.rounded-full.bg-white)
+) {
+    box-shadow:
+        inset 0 3px 3px -2px color-mix(in srgb, white 35%, transparent),
+        inset 0 -3px 3px -2px color-mix(in srgb, black 35%, transparent) !important;
+}
