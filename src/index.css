@@ -2093,3 +2093,17 @@ html.neu.light :is(
     -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
+
+/* THE HEATMAP'S TILES ARE PRESSED IN, LIKE THE SLIDERS' GROOVE (Martin, 13
+   Dec 2026: "Add the same depth effect as the sliders for these individual
+   boxes for the futures heatmap"). Each tile keeps its colour (inline, by
+   the size of the move) and carries the groove's inset shading over it:
+   darker along its top and left, lit along its bottom and right. The tile
+   has no filled children, so its own inset shadow shows above its colour.
+   !important because the light theme strips every shadow that is not. */
+html.neu [data-heatmap-tile] {
+    box-shadow:
+        inset 2px 2px 3px var(--neu-shade),
+        inset -2px -2px 3px var(--neu-glow),
+        inset 0 1px 1px var(--neu-shade) !important;
+}
