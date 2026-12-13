@@ -885,6 +885,11 @@ html.neu [data-pane-knob] {
     padding-left: 14px !important;
     padding-right: 14px !important;
     padding-bottom: 14px !important;
+    /* "Keep a small gap (padding) in between here" (Martin, 13 Dec 2026, with
+       the line between the option chart's foot and the NRML | MIS and MARKET
+       | LIMIT switches marked): 10px there, from 4px, so the switches and
+       their shadow no longer sit on the chart's last candles. */
+    padding-top: 10px !important;
 }
 html.neu [data-scalp-top] {
     filter: drop-shadow(4px 4px 6px var(--neu-shade)) drop-shadow(-5px -5px 7px var(--neu-glow)) !important;
