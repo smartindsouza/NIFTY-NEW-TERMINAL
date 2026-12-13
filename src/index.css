@@ -594,6 +594,21 @@ html.neu [data-chain-sheet='open-top'] > div:first-child {
     clip-path: inset(0 -30px -30px -30px);
 }
 
+/* MORE ROOM BETWEEN CARDS (Martin, 13 Dec 2026: "a little more gap in
+   between the cards"). Each raised card casts a shade 6-12px below it and the
+   next one's glow reaches 5-10px above, so at the pages' 16px (12px on Flow)
+   the two met and the gap read as one dark band. 12px more on every pair of
+   stacked cards, added to whatever spacing the page already has (space-y,
+   grid gap), and the same below the chart card. The space goes BELOW a card
+   that has another after it: the pages' space-y puts its margin there too,
+   and a margin on the next card's top instead just overlaps it (block margins
+   collapse to the larger one), which is how the first attempt changed
+   nothing. A grid of cards (Flow) has no margins to overlap; its row gap
+   grows instead. */
+html.neu :not(.grid) > .fcard:has(+ .fcard) { margin-block-end: 28px !important; }
+html.neu .grid:has(> .fcard + .fcard) { row-gap: 24px; }
+html.neu [data-layout='cards'] { padding-top: 28px !important; }
+
 /* LIGHT MODE: the pale -300/-400 tints were chosen for dark surfaces and land
    at 1.5-3:1 against white — the sync icon and the FLAT badge in Martin's
    screenshot. Remapped to the -700 shades app-wide, which clear AA (4.5:1) on
