@@ -546,14 +546,19 @@ html.neu .fcard-chip {
 
 /* THE CARDS' BARS ARE THE COLOUR SLIDERS (Martin, 13 Dec 2026: "use the new
    slider design for these as well"). The Open Interest split and the Daily
-   Range bar become the same groove as the colour sliders: 20px, pressed into
-   the card, with a rim, and the coloured strip lying 4px inside it. The marker
-   (OI's tick, the Daily Range bolt) becomes the sliders' round raised knob,
-   the bolt drawn on it in the accent. They are pictures, not controls (and their shadows are !important because light mode
-   strips every shadow that is not): nothing
-   about what they show or where the knob sits changed, only how it is drawn. */
+   Range bar become the colour sliders' kind of groove, pressed into the card
+   with a rim, slimmer than theirs (14px, the coloured strip 3px inside it). The
+   marker (OI's tick, the Daily Range bolt) becomes a round raised knob (26px)
+   with an icon on it in the accent. They are pictures, not controls: nothing
+   about what they show or where the knob sits changed, only how it is drawn.
+   Their shadows are !important because light mode strips every shadow that
+   is not. */
 html.neu [data-neu-bar] {
-    height: 20px !important;
+    /* 14px, with an 8px strip (13 Dec 2026, Martin: "Reduce the height of
+       these colored sliders"): it was the colour sliders' 20px groove with a
+       12px strip, and on a card of figures that read as a control. The strip is
+       now the bar's original 8px again. */
+    height: 14px !important;
     margin-block: 10px 12px !important;
     border-radius: 9999px;
     box-shadow:
@@ -562,19 +567,19 @@ html.neu [data-neu-bar] {
         2px 2px 4px var(--neu-shade),
         -2px -2px 4px var(--neu-glow) !important;
 }
-html.neu [data-neu-bar] > [data-neu-strip] { inset: 4px !important; }
-html.neu [data-neu-bar] > [data-neu-mid] { top: 4px !important; height: 12px !important; }
+html.neu [data-neu-bar] > [data-neu-strip] { inset: 3px !important; }
+html.neu [data-neu-bar] > [data-neu-mid] { top: 3px !important; height: 8px !important; }
 html.neu [data-neu-bar] > [data-neu-knob] {
-    width: 30px !important;
-    height: 30px !important;
+    width: 26px !important;
+    height: 26px !important;
     border-radius: 9999px;
     background: linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card)) !important;
     box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), inset 1px 1px 1px color-mix(in srgb, white 35%, transparent) !important;
 }
 /* Like a slider's knob, it stops at the groove's ends rather than hanging half
-   off them: its centre travels from 15px in to 15px short of the far end, by
-   the same fraction (--f) the bar was drawn to. */
-html.neu [data-neu-bar] > [data-neu-knob] { left: calc(15px + (100% - 30px) * var(--f, 0.5)) !important; }
+   off them: its centre travels from 13px in to 13px short of the far end (half
+   the 26px knob), by the same fraction (--f) the bar was drawn to. */
+html.neu [data-neu-bar] > [data-neu-knob] { left: calc(13px + (100% - 26px) * var(--f, 0.5)) !important; }
 /* THE KNOBS' ICONS (13 Dec 2026, Martin: "Add an icon inside the knobs for
    these sliders and add a drop shadow for the icons"): the Open Interest knob
    carries the card's scales, the Daily Range knob its bolt, both in the
@@ -586,7 +591,8 @@ html.neu [data-neu-knob] [data-knob-icon] {
     color: var(--primary);
     filter: drop-shadow(1px 2px 1.5px var(--neu-shade)) !important;
 }
-html.neu [data-neu-knob] [data-day='bolt'] { fill: var(--primary); }
+html.neu [data-neu-knob] [data-day='bolt'] { fill: var(--primary); width: 16px; height: 16px; }
+html.neu [data-neu-knob] [data-oi='knob-icon'], html.neu [data-oi='knob'] [data-knob-icon] { width: 13px; height: 13px; }
 
 /* NO WELL FOR THE TRADE PLAN (Martin, 13 Dec 2026: "remove the punched
    background for this box"). Entry / Stop loss / Target 1 / Invalidation sit
