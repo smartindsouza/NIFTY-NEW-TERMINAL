@@ -733,14 +733,21 @@ html.neu [data-more-backdrop] {
    lifted above them (the panes come after it and would paint over the knob's
    lower half). Nothing about what can be dragged changed: on the chart the
    whole strip still drags, in ScalperX still only the grip round the knob. */
+/* 8px TALL (13 Dec 2026; Martin, of the strip on the chart and in ScalperX:
+   "Reduce the height of these dividers"). It was 12px on the chart and 16px
+   in ScalperX, which read as a band across the card rather than a groove. The
+   knob keeps its size, so a finger has the same thing to hold, and ScalperX's
+   grip round it (32px tall) is unchanged; the chart's strip, which is itself
+   the drag area, is held by the knob too, which stands over it. */
 html.neu [data-pane-divider] {
     position: relative;
     z-index: 20;
+    height: 8px !important;
     background: var(--background) !important;
     border-color: transparent !important;
     box-shadow:
-        inset 0 3px 4px -1px var(--neu-shade),
-        inset 0 -2px 3px -1px var(--neu-glow) !important;
+        inset 0 2px 3px -1px var(--neu-shade),
+        inset 0 -1px 2px -1px var(--neu-glow) !important;
 }
 html.neu [data-pane-knob] {
     width: 46px !important;
