@@ -965,8 +965,15 @@ html.neu [data-bottom-backdrop] {
 /* The chart's tab row was painted the page's flat colour, a darker box at
    the top of the chart and the option chain on the gradient (Martin's
    "huge dark rectangular patch at the top"). */
+/* ScalperX's screen too (Martin, 13 Dec 2026: "There is different background
+   color for the status bar in the scalper x screen. Keep this color same as
+   the chart screen. Also keep the background color of the scalper x same as
+   the chart screen"): its flat page colour covered the gradient, so the
+   status strip (the gradient's lighter top colour) stood out as a band over
+   a darker flat screen. */
 html.neu [data-layout='cards'],
 html.neu [data-journal-trades],
+html.neu [data-scalp-screen],
 html.neu [data-chart-head] { background-color: transparent !important; }
 /* ROOM BETWEEN THE JOURNAL CARD AND OPEN / HISTORY (Martin, 13 Dec 2026: "the
    shadow from the top card is overlapping the shadow of the bottom card").
