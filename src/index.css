@@ -544,8 +544,12 @@ html.neu body { background-color: var(--neu-bottom); }
 html.neu [data-app-shell] { background-color: transparent !important; }
 html.neu [data-status-strip] { background-color: var(--neu-top) !important; }
 html.neu [data-bottom-backdrop] { background-color: var(--neu-bottom) !important; }
+/* The chart's tab row was painted the page's flat colour, a darker box at
+   the top of the chart and the option chain on the gradient (Martin's
+   "huge dark rectangular patch at the top"). */
 html.neu [data-layout='cards'],
-html.neu [data-journal-trades] { background-color: transparent !important; }
+html.neu [data-journal-trades],
+html.neu [data-chart-head] { background-color: transparent !important; }
 /* ROOM BETWEEN THE JOURNAL CARD AND OPEN / HISTORY (Martin, 13 Dec 2026: "the
    shadow from the top card is overlapping the shadow of the bottom card").
    The card's shade falls 6-12px below it and the pills' glow reaches 6px
@@ -567,6 +571,21 @@ html.neu [data-news-list] > * + * { margin-top: 22px !important; }
 html.neu [data-news-card] {
     background: var(--card) !important;
     box-shadow: 6px 6px 12px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
+}
+
+/* THE OPTION CHAIN CARD IN NEUMORPHIC (Martin, 13 Dec 2026, on his iPhone:
+   "the left and right edges are missing along with their shadows"). The
+   sheet that holds the chain card paints the page's flat colour across the
+   whole screen below the card's top corners (inline, OptionChainSheet), so
+   on the theme's gradient the gutters beside the card were one flat block
+   with the card, and the card had no lift of its own. In the theme the sheet
+   is see-through and the card stands up like the chart card it replaces: the
+   same shade and glow, clipped at its top edge so no glow line is drawn where
+   it meets the tab row above. */
+html.neu [data-chain-sheet='open-top'] { background: transparent !important; }
+html.neu [data-chain-sheet='open-top'] > div:first-child {
+    box-shadow: 6px 6px 12px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
+    clip-path: inset(0 -30px -30px -30px);
 }
 
 /* LIGHT MODE: the pale -300/-400 tints were chosen for dark surfaces and land
