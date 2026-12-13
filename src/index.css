@@ -583,7 +583,13 @@ html.neu [data-news-card] {
    same shade and glow, clipped at its top edge so no glow line is drawn where
    it meets the tab row above. */
 html.neu [data-chain-sheet='open-top'] { background: transparent !important; }
+/* Its top-left corner is square (Martin: "everything is fixed except this
+   curve on the left"). The card runs straight up into the tab above it, as
+   every folder card's body does; rounded, its corner showed the page and the
+   tab row's glow through a notch once the sheet behind it stopped painting
+   the flat colour that used to fill it. */
 html.neu [data-chain-sheet='open-top'] > div:first-child {
+    border-top-left-radius: 0 !important;
     box-shadow: 6px 6px 12px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
     clip-path: inset(0 -30px -30px -30px);
 }
