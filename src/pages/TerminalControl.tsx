@@ -274,6 +274,25 @@ export default function TerminalControl() {
                     <option value="light">Light Theme</option>
                     <option value="auto">Auto (follow system)</option>
                   </select>
+                  {/* NEUMORPHIC: a switch over the theme, not a theme of its own,
+                      so it has a light and a dark (Martin, 13 Dec 2026). Filled
+                      while on, like Accent mode. */}
+                  <button
+                    type="button"
+                    data-neu-btn=""
+                    aria-pressed={!!settings.neumorphic}
+                    onClick={() => updateSetting("neumorphic", !settings.neumorphic)}
+                    title="Soft 3D: one surface, with cards and buttons raised out of it by light and shadow"
+                    className={cn(
+                      "mt-2 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border rounded-full transition-colors whitespace-nowrap",
+                      settings.neumorphic
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-primary/10 text-primary border-primary/25 hover:bg-primary/15"
+                    )}
+                  >
+                    <Layers className="w-3.5 h-3.5" />
+                    {settings.neumorphic ? "Neumorphic on" : "Neumorphic"}
+                  </button>
                 </div>
 
                 {/* Accent Color */}

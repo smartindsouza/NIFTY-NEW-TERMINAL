@@ -281,7 +281,9 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.remove('dark', 'light');
     document.documentElement.classList.add(resolvedTheme);
-  }, [resolvedTheme]);
+    // The neumorphic switch, over either theme (html.neu, index.css).
+    document.documentElement.classList.toggle('neu', !!settings.neumorphic);
+  }, [resolvedTheme, settings.neumorphic]);
 
   // ACCENT MODE: the page half is a class on <html> (the CSS re-points the red
   // and green colour variables), the chart half is the canvas colour mapping in

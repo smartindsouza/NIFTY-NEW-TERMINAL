@@ -245,6 +245,184 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
 }
 
+/* NEUMORPHIC, A SWITCH OVER EITHER THEME (13 Dec 2026). Martin, with a
+   neumorphism sample: "Can you add this neumorphism effect that adds depth
+   effect", then "add it as a switch instead of adding it as a third option. So
+   that even neumorphic themes has a dark and light theme". Settings > Design &
+   Theme > Neumorphic puts html.neu beside html.light or html.dark:
+   - ONE SURFACE. The page, the cards and the boxes inside them are the same
+     colour; nothing is told apart by colour, only by light. Light falls from
+     the top left, so a raised shape has a glow up and left of it and a shadow
+     down and right.
+   - RAISED: the folder cards (tab, chip and body as one outline, which is why
+     it is a drop-shadow FILTER on the card: a filter follows the drawn shape,
+     where a box-shadow would draw the tab and the body as two boxes), the
+     chart's tab row, the bottom bar, the More button, and pill buttons in
+     cards.
+   - PRESSED IN: the boxes inside a card and text fields, as wells.
+   Borders and hairlines go: here an edge is a shadow.
+   NOT ON THE CHART'S WHOLE HEADER: a filter makes an element the frame for its
+   position:fixed children, and the header holds the fixed marker the chart
+   page measures its first screen against (data-layout="first-screen-foot").
+   Only its tab row (data-layout="selector") takes the filter.
+   The variables are set on the app's wrapper too (html.neu .light/.dark),
+   because it carries the theme class and index.css's .dark sets the tokens
+   again on it; and over the temporary dark colour pickers, since a picked
+   near-black page leaves the shadows nothing to show against. */
+html.neu.light, html.neu.light .light {
+    --background: #e4e8ee;
+    --card: #e4e8ee;
+    --popover: #e9ecf1;
+    --muted: #e4e8ee;
+    --secondary: #e4e8ee;
+    --accent: #dde2e9;
+    --input: #e4e8ee;
+    --sidebar: #e4e8ee;
+    --border: rgba(163, 177, 198, 0.35);
+    --neu-shade: rgba(163, 177, 198, 0.8);
+    --neu-glow: rgba(255, 255, 255, 0.95);
+}
+html.neu.dark, html.neu.dark .dark {
+    --background: #272a31;
+    --card: #272a31;
+    --popover: #2c2f37;
+    --muted: #272a31;
+    --secondary: #272a31;
+    --accent: #2f333b;
+    --input: #272a31;
+    --sidebar: #272a31;
+    --border: rgba(255, 255, 255, 0.06);
+    --neu-shade: rgba(0, 0, 0, 0.55);
+    --neu-glow: rgba(255, 255, 255, 0.07);
+}
+html.neu .fcard,
+html.neu [data-chart-head] [data-layout='selector'] {
+    filter: drop-shadow(6px 6px 8px var(--neu-shade)) drop-shadow(-5px -5px 7px var(--neu-glow)) !important;
+}
+/* THE CHART PAGE'S CARD HAS EDGES TOO (13 Dec 2026). Martin, with the switch
+   on: "the left and right edge are missing. Also the bottom edge below the
+   option chain button is also missing". That card is not one box: the price
+   row, the chart, the divider, the RSI pane and the toolbar are separate
+   blocks of the card's colour, stacked, so a shadow on each would draw a seam
+   at every join. Instead one raised shape is drawn BEHIND them all, on the
+   chart page's frame (data-layout="page", which runs from the tabs to the
+   foot of the Option Chain button): from the foot of the header, the cards'
+   gutter in from each side, down to the page's foot. The
+   blocks cover its face; its shadow shows down both sides and along the
+   bottom. Its top is cut off so it adds no second glow over the tab row,
+   which has its own. isolation gives the frame its own stacking context, so
+   the shape sits above the page's colour and under the blocks; it is not a
+   frame for position:fixed (a filter would be, see above). Phone only. */
+@media (max-width: 767px) {
+    html.neu [data-layout='page']:has([data-chart-head]) { isolation: isolate; }
+    html.neu [data-layout='page']:has([data-chart-head])::before {
+        content: '';
+        position: absolute;
+        /* From near the foot of the header (16px padding + 98px), not from the
+           top of its strip: the strip is in the tab row, which casts its own
+           shadow, rounded corner and all. Starting higher drew a second,
+           square-topped shadow beside that corner (Martin: "there's some
+           kind of shadow glitch here"). Square at the top, so the two meet
+           in a straight line down the sides. */
+        top: 90px;
+        bottom: 0;
+        left: var(--card-gutter, 16px);
+        right: var(--card-gutter, 16px);
+        border-radius: 0 0 34px 34px;
+        /* And it fades in over its first 48px, so its shadow takes over from
+           the tab row's gradually; a hard start left a pale notch where one
+           shadow ended and the other began. Its face is under the blocks. */
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 48px);
+        mask-image: linear-gradient(to bottom, transparent 0, #000 48px);
+        /* A mask clips to the box by default, which would take the shadow with
+           it: it is laid 30px wider than the box each way and not clipped. */
+        -webkit-mask-clip: no-clip;
+        mask-clip: no-clip;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-size: calc(100% + 60px) calc(100% + 30px);
+        mask-size: calc(100% + 60px) calc(100% + 30px);
+        -webkit-mask-position: -30px 0;
+        mask-position: -30px 0;
+        background: var(--card);
+        z-index: -1;
+        pointer-events: none;
+        box-shadow: 6px 6px 12px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
+        clip-path: inset(0 -30px -30px -30px);
+    }
+    /* ITS BOTTOM EDGE IS DRAWN FROM BELOW. On a phone the chart page's frame
+       is overflow:hidden (it sizes the first screen), so the shape's shadow is
+       cut off at the frame's foot, which is the card's bottom edge: the sides
+       showed and the bottom did not. (overflow-clip-margin would let it
+       through, but Safari on the iPhone does not support it.) The cards area
+       right under it draws the rest: a shape the card's width and corners,
+       standing just above its own top, whose shadow is shown only below that
+       top. */
+    html.neu [data-layout='cards'] { position: relative; }
+    html.neu [data-layout='cards']::before {
+        content: '';
+        position: absolute;
+        top: -40px;
+        height: 40px;
+        left: var(--card-gutter, 16px);
+        right: var(--card-gutter, 16px);
+        border-radius: 0 0 34px 34px;
+        pointer-events: none;
+        box-shadow: 6px 6px 12px var(--neu-shade) !important;
+        clip-path: inset(40px -30px -30px -30px);
+    }
+}
+/* The first card under the chart (Your Positions) rests just below the
+   bottom bar, so all that showed of it was its white glow rising into the
+   16px above it: a pale band over the bar's top edge (Martin: "Remove the
+   white shadow that appears above the bottom bar", then "the haze is gone
+   but the color is still there"). That card keeps only its shadow. */
+html.neu [data-layout='cards'] > .fcard:first-child {
+    /* 12px down with an 8px blur, so not even the shadow reaches above it. */
+    filter: drop-shadow(6px 12px 8px var(--neu-shade)) !important;
+}
+html.neu .fcard::before,
+html.neu [data-chart-head-body],
+html.neu [data-chain-edge] { box-shadow: none !important; }
+html.neu.dark .fcard { --fc-front: var(--card); }
+/* The bar casts its shadow down only. The white glow up and to the left that
+   every other raised shape has made a pale haze along the bar's top, over the
+   page just above it (Martin: "Remove the white shadow that appears above the
+   bottom bar. That does not look good in this style"). A faint catch-light
+   inside its top edge keeps it reading as raised. */
+html.neu [data-bottom-bar] {
+    box-shadow: 0 10px 12px -4px var(--neu-shade), inset 0 1px 1px var(--neu-glow) !important;
+}
+/* No fade strip above the bar. It paints the page's colour over whatever
+   is behind it, and here that is the shadow under the card above the bar, so
+   the shadow was cut off in a pale band ("the color is still there"). The
+   backdrop under the bar still hides what scrolls behind it. */
+html.neu [data-bottom-fade] { display: none !important; }
+/* And the backdrop starts at the bar's own top (the bar is top-1 in the nav),
+   not 4px above it, where it also cut into that shadow. */
+html.neu [data-bottom-backdrop] { top: 4px !important; }
+html.neu [data-bottom-more] {
+    background: var(--background) !important;
+    /* The glow is kept small so it stays on the bar, not over its edge. */
+    box-shadow: 4px 4px 8px var(--neu-shade), -3px -3px 5px var(--neu-glow) !important;
+}
+html.neu [data-bottom-more][aria-pressed='true'] {
+    box-shadow: inset 3px 3px 6px var(--neu-shade), inset -3px -3px 6px var(--neu-glow) !important;
+}
+/* Pill buttons in cards: raised and borderless; accent-filled ones keep their
+   colour and get the same lift. */
+html.neu .fcard button.rounded-full {
+    border-color: transparent !important;
+    box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow) !important;
+}
+/* Wells: the boxes inside a card, and the fields. */
+html.neu .fcard :is(.bg-muted, .bg-secondary, [class*='bg-muted/'], [class*='bg-secondary/'], [class*='bg-black/'], [class*='bg-white/']):not(button),
+html.neu .fcard :is(input, select, textarea) {
+    background: var(--background) !important;
+    border-color: transparent !important;
+    box-shadow: inset 3px 3px 6px var(--neu-shade), inset -3px -3px 6px var(--neu-glow) !important;
+}
+
 /* LIGHT MODE: the pale -300/-400 tints were chosen for dark surfaces and land
    at 1.5-3:1 against white — the sync icon and the FLAT badge in Martin's
    screenshot. Remapped to the -700 shades app-wide, which clear AA (4.5:1) on

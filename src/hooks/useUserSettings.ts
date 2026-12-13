@@ -20,6 +20,12 @@ export interface UserSettings {
   // on the chart's canvas and across the app's red/green classes. See
   // src/lib/accentMode.ts.
   accentMode: boolean;
+  // NEUMORPHIC (13 Dec 2026, Martin: "add it as a switch instead of adding it
+  // as a third option. So that even neumorphic themes has a dark and light
+  // theme"). On top of whichever theme is showing: one soft surface, with
+  // cards and buttons raised out of it by light and shadow. html.neu in
+  // index.css.
+  neumorphic: boolean;
   // What green becomes in accent mode, one per theme (Martin: "I want to change
   // the color for the green alternative in the light or dark mode").
   accentUpLight: string;
@@ -61,6 +67,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   candleUpColor: '#22c55e',
   candleDownColor: '#ef4444',
   accentMode: false,
+  neumorphic: false,
   accentUpLight: '#94969e',
   accentUpDark: '#f0f0f0',
   darkBg: '',
