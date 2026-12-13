@@ -47,6 +47,7 @@ import { registerChartRef, resolveChartRef } from './server/chart_ref';
 import { lastUs30Source } from './server/us30';
 import { registerTradeGuard, guardEntryBlock, guardOrderBlock, setGuardExempt } from './server/trade_guard';
 import { registerJodi, jodiTokens, jodiOnTick, jodiManages, jodiExempt } from './server/jodi';
+import { registerHLevelsFeed } from './server/h_levels_feed';
 import { registerSignalTrader, signalOnTick, signalTokens, signalNoteManualRearm, signalManages, signalManagedLevels, signalNotify, signalPinOk } from './server/signal_trader';
 import { registerDataBackup } from './server/data_backup';
 import { startKiteWarmer } from './server/kite_keepalive';
@@ -4046,6 +4047,7 @@ setInterval(() => {
   // is moved to another region (27 Nov 2026; see server/data_backup.ts). To be
   // taken out again in the release after the move.
   registerDataBackup(app, { dataDir: KITE_DATA_DIR, pinOk: signalPinOk, pinConfigured: () => !!process.env.SIGNALS_PIN });
+  registerHLevelsFeed(app, { db, isTradingDay: (d: string) => !calIsNseHoliday(d) });
   registerSignalTrader(app, {
     db,
     getKiteClient,
