@@ -979,8 +979,16 @@ html.neu .fcard div.rounded-full.overflow-hidden:has(> .h-full) {
    strip under the notch, the backing under the bottom bar) are painted the
    gradient's own colour at their end of the screen, so no band shows where
    they meet it. */
-html.neu.light, html.neu.light .light { --neu-top: #eef1f5; --neu-bottom: #d8dde5; }
-html.neu.dark, html.neu.dark .dark { --neu-top: #30343c; --neu-bottom: #1e2026; }
+/* NO GRADIENT NOW: ONE FLAT PAGE COLOUR (Martin, 13 Dec 2026: "Remove the
+   gradient background from all screens"). Both ends of the gradient are the
+   theme's page colour, so the layer, the status strip, the More sheet's
+   backdrop and the fade behind the bottom bar all paint that one colour.
+   The ends are kept as variables, not the rules deleted, because the status
+   strip and the page colour iPhone Safari fills the status bar from
+   (below) must still match what is drawn on the screen. They were
+   #eef1f5 / #d8dde5 (light) and #30343c / #1e2026 (dark). */
+html.neu.light, html.neu.light .light,
+html.neu.dark, html.neu.dark .dark { --neu-top: var(--background); --neu-bottom: var(--background); }
 html.neu body::before {
     content: '';
     position: fixed;
