@@ -2047,3 +2047,49 @@ html.neu :is(
         inset 0 3px 3px -2px color-mix(in srgb, white 35%, transparent),
         inset 0 -3px 3px -2px color-mix(in srgb, black 35%, transparent) !important;
 }
+
+/* THE WHITE LINE ON UNCOLOURED BUTTONS SITS ON THEIR EDGE (Martin, 13 Dec
+   2026, with a light-theme "Open" pill: "the inner shadow of all the non
+   colored buttons in the app does not sit at the edges of the button. They
+   are slightly inner"). The line was an inset box-shadow (--neu-btn-hi), and
+   an inset shadow is drawn inside the border; these buttons keep a 1px
+   border (made transparent), so the line ran 1px inside the visible edge.
+   As with the coloured buttons' rims (TOP AND BOTTOM RIMS), it is now a
+   layer laid over the whole outline, border included, cut to a 1px ring by
+   a mask: pure white along the top, fading out down the sides. Only bordered
+   buttons (.border) need it; on borderless ones the shadow already sits on
+   the edge and is left alone. The light theme only, since the dark theme's
+   buttons have no line (see PURE WHITE ALONG THE TOP). */
+html.neu.light :is(
+    [data-chipbar] button.rounded-full:not([aria-selected='true']),
+    button.rounded-full:is(.border, [data-tab]):not([data-bottom-nav] *),
+    .fcard button.rounded-full,
+    [data-seg]
+).border:not(.bg-primary) {
+    --neu-btn-hi: inset 0 0 0 transparent;
+}
+html.neu.light :is(
+    [data-chipbar] button.rounded-full:not([aria-selected='true']),
+    button.rounded-full:is(.border, [data-tab]):not([data-bottom-nav] *),
+    .fcard button.rounded-full,
+    [data-seg]
+).border:not(.bg-primary):not(.absolute):not(.fixed):not(.sticky) {
+    position: relative;
+}
+html.neu.light :is(
+    [data-chipbar] button.rounded-full:not([aria-selected='true']),
+    button.rounded-full:is(.border, [data-tab]):not([data-bottom-nav] *),
+    .fcard button.rounded-full,
+    [data-seg]
+).border:not(.bg-primary)::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(to bottom, #fff, transparent 40%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
