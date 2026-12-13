@@ -810,7 +810,23 @@ html.neu [data-pane-knob] {
     z-index: -1;
     pointer-events: none;
 }
-[data-scalp-screen] { padding-bottom: 6px; }
+/* ROOM ROUND THE CARD (13 Dec 2026). Martin: "Keep some gap at the top above
+   the scalperX tab like how you did for the chart screen ... Also move the
+   bottom edge of the card slightly higher." 16px above the tabs, as on the
+   chart page; at the foot, the home indicator's strip, less 14px, is outside
+   the card instead of inside it (10px at least on a phone without one), and
+   the Buy / Sell bar keeps 14px of the card under its Req line rather than
+   the whole strip. */
+[data-scalp-card] { margin-top: 16px; }
+[data-scalp-screen] { padding-bottom: max(10px, calc(env(safe-area-inset-bottom) - 14px)); }
+/* "Keep some padding on the sides of the Buy and Sell buttons at the edges of
+   the chart. (They are very close to each other)": the bar had 4px at each
+   side, so the buttons all but touched the card's edge; 14px now. */
+[data-scalp-card] [data-scalp-bar] {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+    padding-bottom: 14px !important;
+}
 html.neu [data-scalp-top] {
     filter: drop-shadow(4px 4px 6px var(--neu-shade)) drop-shadow(-5px -5px 7px var(--neu-glow)) !important;
 }

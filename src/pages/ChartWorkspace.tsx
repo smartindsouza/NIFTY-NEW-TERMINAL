@@ -294,7 +294,7 @@ function ScalpScreen({ onClose }: { onClose: () => void }) {
             <div data-pane-knob="" className="w-[42px] h-1 rounded-full bg-foreground/65 group-active:bg-foreground" />
           </div>
         </div>
-        <div data-scalp-pane="option" className="overflow-hidden" style={{ flex: `${1 - frac} 1 0%`, minHeight: 'calc(156px + env(safe-area-inset-bottom))' }}>
+        <div data-scalp-pane="option" className="overflow-hidden" style={{ flex: `${1 - frac} 1 0%`, minHeight: 166 /* the bar's foot is 14px now, not the home strip: see ROOM ROUND THE CARD in index.css */ }}>
           <AdvancedChart key="scalp-option" paneRole="option" split scalp scalpAt={at} onScalpAt={setAt} scalpShared={shared} />
         </div>
       </div>
