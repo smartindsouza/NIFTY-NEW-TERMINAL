@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Zap } from 'lucide-react';
+import { Briefcase, ChevronRight, Flame, MoveHorizontal, Scale, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { FolderCard } from '@/components/ui/card';
 
@@ -174,7 +174,7 @@ export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions 
           their sizes and colours, are as they were. The chart card's foot (the
           row of five) is rounded off in AdvancedChart.tsx so it ends there. */}
       {/* YOUR POSITIONS */}
-      <FolderCard data-card-box="positions" title="Your Positions" chip="Today" chipTone="muted" className="px-3 pb-3">
+      <FolderCard data-card-box="positions" icon={<Briefcase className="w-4 h-4" />} title="Your Positions" chip="Today" chipTone="muted" className="px-3 pb-3">
       <button type="button" data-card="positions" onClick={onOpenPositions}
         className="no-pill w-full h-[39.67px] rounded-xl pl-2 pr-[13px] flex items-center text-left active:bg-foreground/[0.06]">
         {/* A calendar leaf with a star, as Lemonn marks "today". */}
@@ -195,7 +195,7 @@ export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions 
       {chainSymbol && (
         <>
           {/* OPEN INTEREST */}
-          <FolderCard data-card-box="oi" title="Open Interest" chip={oi ? `PCR ${oi.ratio.toFixed(2)}` : 'PCR —'} chipTone="muted"
+          <FolderCard data-card-box="oi" icon={<Scale className="w-4 h-4" />} title="Open Interest" chip={oi ? `PCR ${oi.ratio.toFixed(2)}` : 'PCR —'} chipTone="muted"
             topRight={<Info onInfo={() => toast.info('Open interest of every strike of this expiry', { id: 'cards-info' })} />}>
           <div data-card="oi" className="px-5 pb-5">
             <div className="flex justify-between text-[12px] leading-4 font-semibold text-foreground/65"><span>Total Put OI</span><span>Total Call OI</span></div>
@@ -236,7 +236,7 @@ export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions 
       {/* DAILY PERFORMANCE */}
       {day && (
         <>
-          <FolderCard data-card-box="day" title="Daily Range" chip="1D" chipTone="muted"
+          <FolderCard data-card-box="day" icon={<MoveHorizontal className="w-4 h-4" />} title="Daily Range" chip="1D" chipTone="muted"
             topRight={<Info onInfo={() => toast.info('Today’s low and high, and the last price between them', { id: 'cards-info' })} />}>
           <div data-card="day" className="px-5 pb-5">
             <div className="flex justify-between text-[12px] leading-4 font-semibold text-foreground/65"><span>1D Low</span><span>1D High</span></div>
@@ -263,7 +263,7 @@ export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions 
       {/* TOP OPTIONS */}
       {chainSymbol && (
         <>
-          <FolderCard data-card-box="top" title="Top Options" chip="By volume" chipTone="muted" className="px-4 pb-2">
+          <FolderCard data-card-box="top" icon={<Flame className="w-4 h-4" />} title="Top Options" chip="By volume" chipTone="muted" className="px-4 pb-2">
           <div className="flex items-center gap-[3.5px]">
             {(['ALL', 'CE', 'PE'] as const).map((k) => (
               <button key={k} type="button" data-top-side={k} data-on={side === k ? '1' : '0'} onClick={() => setSide(k)}
