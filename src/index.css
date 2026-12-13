@@ -890,6 +890,16 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
         border-radius: 34px 34px 0 0;
         padding: 0 4px var(--fc-tuck) 8px;
     }
+    /* THE RESULTS ARE OVER THE PRICE (13 Dec 2026). Martin: "The spot price
+       appears to be over the search results". The price row under the header
+       (AdvancedChart.tsx, data-layout="price") is the header's sibling at
+       z-index 4, the same as the searching tab above, and comes later in the
+       page, so it painted over the tab and over the results list, which can
+       only stack inside the tab. Raising the tab instead hid the top of the
+       price under the tab's tuck while the field is still empty. So only while
+       a results list is open does the price row step back behind the tab; the
+       list covers it then anyway. */
+    [data-chart-head]:has([data-search-results]) ~ [data-layout='price'] { z-index: 3; }
     /* What is typed stands in the middle of the tab, as its name does. */
     [data-chart-head] [data-searching] [data-head='search-field'] input { font-size: 15.4px; text-align: center; }
     [data-chart-head] [data-searching] [data-chart-head-body] { right: 0; }
