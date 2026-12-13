@@ -281,6 +281,10 @@ html.neu.light, html.neu.light .light {
     --border: rgba(163, 177, 198, 0.35);
     --neu-shade: rgba(163, 177, 198, 0.7);
     --neu-glow: rgba(255, 255, 255, 0.95);
+    /* The line inside the top of knobs and uncoloured raised buttons: pure
+       white in the light theme (see PURE WHITE ALONG THE TOP). */
+    --neu-knob-hi: inset 0 1px 0 #fff;
+    --neu-btn-hi: inset 0 1px 0 #fff;
 }
 html.neu.dark, html.neu.dark .dark {
     --background: #272a31;
@@ -297,6 +301,10 @@ html.neu.dark, html.neu.dark .dark {
        With the 4px offset (from 6px) a card sits on the page, not above it. */
     --neu-shade: rgba(0, 0, 0, 0.45);
     --neu-glow: rgba(255, 255, 255, 0.07);
+    /* The dark theme keeps what it had: the knobs' faint catch-light, and no
+       line on the buttons (see PURE WHITE ALONG THE TOP). */
+    --neu-knob-hi: inset 1px 1px 1px color-mix(in srgb, white 35%, transparent);
+    --neu-btn-hi: inset 0 0 0 transparent;
 }
 html.neu .fcard,
 html.neu [data-chart-head] [data-layout='selector'] {
@@ -411,7 +419,7 @@ html.neu [data-bottom-backdrop] { top: 4px !important; }
 html.neu [data-bottom-more] {
     background: var(--background) !important;
     /* The glow is kept small so it stays on the bar, not over its edge. */
-    box-shadow: 4px 4px 8px var(--neu-shade), -3px -3px 5px var(--neu-glow), inset 0 1px 0 #fff !important;
+    box-shadow: 4px 4px 8px var(--neu-shade), -3px -3px 5px var(--neu-glow), var(--neu-btn-hi, inset 0 0 0 transparent) !important;
 }
 html.neu [data-bottom-more][aria-pressed='true'] {
     box-shadow: inset 3px 3px 6px var(--neu-shade), inset -3px -3px 6px var(--neu-glow) !important;
@@ -420,7 +428,7 @@ html.neu [data-bottom-more][aria-pressed='true'] {
    colour (they cast nothing: see TOP AND BOTTOM RIMS, NOTHING OUTSIDE). */
 html.neu .fcard button.rounded-full:not(.bg-primary) {
     border-color: transparent !important;
-    box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow), inset 0 1px 0 #fff !important;
+    box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow), var(--neu-btn-hi, inset 0 0 0 transparent) !important;
 }
 /* RAISED TILES: the boxes inside a card (Martin, 13 Dec 2026, from his
    neumorphism references: what holds data inside a card stands up off it like
@@ -501,7 +509,7 @@ html.neu input[type='range']::-webkit-slider-thumb {
         linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 2px 11px no-repeat,
         linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 6px) 50% / 2px 11px no-repeat,
         linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card));
-    box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), inset 0 1px 0 #fff !important;
+    box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), var(--neu-knob-hi, inset 0 0 0 transparent) !important;
 }
 html.neu input[type='range']::-moz-range-thumb {
     width: 46px;
@@ -513,7 +521,7 @@ html.neu input[type='range']::-moz-range-thumb {
         linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 2px 11px no-repeat,
         linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 6px) 50% / 2px 11px no-repeat,
         linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card));
-    box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), inset 0 1px 0 #fff !important;
+    box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), var(--neu-knob-hi, inset 0 0 0 transparent) !important;
 }
 html.neu input[type='range']::-moz-range-track { background: transparent; }
 html.neu { --neu-grip: color-mix(in oklab, var(--foreground) 40%, transparent); }
@@ -637,7 +645,7 @@ html.neu [data-neu-bar] > [data-neu-knob] {
     height: 26px !important;
     border-radius: 9999px;
     background: linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card)) !important;
-    box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), inset 0 1px 0 #fff !important;
+    box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), var(--neu-knob-hi, inset 0 0 0 transparent) !important;
 }
 /* Like a slider's knob, it stops at the groove's ends rather than hanging half
    off them: its centre travels from 13px in to 13px short of the far end (half
@@ -755,8 +763,15 @@ html.neu [data-pane-divider] {
    the cards' bars) had a faint 35% white catch-light up and to the left; it
    is now a crisp 1px line of pure white just inside the top edge, thinning
    to nothing round the ends. The raised uncoloured buttons (pills in cards,
-   chips, outlined pills, the bottom bar's menu button) get the same line,
-   which they had not had. The coloured ones keep their own rims. */
+   chips, outlined pills, the bottom bar's menu button, the segmented
+   switches) get the same line, which they had not had. The coloured ones
+   keep their own rims.
+   LIGHT THEME ONLY. Martin, next day's picture of the dark knob: "I meant
+   pure white inner shadow for the light theme and not the dark theme. Dark
+   theme can use the same shade." So the line is a variable per theme
+   (--neu-knob-hi, --neu-btn-hi, with the theme colours above): pure white
+   in light; in dark the knobs keep their old 35% catch-light and the
+   buttons no line, as before. */
 html.neu [data-pane-knob] {
     width: 46px !important;
     height: 26px !important;
@@ -767,7 +782,7 @@ html.neu [data-pane-knob] {
         linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 2px 11px no-repeat,
         linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 6px) 50% / 2px 11px no-repeat,
         linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card)) !important;
-    box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), inset 0 1px 0 #fff !important;
+    box-shadow: 3px 4px 7px var(--neu-shade), -2px -2px 5px var(--neu-glow), var(--neu-knob-hi, inset 0 0 0 transparent) !important;
 }
 
 
@@ -870,7 +885,7 @@ html.neu [data-chipbar] [role='tablist'] {
 }
 html.neu [data-chipbar] button.rounded-full {
     border-color: transparent !important;
-    box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow), inset 0 1px 0 #fff !important;
+    box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow), var(--neu-btn-hi, inset 0 0 0 transparent) !important;
 }
 html.neu [data-chipbar] button.rounded-full[aria-selected='true'] { background: var(--primary) !important; }
 /* D / W / M / Y spread apart so each raised circle's shadow shows, in a
@@ -890,7 +905,7 @@ html.neu [data-journal-seg] {
    back the glow Martin had removed. */
 html.neu button.rounded-full:is(.border, [data-tab]):not([data-bottom-nav] *):not(.bg-primary) {
     border-color: transparent !important;
-    box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow), inset 0 1px 0 #fff !important;
+    box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow), var(--neu-btn-hi, inset 0 0 0 transparent) !important;
 }
 /* BARS ARE GROOVES, like the references' slider and progress tracks: a
    track that holds a filled bar (the Flow page's bought / sold bars) is
@@ -1880,5 +1895,5 @@ html.neu .section-divider {
 html.neu [data-seg] {
     border-color: transparent !important;
     background: var(--card);
-    box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow), inset 0 1px 0 #fff !important;
+    box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow), var(--neu-btn-hi, inset 0 0 0 transparent) !important;
 }
