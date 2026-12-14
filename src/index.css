@@ -3262,8 +3262,8 @@ html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: 
 
     /* THE HEAD: the index's pill and the option's name, side by side. */
     html.neu body [data-flat-chart] [data-chart-head] {
-        height: 45px !important;
-        margin-top: 6px;
+        height: 40px !important;
+        margin-top: 8.5px;
         align-items: center !important;
         overflow: visible;
     }
@@ -3272,32 +3272,36 @@ html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: 
         clip-path: none !important;
         align-self: stretch;
         align-items: stretch !important;
-        gap: 16px !important;
+        gap: 14px !important;
         padding: 0 0 0 3px !important;
         margin: 0 !important;
     }
-    /* AS WIDE AS WHAT IT HOLDS (Martin, 14 Dec 2026, with the index's pill
-       ringed against the option's name: "Reduce the width of the button to
-       keep a little space between the spot and option buttons"). It was half
-       the row, as in his picture, but ours also holds search, so its words
-       sat nearer the option's name than his do and a long contract name ran
-       up to its edge. Now it fits its search, name and arrow with 20 either
-       side (NIFTY 50: 160 wide, from 190), up to half the row for a long
-       name, and the option's name is centred in what is left, 16 clear. */
-    html.neu body [data-flat-chart] [data-chart-head] [data-ctab-wrap='spot'] {
-        flex: 0 0 auto !important;
-        max-width: calc(50vw - 24.85px) !important;
-        margin: 0 !important;
-    }
-    html.neu body [data-flat-chart] [data-chart-head] [data-ctab='spot'][data-head-tab='on'] { padding: 0 20px !important; }
-    html.neu body [data-flat-chart] [data-chart-head] [data-ctab-wrap='opt'] {
+    /* TWO PILLS OF ONE SIZE (Martin, 14 Dec 2026, with both states side by
+       side: "Make these two buttons smaller and of equal width. Currently the
+       option button is far more bigger than the spot button. Keep them
+       uniformly sized and with a gap in between to make them look neat").
+       The index's pill was as wide as what it held (160) and the option's
+       took whatever the row had left (246 with its name in it), so the
+       raised pill jumped in size as you went between them. Now the row is
+       two equal places 14 apart (169 each on a 430pt phone, up to the
+       sparkle), each tab fills its place, the raised one is a pill of that
+       size and the other's name is centred in the same place. They are 40
+       tall, from 45, and the names 15px, from 16.4, so a whole contract name
+       ("NIFTY 26150 CE") and its arrow sit inside with room either side; a
+       longer one (SENSEX, BANK NIFTY, a stock's) is set smaller until it fits
+       (lib/fitHeadNames.ts), rather than widening its pill. */
+    html.neu body [data-flat-chart] [data-chart-head] :is([data-ctab-wrap='spot'], [data-ctab-wrap='opt']) {
         flex: 1 1 0 !important;
         min-width: 0 !important;
+        max-width: none !important;
         margin: 0 !important;
     }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab] { width: 100% !important; min-width: 0 !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab] > button:has(> [data-head='name']) { min-width: 0 !important; overflow: hidden; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab] [data-head='name'] { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     html.neu body [data-flat-chart] [data-chart-head] [data-ctab] {
-        height: 45px !important;
-        padding: 0 16px !important;
+        height: 40px !important;
+        padding: 0 10px !important;
         gap: 0 !important;
         align-items: center !important;
         justify-content: center !important;
@@ -3318,15 +3322,15 @@ html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: 
     }
     html.neu body [data-flat-chart] [data-chart-head] [data-ctab] > button {
         opacity: 1 !important;
-        font-size: 16px !important;
+        font-size: 15px !important;
         font-weight: 500 !important;
         letter-spacing: 0 !important;
     }
-    html.neu body [data-flat-chart] [data-chart-head] [data-ctab][data-head-tab='on'] > button:has(> [data-head='name']) { font-weight: 600 !important; font-size: 16.4px !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab][data-head-tab='on'] > button:has(> [data-head='name']) { font-weight: 600 !important; font-size: 15px !important; }
     /* Search in front of the name, the arrow 14pt after it (his 14). */
-    html.neu body [data-flat-chart] [data-chart-head] [data-ctab='spot'] > button[data-head='search'] { margin-right: 10px !important; flex: 0 0 auto !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab='spot'] > button[data-head='search'] { margin-right: 8px !important; flex: 0 0 auto !important; }
     html.neu body [data-flat-chart] [data-chart-head] [data-ctab] > button:has(> [data-head='name']) { flex: 0 1 auto !important; }
-    html.neu body [data-flat-chart] [data-chart-head] [data-ctab] > button:last-child:not(:first-child) { margin-left: 12px !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab] > button:last-child:not(:first-child) { margin-left: 8px !important; }
     html.neu body [data-flat-chart] [data-chart-head] [data-ctab] .lucide-chevron-down { width: 15px; height: 15px; stroke-width: 1.7; }
     /* The name alone has no arrow and no pill's padding, so a whole contract
        name ("NIFTY 26000 PE") fits beside the index's pill. */
@@ -3336,6 +3340,10 @@ html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: 
     html.neu body [data-flat-chart] [data-chart-head] [data-head='context'] { align-self: center !important; margin-top: 0 !important; }
     /* The lists hang just under the pill. */
     html.neu body [data-flat-chart] [data-chart-head] :is([data-index-menu], [data-opt-menu]) { top: calc(100% + 10px) !important; left: 0 !important; right: 0 !important; }
+    /* The option list keeps its right edge under its pill but is at least
+       250 wide, reaching back over the index's pill: at the pill's 169 every
+       contract's full name ("NIFTY 26150 CE 16 DEC") broke onto two lines. */
+    html.neu body [data-flat-chart] [data-chart-head] [data-opt-menu] { left: auto !important; width: max(100%, 250px) !important; }
     /* Searching: the field fills the index's pill, which runs the row's width. */
     html.neu body [data-flat-chart] [data-chart-head] [data-layout='selector'][data-searching] [data-ctab-wrap='spot'] { flex: 1 1 auto !important; }
     html.neu body [data-flat-chart] [data-chart-head] [data-layout='selector'][data-searching] [data-ctab='spot'] { box-shadow: none !important; padding: 0 !important; }

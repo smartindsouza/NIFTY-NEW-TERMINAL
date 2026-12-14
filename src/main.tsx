@@ -6,6 +6,7 @@ import { initializeInterceptor } from './lib/apiInterceptor';
 import { initPositionCardLog } from './lib/positionCardLog';
 import { restoreOptionList } from './lib/optionListStore';
 import { initCardEdgeLine } from './lib/cardEdgeLine';
+import { initFitHeadNames } from './lib/fitHeadNames';
 
 // Initialize global performance trackers for API speeds and frequency warnings
 initializeInterceptor();
@@ -15,6 +16,7 @@ initPositionCardLog();
 restoreOptionList();
 // Where each card's lit top edge starts on its body, for the light theme's card line.
 initCardEdgeLine();
+initFitHeadNames();
 
 // Self-heal after a deploy: if a lazily-imported chunk 404s because the build
 // changed underneath an open tab (the "Failed to fetch dynamically imported
