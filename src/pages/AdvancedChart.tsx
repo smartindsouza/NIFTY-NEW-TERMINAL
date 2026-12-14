@@ -11523,6 +11523,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // option on this chart, the x takes it off the list (remembered as closed on
   // purpose). The list is drawn on the body, fixed under the tab, so nothing
   // the card clips can cut it; the layer behind it closes it.
+  // The tab is the raised pill on the right of the screen's head since 14 Dec
+  // 2026, when ScalperX took the chart page's flat head and lost its card.
   const [pillMenu, setPillMenu] = useState<{ right: number; top: number } | null>(null);
   const pillCount = pillGroups.reduce((n, x) => n + x.list.length, 0);
   useEffect(() => { if (pillMenu && !pillCount) setPillMenu(null); }, [pillMenu, pillCount]);
@@ -11537,7 +11539,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
         if (pillMenu) { setPillMenu(null); return; }
         if (!pillCount) return;
         const r = ((e.currentTarget as HTMLElement).parentElement || (e.currentTarget as HTMLElement)).getBoundingClientRect();
-        setPillMenu({ right: Math.max(8, window.innerWidth - r.right), top: r.top + 40 });
+        // 10 under the pill, as the chart page's lists hang under its pills
+        // (it was 40 down the accent tab, 14 Dec 2026: see THE CHART PAGE'S
+        // HEAD, AND NO CARD in ChartWorkspace).
+        setPillMenu({ right: Math.max(8, window.innerWidth - r.right), top: r.bottom + 10 });
       }}
       className="no-pill w-full h-full flex items-center justify-center gap-[6px] active:opacity-70">
       <span>Options</span>{pillCount > 0 && <span className="opacity-70">{pillCount}</span>}

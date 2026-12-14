@@ -107,6 +107,17 @@ const isOptionLike = (i: any) => !!i && /\d(CE|PE)$/.test(String(i.tradingsymbol
 // separately (see SCALP_CHART_FONT in AdvancedChart).
 const SCALP_FONT = "'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
+// What pops in as ScalperX opens (THE BUTTONS COME IN, in ScalpScreen): the
+// head's back button and options pill, the buttons on each chart's name row,
+// the handle's knob, and the Buy / Sell bar's switches, Buy, lots and Sell.
+// Not the interval in the chart's corner, which is a piece of the axes' frame.
+const SX_POP = [
+  "[data-scalp-top] [data-scalp='back']", '[data-scalp-pills]',
+  '[data-scalp-head] button', '[data-pane-knob]',
+  '[data-scalp-bar] [data-seg]', "[data-scalp-bar] [data-scalp='stepper']",
+  "[data-scalp-bar] :is([data-scalp='buy'], [data-scalp='buy-at'], [data-scalp='sell'], [data-scalp='sell-at'], [data-scalp='exit'])",
+].join(', ');
+
 function ScalpScreen({ onClose }: { onClose: () => void }) {
   const indEpoch = useIndicatorEpoch();
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -174,6 +185,32 @@ function ScalpScreen({ onClose }: { onClose: () => void }) {
     return lockPageScroll(true);
   }, []);
 
+  // THE BUTTONS COME IN (14 Dec 2026). Martin, with the chart page's head as
+  // ScalperX's should be: "Also add some animations to the buttons in the
+  // scalper x screen as well when they appear". As the screen opens, before it
+  // is first drawn (a layout effect, so nothing shows at full size for a frame
+  // and then pops), what is on it to be pressed is given its place in reading
+  // order, by row and then left to right, as the chart page's buttons are when
+  // the option chain closes (popChartButtons in OptionChainSheet), and the
+  // screen is marked until the last is in; src/index.css (THE BUTTONS COME IN)
+  // grows each in turn. What is not drawn yet (a list the option chart fills
+  // in later) just appears. With reduced motion nothing is marked.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+    const els = Array.from(root.querySelectorAll<HTMLElement>(SX_POP)).filter((e) => e.getClientRects().length);
+    const at = els.map((e) => ({ e, r: e.getBoundingClientRect() }));
+    at.sort((a, b) => (Math.round(a.r.top / 24) - Math.round(b.r.top / 24)) || (a.r.left - b.r.left));
+    at.forEach(({ e }, k) => { e.style.setProperty('--k', String(k)); e.setAttribute('data-sx-k', ''); });
+    root.setAttribute('data-scalp-intro', '');
+    const t = window.setTimeout(() => {
+      root.removeAttribute('data-scalp-intro');
+      els.forEach((e) => { e.removeAttribute('data-sx-k'); e.style.removeProperty('--k'); });
+    }, 120 + els.length * 40 + 520);
+    return () => window.clearTimeout(t);
+  }, []);
+
   // AN OPTION TO SHOW. The lower chart takes the option that was last on screen
   // in this session. With none, it opens the at-the-money Call of the nearest
   // expiry — from the app's own option chain, handed over exactly as the spot
@@ -234,37 +271,35 @@ function ScalpScreen({ onClose }: { onClose: () => void }) {
     // itself.
     <div ref={rootRef} data-scalp-screen="" className="flex flex-col w-full min-h-0 bg-background"
       style={{ height: top === null ? '80dvh' : `calc(100dvh - ${top}px)`, fontFamily: SCALP_FONT, touchAction: 'none' }}>
-      {/* ONE CARD, WITH THE CHART PAGE'S TABS (13 Dec 2026). Martin, with the
-          whole ScalperX screen: "Convert this entire screen in to one single
-          card just like the chart screen and change the above tabs design to
-          the new design. Show all the nifty, sensex and other options in one
-          single list under the colored tab."
-          Before this the screen was Lemonn's (16 Nov): a back arrow, a small
-          folder tab saying ScalperX with a hairline under the rest of the row,
-          and beside it one outlined pill per index (NIFTY 1, SENSEX 1, Other)
-          each with its own list. Now the two charts, the handle between them
-          and the Buy / Sell bar are the body of one folder card (src/index.css,
-          SCALPERX IS ONE CARD), and the row above is its tabs, the same .fcard
-          tabs as every card and the chart page: the left tab holds the back
-          arrow and "ScalperX", and the accent tab on the right holds every
-          option on the list, all indices in one list under it, grouped by
-          index. The accent tab is only a place here: its button and list are
-          drawn into it by the option chart below, which owns the list (see
-          THE OPTIONS UNDER THE ACCENT TAB in AdvancedChart). */}
-      <div data-scalp-card="" className="relative isolate flex flex-col flex-1 min-h-0">
-      <div data-scalp-top="" className="fcard-top">
-        <div data-scalp="tab" className="fcard-tab">
+      {/* THE CHART PAGE'S HEAD, AND NO CARD (14 Dec 2026). Martin, with the
+          chart page's head (the search icon and NIFTY 50 as plain words, the
+          option's name in a raised pill with its arrow, the sparkle): "Keep
+          these same layout for the scalper x screen as well. Drop the card
+          design."
+          From 13 Dec the screen was one folder card (a ScalperX tab on the
+          left, the options in an accent tab on the right, the two charts and
+          the Buy / Sell bar its body), because the chart page was one. The
+          chart page has since lost its card for a flat head on the page, and
+          this follows it: the same two places of one size, 14 apart, at the
+          same height and the same distance in from the edges as the chart
+          page's (its right-hand 62 is where the chart page keeps its
+          sparkle), so going between the two screens nothing moves. On the
+          left, where the chart page has its search icon and the index's
+          name, the back arrow in the accent and "ScalperX" in plain words,
+          the whole place one back button. On the right the raised pill: the
+          options on the list, drawn into it by the option chart below, which
+          owns the list (see THE OPTIONS UNDER THE ACCENT TAB in
+          AdvancedChart). No card round the charts (src/index.css, SCALPERX
+          HAS THE CHART PAGE'S HEAD). */}
+      <div data-scalp-top="" className="shrink-0 flex items-stretch h-10 mt-[24.5px] mb-[14px] pl-[19px] pr-[62px] gap-[14px]">
+        <div data-scalp="tab" className="flex-1 min-w-0 flex">
           <button type="button" data-scalp="back" aria-label="Back" onClick={onClose}
-            className="shrink-0 -ml-1 h-9 w-9 flex items-center justify-center active:opacity-60">
-            <ArrowLeft size={18} strokeWidth={2.2} />
+            className="no-pill flex-1 min-w-0 h-full flex items-center justify-center gap-2 active:opacity-60">
+            <ArrowLeft size={16} strokeWidth={2.2} className="shrink-0" />
+            <span className="truncate">ScalperX</span>
           </button>
-          <span>ScalperX</span>
         </div>
-        <div data-scalp-pills="" className="fcard-chip" />
-        {/* The body's top edge, inside the tabs' row so it takes their shadow
-            (as the chart page's data-chart-head-body does): see THE TOP RIGHT
-            CORNER HAS ITS SHADOW in src/index.css. */}
-        <div aria-hidden="true" data-scalp-head-body="" />
+        <div data-scalp-pills="" className="flex-1 min-w-0" />
       </div>
       <div ref={bodyRef} data-scalp-body="" className="flex flex-col flex-1 min-h-0">
         {/* Neither pane is ever squeezed below what it must keep: its two lines
@@ -301,7 +336,6 @@ function ScalpScreen({ onClose }: { onClose: () => void }) {
         <div data-scalp-pane="option" className="overflow-hidden" style={{ flex: `${1 - frac} 1 0%`, minHeight: 172 /* the bar's foot is 14px now, not the home strip: see ROOM ROUND THE CARD in index.css */ }}>
           <AdvancedChart key="scalp-option" paneRole="option" split scalp scalpAt={at} onScalpAt={setAt} scalpShared={shared} />
         </div>
-      </div>
       </div>
     </div>
   );

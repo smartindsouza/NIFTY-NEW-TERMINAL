@@ -840,102 +840,56 @@ html.neu [data-pane-knob] {
 }
 
 
-/* SCALPERX IS ONE CARD (13 Dec 2026). Martin: "Convert this entire screen in
-   to one single card just like the chart screen and change the above tabs
-   design to the new design" (ChartWorkspace, ONE CARD, WITH THE CHART PAGE'S
-   TABS). The card is built from the same pieces as every folder card, but not
-   as an .fcard: an .fcard is lifted by a filter in neumorphic mode, and a
-   filter makes the card the frame for anything fixed inside it, which would
-   pin the charts' own sheets and menus to the card instead of the screen.
-   So, as on the chart page, the parts are lifted one by one:
-   - the tabs (.fcard-top, the usual left tab and accent tab) take the filter
-     themselves; they hold nothing fixed. Not clipped to the card's foot as on
-     a card, where that cut the tuck under a short body: this body is never
-     short, and the clip would cut the tabs' own shadow;
-   - the body (data-scalp-body: both charts, the handle and the Buy / Sell
-     bar) is the card's colour with the card's 34px corners, clipping the
-     charts' square corners to them; its top 10px is plain body, so nothing
-     on the price rows reaches into the top corners' curve;
-   - its shadow is a shape behind it that starts at the foot of the tabs, not
-     at the body's top edge, so it adds no second shadow across the tabs (the
-     same seam the chart page's frame was fixed for, v606). */
-[data-scalp-card] {
-    --fc-top: 64px;
-    --fc-tuck: 34px;
-    --fc-slope: 56px;
-    padding-top: var(--fc-top);
+/* SCALPERX HAS THE CHART PAGE'S HEAD, AND NO CARD (14 Dec 2026). Martin,
+   with the chart page's head: "Keep these same layout for the scalper x
+   screen as well. Drop the card design." (ChartWorkspace, THE CHART PAGE'S
+   HEAD, AND NO CARD.) From 13 Dec the screen was one folder card: a ScalperX
+   tab and an accent tab for the options above a body with 34px corners and
+   the card's shade and glow, lifted part by part (the tabs by a filter, the
+   body by a shape behind it) so the charts' fixed menus were not pinned to
+   it. All of that is gone, as it went from the chart page (THE CHART SCREEN
+   IS FLAT): the charts, the handle and the Buy / Sell bar stand on the page.
+   The head is the chart page's, measured off it: two places of one size 14
+   apart, 40 tall, 19 in from the left and 62 from the right (ChartWorkspace
+   sets those). The left is the plain words, as the chart page's index name
+   beside its raised option pill, 12px in the grey of that name, the arrow
+   16px in the accent as its search icon is; the right is the raised pill,
+   12px semibold with the chart page's 15px arrow 8 after the words. The
+   pill's shade is the chart page's (--flat-sh, fitted to his picture), with
+   the theme's own as a fallback where that is not set; elsewhere than the
+   neumorphic theme, an outline. */
+[data-scalp-top] [data-scalp='back'] {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: color-mix(in srgb, var(--foreground) 55%, transparent);
 }
-[data-scalp-card] > .fcard-top { clip-path: none; }
-/* THE TABS ARE THE CHART PAGE'S WIDTHS (13 Dec 2026; Martin: "change the top
-   tabs width (both left and right tabs) and keep them same as the chart
-   screen"). There the row of tabs stops 46px short of the card's right edge
-   (room for the AI button) and is split so the left tab is half of it less
-   26px and the accent tab, which starts under the left tab's slope, half of
-   it plus 26px: 155px and 207px on a 408px card. The same sums here, with
-   the chart page's padding in each (18px either side of the name; the
-   accent tab's text clear of the slope by 58px). */
-[data-scalp-card] > .fcard-top > [data-scalp='tab'] {
-    flex: 0 0 calc((100% - 46px - 52px) / 2) !important;
-    max-width: none;
-    gap: 4px;
-    padding: 0 18px var(--fc-tuck) 12px;
+[data-scalp-top] [data-scalp='back'] svg { color: var(--primary); }
+[data-scalp-pills] {
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    color: var(--foreground);
 }
-[data-scalp-card] [data-scalp='tab'] [data-scalp='back'] svg { color: var(--foreground); }
-[data-scalp-card] > .fcard-top > .fcard-chip {
-    flex: 0 0 calc((100% - 46px + 52px) / 2);
-    width: auto;
-    margin: 24px 0 0 0;
-    padding: 0 10px var(--fc-tuck) 58px;
+html.neu [data-scalp-pills] {
+    border: 0;
+    box-shadow: var(--flat-sh, 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow)) !important;
 }
-/* THE TOP RIGHT CORNER HAS ITS SHADOW (13 Dec 2026; Martin, with the
-   card's top right corner ringed: "The shadow here is missing"). The body's
-   shadow starts at the tabs' foot, 34px below the body's top edge, so that
-   it adds no second shadow across the tabs; but past the accent tab's end
-   the body's top edge and corner had no shadow at all. As on the chart page
-   (data-chart-head-body), a strip of the card's colour is laid along the
-   body's top edge inside the tabs' row, which carries the tabs' shadow, so
-   the corner is lifted with them. The body itself covers the strip's face. */
-[data-scalp-card] [data-scalp-head-body] {
-    position: absolute;
-    top: var(--fc-top);
-    left: 0;
-    right: 0;
-    height: var(--fc-tuck);
-    border-radius: 34px 34px 0 0;
-    background: var(--card);
-    pointer-events: none !important;
+[data-scalp-options] {
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0;
 }
-[data-scalp-body] {
-    position: relative;
-    background: var(--card);
-    border-radius: 34px;
-    overflow: hidden;
-    padding-top: 10px;
-}
-[data-scalp-card]::before {
-    content: '';
-    position: absolute;
-    top: calc(var(--fc-top) + var(--fc-tuck));
-    bottom: 0;
-    left: 0;
-    right: 0;
-    border-radius: 0 0 34px 34px;
-    z-index: -1;
-    pointer-events: none;
-}
-/* ROOM ROUND THE CARD (13 Dec 2026). Martin: "Keep some gap at the top above
-   the scalperX tab like how you did for the chart screen ... Also move the
-   bottom edge of the card slightly higher." 16px above the tabs, as on the
-   chart page; at the foot, the home indicator's strip, less 14px, is outside
-   the card instead of inside it (10px at least on a phone without one), and
-   the Buy / Sell bar keeps 14px of the card under its Req line rather than
-   the whole strip. */
-[data-scalp-card] { margin-top: 16px; }
+[data-scalp-options] .lucide-chevron-down { width: 15px; height: 15px; stroke-width: 1.7; margin-left: 2px; }
+[data-scalp-body] { position: relative; }
+/* The foot: the home indicator's strip, less 14px, is under the Buy / Sell
+   bar (10px at least on a phone without one), and the bar keeps 14px under
+   its Req line, as it did inside the card (ROOM ROUND THE CARD, 13 Dec). */
 [data-scalp-screen] { padding-bottom: max(10px, calc(env(safe-area-inset-bottom) - 14px)); }
 /* "Keep some padding on the sides of the Buy and Sell buttons at the edges of
    the chart. (They are very close to each other)": the bar had 4px at each
    side, so the buttons all but touched the card's edge; 14px now. */
-[data-scalp-card] [data-scalp-bar] {
+[data-scalp-screen] [data-scalp-bar] {
     padding-left: 14px !important;
     padding-right: 14px !important;
     padding-bottom: 14px !important;
@@ -956,11 +910,25 @@ html.neu [data-pane-knob] {
     z-index: 1;
     border-top-width: 0 !important;
 }
-html.neu [data-scalp-top] {
-    filter: drop-shadow(4px 4px 6px var(--neu-shade)) drop-shadow(-5px -5px 7px var(--neu-glow)) !important;
-}
-html.neu [data-scalp-card]::before {
-    box-shadow: 4px 4px 12px var(--neu-shade), -5px -5px 14px var(--neu-glow) !important;
+/* THE BUTTONS COME IN (14 Dec 2026). Martin, same message: "Also add some
+   animations to the buttons in the scalper x screen as well when they
+   appear", as the chart page's buttons pop back in when the option chain
+   closes (OptionChainSheet, popChartButtons). When the screen opens,
+   ScalpScreen marks what is on it to be pressed (the back button, the
+   options pill, the buttons on each chart's name row, the handle's knob, the
+   two switches, Buy, the lots and Sell) with its place in reading order
+   (--k: by row, then left to right) and marks the screen data-scalp-intro
+   until they are all in. Each grows from 60% and fades in, 40ms after the
+   one before; transform and opacity only, so it is drawn by the compositor
+   and stays smooth while the charts load underneath (SMOOTHER, v664). The
+   keyframe has no end of its own: each ends where it already is, so a Buy
+   that is greyed out (no lot size yet) ends grey instead of jumping to full
+   strength and back. Not at all with reduced motion. */
+@keyframes sx-pop { from { opacity: 0; transform: scale(0.6); } }
+@media (prefers-reduced-motion: no-preference) {
+    [data-scalp-intro] [data-sx-k] {
+        animation: sx-pop 480ms var(--chain-ease, cubic-bezier(0.22, 1, 0.36, 1)) calc(120ms + var(--k, 0) * 40ms) both;
+    }
 }
 
 /* NO WELL FOR THE TRADE PLAN (Martin, 13 Dec 2026: "remove the punched
@@ -2292,10 +2260,10 @@ html.neu .fcard-plain {
 html.neu.light .fcard-plain {
     box-shadow: inset 0 1px 0 #fff, 4px 4px 9px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
 }
-/* The chart page's and ScalperX's tabs: the same line along the index tab /
-   ScalperX tab and its S-curve, and along the 34px body strip laid over the
-   tabs' foot (in ScalperX the body itself, which covers its strip) from
-   where the curve lands (--fc-line-x, cardEdgeLine.ts).
+/* The chart page's tabs: the same line along the index tab and its S-curve,
+   and along the 34px body strip laid over the tabs' foot from where the
+   curve lands (--fc-line-x, cardEdgeLine.ts). (ScalperX had the same until
+   it lost its card, 14 Dec 2026.)
    Phone only, where these are tabs (the desktop's are outlined boxes). */
 @media (max-width: 767px) {
     html.neu.light [data-chart-head] [data-ctab='spot'] { box-shadow: inset 0 1px 0 #fff !important; }
@@ -2304,12 +2272,7 @@ html.neu.light .fcard-plain {
             url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%,
             var(--card);
     }
-    html.neu.light [data-scalp-card] [data-scalp-body]::after {
-        height: 34px;
-        bottom: auto;
-        z-index: 5;
-    }
-    html.neu.light :is([data-chart-head-body], [data-scalp-card] [data-scalp-body])::after {
+    html.neu.light [data-chart-head-body]::after {
         content: '';
         position: absolute;
         inset: 0;
@@ -2377,9 +2340,9 @@ html.neu .fcard > .fcard-glow::after {
    body only. */
 html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::before,
 html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::after { display: none; }
-/* The same on the chart page and in ScalperX, whose tab rows are lifted by a
-   filter of their own (the chart's tab row, data-layout='selector'; ScalperX's
-   data-scalp-top) and whose accent tab cast the same pale band above itself
+/* The same on the chart page, whose tab row is lifted by a filter of its
+   own (data-layout='selector'; ScalperX's was too until it lost its card,
+   14 Dec 2026) and whose accent tab cast the same pale band above itself
    (seen in WebKit). Their rows keep the shade; the glow comes from the title
    tab alone (with its S-curve), which stands in front of the accent tab, so
    the accent tab casts none. */
@@ -2388,12 +2351,6 @@ html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::after { display: none
         filter: drop-shadow(4px 4px 6px var(--neu-shade)) !important;
     }
     html.neu [data-chart-head] [data-ctab='spot'] {
-        filter: drop-shadow(-5px -5px 7px var(--neu-glow)) !important;
-    }
-    html.neu [data-scalp-top] {
-        filter: drop-shadow(4px 4px 6px var(--neu-shade)) !important;
-    }
-    html.neu [data-scalp-card] [data-scalp='tab'] {
         filter: drop-shadow(-5px -5px 7px var(--neu-glow)) !important;
     }
 }
@@ -2410,7 +2367,7 @@ html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::after { display: none
    strip covers the foot anyway. The lists open from the tab's wrapper, not
    from inside the tab, so the clip cuts none of them. */
 @media (max-width: 767px) {
-    html.neu :is([data-chart-head] [data-layout='selector']:not([data-searching]) [data-ctab='spot'], [data-scalp-card] [data-scalp='tab']) {
+    html.neu :is([data-chart-head] [data-layout='selector']:not([data-searching]) [data-ctab='spot']) {
         clip-path: polygon(
             -40px -40px, calc(100% + 80px) -40px, calc(100% + 80px) 24px,
             calc(100% + 28.3px) 24px, calc(100% + 35.6px) 46.6px, calc(100% + 37.8px) 51.8px,

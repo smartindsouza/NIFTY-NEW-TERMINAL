@@ -15,16 +15,15 @@
  * the body line's mask. Measured again whenever a card or its tab changes
  * size, and for every card added to the page later.
  *
- * The chart page and ScalperX are built the same way without being .fcard:
+ * The chart page is built the same way without being .fcard:
  * a tab, and a 34px strip of body laid over its foot (data-chart-head-body;
- * in ScalperX the body itself, data-scalp-body, which is laid over its strip). Their strips get the same measure, from their tabs.
+ * ScalperX was too until it lost its card, 14 Dec 2026). Its strip gets the same measure, from its tab.
  */
 const SLOPE = 56; // --fc-slope
 
 const TARGETS: { sel: string; tab: (el: HTMLElement) => HTMLElement | null }[] = [
   { sel: '.fcard', tab: (el) => el.querySelector<HTMLElement>(':scope > .fcard-top > .fcard-tab, :scope > .fcard-top > [data-slot="card-header"]') },
   { sel: '[data-chart-head-body]', tab: (el) => el.closest('[data-chart-head]')?.querySelector<HTMLElement>("[data-ctab='spot']") ?? null },
-  { sel: '[data-scalp-body]', tab: (el) => el.closest('[data-scalp-card]')?.querySelector<HTMLElement>("[data-scalp='tab']") ?? null },
   // The option chain's sheet, for where its card's top-edge glow begins: at
   // the foot of the chart page's index tab curve, which stands above it.
   { sel: "[data-chain-sheet='open-top']", tab: () => document.querySelector<HTMLElement>("[data-chart-head] [data-ctab='spot']") },
