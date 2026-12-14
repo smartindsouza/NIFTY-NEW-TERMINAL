@@ -377,7 +377,7 @@ export default function TerminalControl() {
                       <div className="shrink-0 flex items-center gap-4 pr-[7px]">
                         {editPresets && (
                           <button type="button" data-presets="reset" onClick={() => updateSetting("accentPresets", DEFAULT_ACCENT_PRESETS)}
-                            title="Put back the nine presets the app came with" className="dt-link">Reset</button>
+                            title="Put back the nine presets the app comes with" className="dt-link">Reset</button>
                         )}
                         <button type="button" data-presets="edit" aria-pressed={editPresets} onClick={() => setEditPresets((v) => !v)}
                           className="dt-link">{editPresets ? "Done" : "Edit"}</button>

@@ -41,11 +41,17 @@ export interface UserSettings {
   accentPresets: { name: string; hex: string }[];
 }
 
-// The nine presets the app came with; also what "Reset presets" puts back.
+// The nine presets the app comes with; also what "Reset presets" puts back.
+// FOREST, MINT AND STONE FIRST (Martin, 14 Dec 2026, a palette card of Forest,
+// Mint, Ivory and Stone: "Add these colors to the control centre by replacing
+// the first 3 colors. Also don't add the ivory color"). They take the places
+// of Purple (#a855f7), Indigo (#6366f1) and Royal Blue (#3b82f6), with the
+// card's names and hex codes. A phone that already keeps its own list gets
+// the same three once (THE THREE NEW PRESETS, ON A SAVED LIST, below).
 export const DEFAULT_ACCENT_PRESETS: { name: string; hex: string }[] = [
-  { name: "Purple", hex: "#a855f7" },
-  { name: "Indigo", hex: "#6366f1" },
-  { name: "Royal Blue", hex: "#3b82f6" },
+  { name: "Forest", hex: "#0f5132" },
+  { name: "Mint", hex: "#b7d9c1" },
+  { name: "Stone", hex: "#d6d3c8" },
   { name: "Cyan Breeze", hex: "#06b6d4" },
   { name: "Sunset Gold", hex: "#f97316" },
   { name: "Vibrant Yellow", hex: "#eab308" },
@@ -79,6 +85,29 @@ export const DEFAULT_SETTINGS: UserSettings = {
 // Global state mechanism
 let globalSettings: UserSettings = { ...DEFAULT_SETTINGS };
 const listeners = new Set<() => void>();
+
+// THE THREE NEW PRESETS, ON A SAVED LIST (14 Dec 2026; see FOREST, MINT AND
+// STONE FIRST above). The presets are kept with the rest of the settings, so a
+// phone whose settings were ever saved holds its own copy of the nine, and a
+// change to the defaults alone would never reach it. Once per phone (a mark of
+// its own in localStorage, so a later edit of his is never overwritten), the
+// saved list's first three places become Forest, Mint and Stone, whatever was
+// in them, as he asked: "replacing the first 3 colors". The rest of the list,
+// and the accent in use, are left as they are.
+const PRESETS_MARK = "accent_presets_forest_mint_stone";
+try {
+  if (!localStorage.getItem(PRESETS_MARK)) {
+    const raw = localStorage.getItem("quant_terminal_settings");
+    const obj = raw ? JSON.parse(raw) : null;
+    if (obj && Array.isArray(obj.accentPresets) && obj.accentPresets.length) {
+      const list = obj.accentPresets.slice();
+      for (let i = 0; i < 3; i++) list[i] = { ...DEFAULT_ACCENT_PRESETS[i] };
+      obj.accentPresets = list;
+      localStorage.setItem("quant_terminal_settings", JSON.stringify(obj));
+    }
+    localStorage.setItem(PRESETS_MARK, "1");
+  }
+} catch (e) {}
 
 try {
   const stored = localStorage.getItem("quant_terminal_settings");
