@@ -279,7 +279,7 @@ export default function TerminalControl() {
                       aria-pressed={!!settings.neumorphic}
                       onClick={() => updateSetting("neumorphic", !settings.neumorphic)}
                       title="Soft 3D: one surface, with cards and buttons raised out of it by light and shadow"
-                      className="shrink-0 inline-flex items-center gap-[7px] h-[34px] px-[14px] text-[12px] font-medium rounded-full transition-colors whitespace-nowrap bg-card text-foreground/75"
+                      className="shrink-0 inline-flex items-center gap-[7px] h-[34px] px-[14px] text-[12px] font-medium rounded-full transition-colors whitespace-nowrap bg-card text-foreground/80"
                     >
                       <Layers className="w-[14px] h-[14px] opacity-80" strokeWidth={1.75} />
                       {settings.neumorphic ? "Neumorphic on" : "Neumorphic off"}
@@ -345,7 +345,7 @@ export default function TerminalControl() {
                       aria-pressed={!!settings.accentMode}
                       onClick={() => updateSetting("accentMode", !settings.accentMode)}
                       title="Red becomes the accent colour and green a light neutral, on the chart and across the app"
-                      className="ml-auto shrink-0 inline-flex items-center gap-[7px] h-[33px] px-[15px] text-[12px] font-medium rounded-full transition-colors whitespace-nowrap bg-card text-foreground/60"
+                      className="ml-auto shrink-0 inline-flex items-center gap-[7px] h-[33px] px-[15px] text-[12px] font-medium rounded-full transition-colors whitespace-nowrap bg-card text-foreground/70"
                     >
                       <Wand2 className="w-[14px] h-[14px]" strokeWidth={1.75} />
                       {/* "ACCENT MODE OFF" (13 Dec 2026). Martin: "when the accent
@@ -910,19 +910,19 @@ export default function TerminalControl() {
   );
 }
 
-/* A COLOUR SWATCH SET INTO A RAISED RING (14 Dec 2026, Martin's reference for
-   Design & Theme). The ring stands off the card like the pills beside it and
-   the colour sits pressed into it; the whole disc opens the system picker.
+/* A COLOUR SWATCH SET IN A SUNKEN WELL (14 Dec 2026, Martin's reference for
+   Design & Theme; read off his picture's pixels, it is a well pressed into the
+   card, not the raised ring first built). The whole disc opens the picker.
    The ring's shadows are in src/index.css (THE DESIGN & THEME CARD). */
 function Swatch({ value, onChange, label, big }: { value: string; onChange: (hex: string) => void; label: string; big?: boolean }) {
-  // Sizes measured off the reference: the accent's ring is 38.5px with a 28px
+  // Sizes measured off the reference: the accent's well is 38.5px with a 27px
   // colour, the candle colours' 35px with a 24px colour.
   return (
     <div data-dt-swatch="" className={cn("relative rounded-full bg-card shrink-0 grid place-items-center", big ? "w-[38.5px] h-[38.5px]" : "w-[35px] h-[35px]")}>
       {/* Not overflow-hidden, and the input is not h-full: a rounded, clipped
           div holding an h-full child is what the progress-bar rule in
           src/index.css takes for a bar, and it flattened this disc to 8px. */}
-      <div data-dt-swatch-disc="" className={cn("relative rounded-full cursor-pointer", big ? "w-[28px] h-[28px]" : "w-[24px] h-[24px]")} style={{ backgroundColor: value }}>
+      <div data-dt-swatch-disc="" className={cn("relative rounded-full cursor-pointer", big ? "w-[27px] h-[27px]" : "w-[24px] h-[24px]")} style={{ backgroundColor: value }}>
         <input
           type="color"
           value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#000000"}

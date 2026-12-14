@@ -2585,36 +2585,64 @@ html.neu [data-seg] > [data-seg-split] {
 }
 [data-design-theme] .dt-link:hover { color: var(--foreground); }
 html.neu [data-design-theme] { --dt-shade: color-mix(in srgb, var(--neu-shade) 75%, transparent); }
+/* THE SHADOWS, FITTED TO HIS PICTURE (14 Dec 2026, v643). Martin, of v641's
+   hex field and swatch: "The inner shadow shows a white outline throughout the
+   border, also the inner shadow is not matching." The light-theme values below
+   were fitted by reading the brightness, every half point, along a line across
+   each control's edge in his picture and in ours, until the two runs of numbers
+   agreed within a few levels:
+   - no rim of white inside any edge (that was the outline he saw);
+   - sunken (the menu, the hex field): the shade inside the top left falls
+     about 34 levels below the card and fades out over some 7pt, with only a
+     faint band along the bottom, so a negative spread keeps the blur off it;
+   - the swatch is a sunken well too, not a raised ring: no shadow outside it,
+     the well darkest at its top left, the colour set in it with its own soft
+     shade at its top left;
+   - raised (Accent mode off): about 24 levels of shade below it, fading over
+     7pt, a soft light halo above;
+   - Neumorphic on is tinted (15 levels below the card) and pressed in at its
+     top, lighter along its bottom inside, yet still casts the raised shade;
+   - chips: a short, firm shade below and a hairline of light along the top
+     outside, no halo.
+   Dark keeps the same shapes, in the dark theme's own shade and light. */
 html.neu [data-design-theme] [data-dt-raised],
-html.neu.light [data-design-theme] [data-dt-raised],
-html.neu [data-design-theme] [data-dt-chip],
-html.neu.light [data-design-theme] [data-dt-chip] {
+html.neu [data-design-theme] [data-dt-chip] {
     background: var(--card) !important;
     border: 0 !important;
-    box-shadow: 4px 5px 10px var(--dt-shade), -4px -4px 9px var(--neu-glow), inset 1px 1px 0 color-mix(in srgb, var(--neu-glow) 70%, transparent) !important;
+    box-shadow: 3px 4px 8px var(--dt-shade), -4px -4px 9px var(--neu-glow) !important;
 }
-html.neu [data-design-theme] [data-dt-chip],
-html.neu.light [data-design-theme] [data-dt-chip] {
-    box-shadow: 3px 3px 7px var(--dt-shade), -3px -3px 6px var(--neu-glow), inset 0 0 0 1px color-mix(in srgb, var(--neu-glow) 70%, transparent) !important;
+html.neu [data-design-theme] [data-dt-chip] {
+    box-shadow: 0 -0.5px 0 var(--neu-glow), 2px 3px 5px var(--dt-shade) !important;
 }
-html.neu [data-design-theme] [data-dt-raised][data-dt-on],
-html.neu.light [data-design-theme] [data-dt-raised][data-dt-on] {
-    background: color-mix(in srgb, var(--card) 76%, #6f8db0) !important;
-    box-shadow: 4px 5px 10px var(--dt-shade), -4px -4px 9px var(--neu-glow), inset 0 0 0 1.5px color-mix(in srgb, var(--neu-glow) 45%, transparent), inset 2px 2px 3px color-mix(in srgb, var(--neu-glow) 35%, transparent) !important;
+html.neu [data-design-theme] [data-dt-raised][data-dt-on] {
+    background: color-mix(in srgb, var(--card) 89%, #6f8db0) !important;
+    box-shadow: inset 3px 3px 4px -1px var(--dt-shade), inset 0 -3px 4px -1px color-mix(in srgb, var(--neu-glow) 45%, transparent), 3px 4px 8px var(--dt-shade), -4px -4px 9px var(--neu-glow) !important;
 }
-html.neu [data-design-theme] [data-dt-pressed],
-html.neu.light [data-design-theme] [data-dt-pressed] {
+html.neu [data-design-theme] [data-dt-pressed] {
     background: var(--card) !important;
     border: 0 !important;
-    box-shadow: inset 3px 3px 6px var(--dt-shade), inset -3px -3px 6px var(--neu-glow) !important;
+    box-shadow: inset 3px 3px 4px -1px var(--dt-shade), 0 1px 0 color-mix(in srgb, var(--neu-glow) 20%, transparent) !important;
 }
-html.neu [data-design-theme] [data-dt-swatch],
-html.neu.light [data-design-theme] [data-dt-swatch] {
-    box-shadow: 3px 4px 8px var(--dt-shade), -3px -3px 7px var(--neu-glow) !important;
+html.neu [data-design-theme] [data-dt-swatch] {
+    box-shadow: inset 4px 5.5px 8px -1px var(--dt-shade), 0 1px 0 color-mix(in srgb, var(--neu-glow) 20%, transparent) !important;
 }
-html.neu [data-design-theme] [data-dt-swatch-disc],
-html.neu.light [data-design-theme] [data-dt-swatch-disc] {
-    box-shadow: -2px -2px 3px var(--dt-shade), 2px 2px 3px var(--neu-glow), inset 2px 2px 3px rgba(0, 0, 0, .22) !important;
+html.neu [data-design-theme] [data-dt-swatch-disc] {
+    box-shadow: inset 2.5px 2px 4px -0.5px rgba(0, 0, 0, .2) !important;
+}
+html.neu.light body [data-design-theme] [data-dt-raised] {
+    box-shadow: 3px 4px 8px rgba(140, 155, 180, .42), -4px -4px 9px rgba(255, 255, 255, .7) !important;
+}
+html.neu.light body [data-design-theme] [data-dt-chip] {
+    box-shadow: 0 -0.5px 0 rgba(255, 255, 255, .9), 2px 3px 5px rgba(140, 155, 180, .32) !important;
+}
+html.neu.light body [data-design-theme] [data-dt-raised][data-dt-on] {
+    box-shadow: inset 3px 3px 4px -1px rgba(110, 125, 150, .45), inset 0 -3px 4px -1px rgba(255, 255, 255, .45), 3px 4px 8px rgba(140, 155, 180, .42), -4px -4px 9px rgba(255, 255, 255, .7) !important;
+}
+html.neu.light body [data-design-theme] [data-dt-pressed] {
+    box-shadow: inset 3px 3px 4px -1px rgba(120, 135, 160, .4), 0 1px 0 rgba(255, 255, 255, .2), 0 -0.5px 0 rgba(255, 255, 255, .4) !important;
+}
+html.neu.light body [data-design-theme] [data-dt-swatch] {
+    box-shadow: inset 4px 5.5px 8px -1px rgba(120, 135, 160, .44), 0 1px 0 rgba(255, 255, 255, .2) !important;
 }
 /* Without neumorphic the swatches keep a hairline, so a pale colour on the
    card still has an edge. */
