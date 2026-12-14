@@ -8,10 +8,12 @@
  * "BANK NIFTY 58500 PE", a FIN NIFTY or MIDCAP NIFTY contract or a stock's do
  * not, and an ellipsis there would hide the strike, the one part that tells
  * two contracts apart. So a name that does not fit its pill is set smaller,
- * half a pixel at a time, until it does, down to 12px (below that it is
- * cut with an ellipsis rather than become unreadable: a MIDCAP NIFTY
- * contract, 138pt at 12px). Short names keep the
- * 15px the CSS gives them.
+ * half a pixel at a time, until it does, down to 10px (below that it is
+ * cut with an ellipsis rather than become unreadable). The names were made
+ * a fifth smaller the same day (15px to 12, Martin: "Reduce the size of the
+ * spot and option texts by 20%"), and the floor came down with them, 12 to
+ * 10, so a long name still has room to shrink. Short names keep the
+ * 12px the CSS gives them.
  *
  * Only on the chart screen without its card (data-flat-chart, a phone); a
  * name anywhere else has its size given back. Measured again when a name
@@ -20,7 +22,7 @@
  * block that fills what its button leaves it, so its box is the room the
  * name has.
  */
-const MIN_PX = 12;
+const MIN_PX = 10;
 const STEP = 0.5;
 
 function fit(head: HTMLElement) {
@@ -28,7 +30,7 @@ function fit(head: HTMLElement) {
   head.querySelectorAll<HTMLElement>("[data-ctab] [data-head='name']").forEach((name) => {
     name.style.removeProperty('font-size');
     if (!flat) return;
-    let size = parseFloat(getComputedStyle(name).fontSize) || 15;
+    let size = parseFloat(getComputedStyle(name).fontSize) || 12;
     // The text's own width against its box's, both to the fraction of a
     // pixel. scrollWidth and clientWidth are rounded to whole pixels, so
     // "BANK NIFTY 58500 PE" at 12.5px read as fitting (127 in 127) while

@@ -3338,11 +3338,15 @@ html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: 
     }
     html.neu body [data-flat-chart] [data-chart-head] [data-ctab] > button {
         opacity: 1 !important;
-        font-size: 15px !important;
+        font-size: 12px !important;
         font-weight: 500 !important;
         letter-spacing: 0 !important;
     }
-    html.neu body [data-flat-chart] [data-chart-head] [data-ctab][data-head-tab='on'] > button:has(> [data-head='name']) { font-weight: 600 !important; font-size: 15px !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab][data-head-tab='on'] > button:has(> [data-head='name']) { font-weight: 600 !important; font-size: 12px !important; }
+    /* NAMES A FIFTH SMALLER (Martin, 14 Dec 2026, with NIFTY 50 | Options:
+       "Reduce the size of the spot and option texts by 20%"): 15px to 12,
+       on the raised pill and the name beside it alike. The search icon and
+       the arrow keep their size. */
     /* Search in front of the name, the arrow 14pt after it (his 14). */
     html.neu body [data-flat-chart] [data-chart-head] [data-ctab='spot'] > button[data-head='search'] { margin-right: 8px !important; flex: 0 0 auto !important; }
     html.neu body [data-flat-chart] [data-chart-head] [data-ctab] > button:has(> [data-head='name']) { flex: 0 1 auto !important; }
@@ -3363,6 +3367,19 @@ html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: 
     /* Searching: the field fills the index's pill, which runs the row's width. */
     html.neu body [data-flat-chart] [data-chart-head] [data-layout='selector'][data-searching] [data-ctab-wrap='spot'] { flex: 1 1 auto !important; }
     html.neu body [data-flat-chart] [data-chart-head] [data-layout='selector'][data-searching] [data-ctab='spot'] { box-shadow: none !important; padding: 0 !important; }
+    /* THE SEARCH BAR AS TALL AS THE PILLS (Martin, 14 Dec 2026: "keep the
+       search bar height the same as the height of the nifty or option
+       button"). The bar is the field that takes over the index's pill
+       (THE CHART SCREEN'S SEARCH BAR), drawn 44 tall, 2 in from the left
+       and 8 short of the right for the folder tab it used to sit in. With
+       no tab it now stands exactly where the pills do: 40 tall, the row's
+       width, its close button the same height. */
+    html.neu body [data-flat-chart] [data-chart-head] [data-head='search-field'] > div > div:first-child {
+        height: 40px !important;
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
+    html.neu body [data-flat-chart] [data-chart-head] [data-head='search-field'] [data-search='close'] { height: 40px !important; }
     html.neu body [data-flat-chart] [data-chart-head]:has([data-search-results]) ~ [data-layout='price'] { visibility: hidden; }
 
     /* THE PRICE, on the page: 27pt in, 24px bold, its change 14.5px. */
