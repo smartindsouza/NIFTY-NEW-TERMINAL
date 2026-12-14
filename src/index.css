@@ -2640,7 +2640,7 @@ html.neu [data-design-theme] [data-dt-raised][data-dt-on] {
 html.neu [data-design-theme] [data-dt-pressed] {
     background: var(--card) !important;
     border: 0 !important;
-    box-shadow: inset 3px 3px 4px -1px var(--dt-shade), 0 1px 0 color-mix(in srgb, var(--neu-glow) 20%, transparent) !important;
+    box-shadow: inset 3px 3px 4px -1px var(--dt-shade), inset -2px -3px 3px -2px var(--neu-glow), 0 1.5px 1px -0.5px var(--neu-glow) !important;
 }
 html.neu [data-design-theme] [data-dt-swatch] {
     box-shadow: inset 4px 5.5px 8px -1px var(--dt-shade), 0 1px 0 color-mix(in srgb, var(--neu-glow) 20%, transparent) !important;
@@ -2657,8 +2657,16 @@ html.neu.light body [data-design-theme] [data-dt-chip] {
 html.neu.light body [data-design-theme] [data-dt-raised][data-dt-on] {
     box-shadow: inset 3px 3px 4px -1px rgba(110, 125, 150, .45), inset 0 -3px 4px -1px rgba(255, 255, 255, .45), 3px 4px 8px rgba(140, 155, 180, .42), -4px -4px 9px rgba(255, 255, 255, .7) !important;
 }
+/* THE GROOVE HAS A LOWER LIP (14 Dec 2026). Martin, with the Theme menu and
+   the accent's hex field: "the bottom groove is not visible". They were sunk
+   only by the shade inside their top left, with a 20% white hairline under
+   them, so the field's lower half ran flat into the card and read as half a
+   groove. The lip is now lit as a groove's lower edge is: light inside along
+   the bottom (offset up and in, with a negative spread so it stays a crescent
+   along the bottom and never closes into the white ring round the whole edge
+   Martin had removed in v643), and a soft light just outside the bottom edge. */
 html.neu.light body [data-design-theme] [data-dt-pressed] {
-    box-shadow: inset 3px 3px 4px -1px rgba(120, 135, 160, .4), 0 1px 0 rgba(255, 255, 255, .2), 0 -0.5px 0 rgba(255, 255, 255, .4) !important;
+    box-shadow: inset 3px 3px 4px -1px rgba(120, 135, 160, .4), inset -2px -3px 3px -2px #fff, 0 1.5px 1px -0.5px #fff !important;
 }
 html.neu.light body [data-design-theme] [data-dt-swatch] {
     box-shadow: inset 4px 5.5px 8px -1px rgba(120, 135, 160, .44), 0 1px 0 rgba(255, 255, 255, .2) !important;
@@ -2688,8 +2696,8 @@ html.neu [data-design-theme] input[type='range']::-webkit-slider-thumb {
         linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% - 3.6px) 50% / 1.6px 8.5px no-repeat,
         linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 1.6px 8.5px no-repeat,
         linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 3.6px) 50% / 1.6px 8.5px no-repeat,
-        var(--card);
-    box-shadow: 2px 3px 6px var(--dt-shade), -1.5px -1.5px 4px var(--neu-glow), inset 0 0 0 1.5px var(--neu-glow) !important;
+        var(--dt-knob-face);
+    box-shadow: var(--dt-knob-sh) !important;
 }
 html.neu [data-design-theme] input[type='range']::-moz-range-thumb {
     width: 22px;
@@ -2698,9 +2706,28 @@ html.neu [data-design-theme] input[type='range']::-moz-range-thumb {
         linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% - 3.6px) 50% / 1.6px 8.5px no-repeat,
         linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 1.6px 8.5px no-repeat,
         linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 3.6px) 50% / 1.6px 8.5px no-repeat,
-        var(--card);
+        var(--dt-knob-face);
+    box-shadow: var(--dt-knob-sh) !important;
 }
 html.neu [data-design-theme] { --neu-grip: color-mix(in oklab, var(--foreground) 55%, transparent); }
+/* A DOMED KNOB, NO RING (14 Dec 2026). Martin, with Card width's knob and the
+   candle colours' knobs ringed: "Remove the white outline on the slider knobs
+   and add a proper inner shadow to give that 3D neumorphic feel." The knob
+   was a flat disc of the card's colour with a 1.5px ring of light inside its
+   whole edge, which read as a white outline round a button. It is now lit
+   like a dome: its face fades from a lighter top left to a deeper bottom
+   right, and inside it a soft shade gathers at the bottom right while a soft
+   light sits at the top left, both blurred with a negative spread so neither
+   draws a line round the edge. Outside it still casts the raised shade down
+   and right and the halo up and left. Dark uses the same shapes in its own
+   shade and light. */
+html.neu [data-design-theme] {
+    --dt-knob-face: linear-gradient(145deg, color-mix(in srgb, var(--card) 72%, white), color-mix(in srgb, var(--card) 93%, black));
+    --dt-knob-sh: 2px 3px 6px var(--dt-shade), -1.5px -1.5px 4px var(--neu-glow), inset -2.5px -3px 4px -1px var(--dt-shade), inset 2px 2px 3px -1px var(--neu-glow);
+}
+html.neu.dark [data-design-theme] {
+    --dt-knob-face: linear-gradient(145deg, color-mix(in srgb, var(--card) 88%, white), color-mix(in srgb, var(--card) 85%, black));
+}
 /* A SWITCH THAT IS ON, IN DARK (14 Dec 2026, v644). Martin, with Accent mode
    on in both themes side by side: "In dark mode. The accent mode on button
    doesn't look the same as light mode." In light the on pill is tinted below
