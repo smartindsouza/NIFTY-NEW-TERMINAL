@@ -811,10 +811,10 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
             fades with the line), 1.4px wider each side (about two thirds of
             the 2px line: a fine line wants a fine groove): dark inside, its
             upper-left wall in shade, and a lit lip along its lower-right
-            edge, in the theme's own shade and glow. bb-tube lights the
-            line's top edge so it reads as round, in the groove, and keeps
-            the glow it had. Their colours and the !important that keeps
-            them in the light theme (which strips every filter) are in
+            edge, in the theme's own shade and glow. (bb-tube, the line
+            in it, was taken away on 14 Dec 2026: see THE GROOVE WITHOUT THE
+            LINE below.) Its colours and the !important that keeps
+            it in the light theme (which strips every filter) are in
             index.css (THE BAR'S GROOVE). */}
         <filter id="bb-groove" filterUnits="userSpaceOnUse" x={-6} y={-6} width={w + 12} height={h + 12} colorInterpolationFilters="sRGB">
           <feMorphology in="SourceAlpha" operator="dilate" radius="1.4" result="g" />
@@ -830,28 +830,6 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
           <feFlood style={{ floodColor: 'var(--bb-lip, rgba(255,255,255,0.16))' }} result="gl" />
           <feComposite in="gl" in2="lipB" operator="in" result="lip" />
           <feMerge><feMergeNode in="lip" /><feMergeNode in="ch" /><feMergeNode in="wall" /></feMerge>
-        </filter>
-        <filter id="bb-tube" filterUnits="userSpaceOnUse" x={-6} y={-6} width={w + 12} height={h + 12} colorInterpolationFilters="sRGB">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur" />
-          <feComponentTransfer in="blur" result="glow"><feFuncA type="linear" slope="0.6" /></feComponentTransfer>
-          <feOffset in="SourceAlpha" dy="0.7" result="down" />
-          <feComposite in="SourceAlpha" in2="down" operator="out" result="topEdge" />
-          <feFlood floodColor="white" floodOpacity="0.55" result="w" />
-          <feComposite in="w" in2="topEdge" operator="in" result="hi" />
-          <feComposite in="hi" in2="SourceAlpha" operator="in" result="hiIn" />
-          <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /><feMergeNode in="hiIn" /></feMerge>
-        </filter>
-        {/* The light theme's: the glow faint and close, since on the pale bar a
-            wide red glow lies over the groove as a muddy haze. */}
-        <filter id="bb-tube-light" filterUnits="userSpaceOnUse" x={-6} y={-6} width={w + 12} height={h + 12} colorInterpolationFilters="sRGB">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="blur" />
-          <feComponentTransfer in="blur" result="glow"><feFuncA type="linear" slope="0.18" /></feComponentTransfer>
-          <feOffset in="SourceAlpha" dy="0.7" result="down" />
-          <feComposite in="SourceAlpha" in2="down" operator="out" result="topEdge" />
-          <feFlood floodColor="white" floodOpacity="0.55" result="w" />
-          <feComposite in="w" in2="topEdge" operator="in" result="hi" />
-          <feComposite in="hi" in2="SourceAlpha" operator="in" result="hiIn" />
-          <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /><feMergeNode in="hiIn" /></feMerge>
         </filter>
         <linearGradient id="bb-strip" gradientUnits="userSpaceOnUse" x1={Math.max(stripFrom, fadeOutFrom)} y1="0" x2={lineEnd} y2="0">
           <stop offset="0" stopColor="black" stopOpacity="0.22" />
@@ -869,7 +847,13 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
             drop-shadow, the glows overlapped where a tapered end meets the
             line and left a brighter notch there. */}
         <g data-bb-groove="" filter="url(#bb-groove)">{pieces}</g>
-        <g data-bb-tube="" filter="url(#bb-tube)">{pieces}</g>
+        {/* THE GROOVE WITHOUT THE LINE (14 Dec 2026; Martin, with a picture
+            of the bar whose curve is a channel cut into it and nothing in it:
+            "Remove the accent colored line from the bottom bar"). The line
+            itself was this group (bb-tube: the accent stroke, its glow and
+            its lit top edge); it is no longer drawn. The channel above is
+            made from the pieces' shape alone (their alpha, never their
+            colour), so it keeps the same curve, taper and fade as before. */}
       </g>
     </svg>
   );

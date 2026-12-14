@@ -2545,8 +2545,9 @@ html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::after { display: none
 /* THE BAR'S GROOVE (Martin, 14 Dec 2026, with two photos of a bar whose red
    line runs in a channel cut into it: "Add this depth effect for the accent
    line on the bottom bar"). The bottom bar's line (Header.tsx, bb-groove and
-   bb-tube) is drawn twice: once as the channel, once as the line with its
-   lit top edge and glow. Their filters are set here as well as on the
+   bb-tube) was drawn twice: once as the channel, once as the line with its
+   lit top edge and glow; since 14 Dec 2026 only the channel is drawn (THE
+   GROOVE WITHOUT THE LINE, Header.tsx). Its filter are set here as well as on the
    elements because the light theme strips every filter that is not
    !important, and that is how the line had lost its glow there too. The
    channel's colours follow the theme: a cool grey channel with a white lip
@@ -2562,8 +2563,6 @@ html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::after { display: none
 html.light, .light { --bb-groove: rgba(140, 155, 180, 0.45); --bb-lip: rgba(255, 255, 255, 0.9); }
 html.dark, .dark { --bb-groove: rgba(0, 0, 0, 0.45); --bb-lip: rgba(255, 255, 255, 0.07); }
 html [data-bottom-line] g[data-bb-groove] { filter: url(#bb-groove) !important; }
-html [data-bottom-line] g[data-bb-tube] { filter: url(#bb-tube) !important; }
-html.light [data-bottom-line] g[data-bb-tube], .light [data-bottom-line] g[data-bb-tube] { filter: url(#bb-tube-light) !important; }
 
 /* NO SHADE BETWEEN THE HALVES, A DIVIDER INSTEAD (Martin, 14 Dec 2026, with
    NRML | MIS in ScalperX ringed where the two halves meet: "Remove this
