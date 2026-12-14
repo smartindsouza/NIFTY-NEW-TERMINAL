@@ -30,9 +30,26 @@ const TARGETS: { sel: string; tab: (el: HTMLElement) => HTMLElement | null }[] =
   { sel: "[data-chain-sheet='open-top']", tab: () => document.querySelector<HTMLElement>("[data-chart-head] [data-ctab='spot']") },
 ];
 
+// FROM THE LAYOUT, NOT FROM THE SCREEN (14 Dec 2026). Martin, with Terminal
+// Control's "Whitelist IP" card, the body's white line starting under the
+// tab's curve instead of at its foot: "There are still some glitches in the
+// card designs ... fix them for good this time". The line was placed from
+// getBoundingClientRect, which is the box as drawn, transforms and all: a
+// card measured while its page was still easing in (page-fade-in) or a
+// sheet sliding up came out short by the animation's scale, and nothing
+// re-measured it after, because neither box changed SIZE when the animation
+// ended. On the Whitelist card the line began at 235 for a curve whose foot
+// is at 255. offsetLeft and offsetWidth are the layout's own figures, which
+// no transform changes, and they are what the curve (a ::after placed off
+// the tab's right edge) is drawn from.
+function layoutLeft(n: HTMLElement | null): number {
+  let x = 0;
+  for (let e: HTMLElement | null = n; e; e = e.offsetParent as HTMLElement | null) x += e.offsetLeft;
+  return x;
+}
 function measure(el: HTMLElement, tab: HTMLElement | null) {
   if (!tab) { el.style.removeProperty('--fc-line-x'); return; }
-  const x = tab.getBoundingClientRect().right - el.getBoundingClientRect().left + SLOPE - 1;
+  const x = layoutLeft(tab) + tab.offsetWidth - layoutLeft(el) + SLOPE - 1;
   el.style.setProperty('--fc-line-x', `${Math.round(x)}px`);
 }
 

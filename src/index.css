@@ -2197,6 +2197,25 @@ html.neu.light .fcard-plain {
 html.neu.light [data-news-card].fcard-plain {
     box-shadow: inset 0 1px 0 #fff, 4px 4px 9px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
 }
+/* EVERY PLAIN CARD STANDS UP, NOT ONLY ITS TOP EDGE (Martin, 14 Dec 2026,
+   with Flow's "Combined cash" box and Terminal Control's five architecture
+   boxes: "Most of the screens have these half created cards. Fix them in all
+   the screens that they appear"). A card with no tab (.fcard-plain, 33 of
+   them: Flow, Terminal Control, Diagnostics, Expiry Skew, Gap Risk, Gap
+   Scorecard, H-Levels, RSI Backtest, Premium Pulse, Gamma Blast, Research,
+   Telegram signals, the chart's loading box) had no shadow of its own in the
+   neumorphic theme, only the white line along its top (EVERY CARD HAS THE
+   WHITE LINE ALONG ITS TOP), so on the page each showed as a rounded top
+   edge with nothing under it. The news articles were given their shade and
+   glow on 14 Dec; every plain card now has the same: the line, a shade down
+   and right, a glow up and left. The dark theme has the shade and glow
+   without the line, as its other raised shapes do. */
+html.neu .fcard-plain {
+    box-shadow: 4px 4px 9px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
+}
+html.neu.light .fcard-plain {
+    box-shadow: inset 0 1px 0 #fff, 4px 4px 9px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
+}
 /* The chart page's and ScalperX's tabs: the same line along the index tab /
    ScalperX tab and its S-curve, and along the 34px body strip laid over the
    tabs' foot (in ScalperX the body itself, which covers its strip) from
@@ -3069,7 +3088,7 @@ html {
     --sq-glow: 1;
 }
 html.dark { --sq-shade: rgba(0, 0, 0, 0.5); --sq-glow: 0.07; }
-html.neu body :is([data-squircle]:not([data-squircle='md']), [data-scalp-head] [data-bias='button']) {
+html.neu body :is([data-squircle]:not([data-squircle='md']):not([data-squircle='phone']), [data-scalp-head] [data-bias='button']) {
     --sq-g: calc(var(--sq, 32px) * 0.05);
     --sq-b: calc(var(--sq, 32px) * 0.09);
     background: transparent !important;
@@ -3081,8 +3100,8 @@ html.neu body :is([data-squircle]:not([data-squircle='md']), [data-scalp-head] [
     isolation: isolate;
     filter: drop-shadow(calc(var(--sq-g) * 0.6) var(--sq-g) var(--sq-b) var(--sq-shade)) !important;
 }
-html.neu body :is([data-squircle]:not([data-squircle='md']), [data-scalp-head] [data-bias='button']):not(.absolute):not(.fixed) { position: relative; }
-html.neu body :is([data-squircle]:not([data-squircle='md']), [data-scalp-head] [data-bias='button'])::before {
+html.neu body :is([data-squircle]:not([data-squircle='md']):not([data-squircle='phone']), [data-scalp-head] [data-bias='button']):not(.absolute):not(.fixed) { position: relative; }
+html.neu body :is([data-squircle]:not([data-squircle='md']):not([data-squircle='phone']), [data-scalp-head] [data-bias='button'])::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -3092,7 +3111,7 @@ html.neu body :is([data-squircle]:not([data-squircle='md']), [data-scalp-head] [
     -webkit-mask: var(--squircle) center / 100% 100% no-repeat;
             mask: var(--squircle) center / 100% 100% no-repeat;
 }
-html.neu body :is([data-squircle]:not([data-squircle='md']), [data-scalp-head] [data-bias='button'])::after {
+html.neu body :is([data-squircle]:not([data-squircle='md']):not([data-squircle='phone']), [data-scalp-head] [data-bias='button'])::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -3139,5 +3158,267 @@ html.neu body [data-squircle='md']::after {
     opacity: var(--sq-glow);
 }
 }
+/* 'phone': squares on the phone only (the chart screen's row of five, whose
+   buttons are rows or plain icons on the desktop's tool bar). */
+@media (max-width: 767px) {
+html.neu body [data-squircle='phone'] {
+    --sq-g: calc(var(--sq, 32px) * 0.05);
+    --sq-b: calc(var(--sq, 32px) * 0.09);
+    background: transparent !important;
+    background-image: none !important;
+    border-width: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    outline: none;
+    isolation: isolate;
+    filter: drop-shadow(calc(var(--sq-g) * 0.6) var(--sq-g) var(--sq-b) var(--sq-shade)) !important;
+}
+html.neu body [data-squircle='phone']:not(.absolute):not(.fixed) { position: relative; }
+html.neu body [data-squircle='phone']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--sq-face, var(--card));
+    -webkit-mask: var(--squircle) center / 100% 100% no-repeat;
+            mask: var(--squircle) center / 100% 100% no-repeat;
+}
+html.neu body [data-squircle='phone']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background: var(--squircle-white) center / 100% 100% no-repeat;
+    translate: calc(var(--sq-g) * -1.6) calc(var(--sq-g) * -1.6);
+    filter: blur(calc(var(--sq-b) * 1.05)) !important;
+    opacity: var(--sq-glow);
+}
+}
 [data-sq-tick] { display: none; }
 html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: auto; color: white; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.5)) !important; }
+
+/* THE CHART SCREEN WITHOUT ITS CARD (Martin, 14 Dec 2026, a picture of the
+   chart screen: "Remove the existing card design for the chart and add this
+   to chart screen. The search icon is missing in the nifty50 button. Don't
+   forget to add that as well"). His screen has no folder card: the index is a
+   raised pill on the page with the option's name beside it in plain grey and
+   the bias sparkle at the end; the price, the chart and its axes stand on the
+   page itself; the row of five is five raised squircles with their names
+   under them; Option Chain is a raised pill and ScalperX the same pill in the
+   accent. Every size is measured off his picture (2.23px a point): the pills
+   are 190 x 45 (index) and 190 x 38 (the two at the foot) with 11.7 between
+   them and 19 in from the screen's edges, half-circle ends; the squircles are
+   54pt, their centres 81.75 apart across the screen; type sizes from the
+   words' widths (NIFTY 50 16.4px semibold, the option 16px medium, the price
+   24.5px semibold, its change 14.5px, the names 12px, Option Chain 15px). The pills'
+   shadows are the best of 970 rendered against his picture's brightness on
+   all four sides (2.2 levels RMS on the index pill, 3.4 on Option Chain).
+   The page is marked data-flat-chart (AdvancedChart.tsx: the chart page, not
+   ScalperX or a desktop pane); neumorphic, phone. The search icon stays in
+   the index's pill, in front of the name. */
+@media (max-width: 767px) {
+    html.neu body { --flat-sh: 3.5px 4.5px 9px rgba(120, 132, 150, 0.42), -2px -3.5px 10px #fff; --flat-sh-accent: 3.5px 4.5px 9px rgba(120, 132, 150, 0.55), -2px -3.5px 10px #fff; }
+    html.neu.dark body { --flat-sh: 3.5px 4.5px 9px rgba(0, 0, 0, 0.5), -2px -3.5px 10px rgba(255, 255, 255, 0.07); --flat-sh-accent: 3.5px 4.5px 9px rgba(0, 0, 0, 0.55), -2px -3.5px 10px rgba(255, 255, 255, 0.07); }
+
+    /* No card: neither the raised shape behind the body nor the left edge's. */
+    html.neu body [data-flat-chart][data-layout='page']::before,
+    html.neu body [data-flat-chart][data-layout='page']::after { display: none !important; }
+    html.neu body [data-flat-chart] [data-chart-head-body] { display: none !important; }
+    /* Nor the card's bottom edge, which the cards below draw from their own
+       top (ITS BOTTOM EDGE IS DRAWN FROM BELOW): with no card it was a band
+       of shade across the screen under Option Chain | ScalperX (Martin, 14
+       Dec 2026: "This bottom shadow is not required below the chart since
+       the card design was removed for the chart"). */
+    html.neu:has([data-flat-chart]) [data-layout='cards']::before { display: none !important; }
+
+    /* THE HEAD: the index's pill and the option's name, side by side. */
+    html.neu body [data-flat-chart] [data-chart-head] {
+        height: 45px !important;
+        margin-top: 6px;
+        align-items: center !important;
+        overflow: visible;
+    }
+    html.neu body [data-flat-chart] [data-chart-head] [data-layout='selector'] {
+        filter: none !important;
+        clip-path: none !important;
+        align-self: stretch;
+        align-items: stretch !important;
+        gap: 16px !important;
+        padding: 0 0 0 3px !important;
+        margin: 0 !important;
+    }
+    /* AS WIDE AS WHAT IT HOLDS (Martin, 14 Dec 2026, with the index's pill
+       ringed against the option's name: "Reduce the width of the button to
+       keep a little space between the spot and option buttons"). It was half
+       the row, as in his picture, but ours also holds search, so its words
+       sat nearer the option's name than his do and a long contract name ran
+       up to its edge. Now it fits its search, name and arrow with 20 either
+       side (NIFTY 50: 160 wide, from 190), up to half the row for a long
+       name, and the option's name is centred in what is left, 16 clear. */
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab-wrap='spot'] {
+        flex: 0 0 auto !important;
+        max-width: calc(50vw - 24.85px) !important;
+        margin: 0 !important;
+    }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab='spot'][data-head-tab='on'] { padding: 0 20px !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab-wrap='opt'] {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+    }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab] {
+        height: 45px !important;
+        padding: 0 16px !important;
+        gap: 0 !important;
+        align-items: center !important;
+        justify-content: center !important;
+        border: 0 !important;
+        border-radius: 9999px !important;
+        background: transparent !important;
+        filter: none !important;
+        clip-path: none !important;
+        color: color-mix(in srgb, var(--foreground) 55%, transparent) !important;
+        box-shadow: none !important;
+    }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab]::after { display: none !important; }
+    /* The one on screen is the raised pill; the other is its name alone. */
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab][data-head-tab='on'],
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab='spot']:not([data-head-tab]) {
+        box-shadow: var(--flat-sh) !important;
+        color: var(--foreground) !important;
+    }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab] > button {
+        opacity: 1 !important;
+        font-size: 16px !important;
+        font-weight: 500 !important;
+        letter-spacing: 0 !important;
+    }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab][data-head-tab='on'] > button:has(> [data-head='name']) { font-weight: 600 !important; font-size: 16.4px !important; }
+    /* Search in front of the name, the arrow 14pt after it (his 14). */
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab='spot'] > button[data-head='search'] { margin-right: 10px !important; flex: 0 0 auto !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab] > button:has(> [data-head='name']) { flex: 0 1 auto !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab] > button:last-child:not(:first-child) { margin-left: 12px !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab] .lucide-chevron-down { width: 15px; height: 15px; stroke-width: 1.7; }
+    /* The name alone has no arrow and no pill's padding, so a whole contract
+       name ("NIFTY 26000 PE") fits beside the index's pill. */
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab][data-head-tab='off'] { padding: 0 !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab][data-head-tab='off'] > button:last-child:not(:first-child) { display: none !important; }
+    /* The sparkle stands in the middle of the head's height, at his 395. */
+    html.neu body [data-flat-chart] [data-chart-head] [data-head='context'] { align-self: center !important; margin-top: 0 !important; }
+    /* The lists hang just under the pill. */
+    html.neu body [data-flat-chart] [data-chart-head] :is([data-index-menu], [data-opt-menu]) { top: calc(100% + 10px) !important; left: 0 !important; right: 0 !important; }
+    /* Searching: the field fills the index's pill, which runs the row's width. */
+    html.neu body [data-flat-chart] [data-chart-head] [data-layout='selector'][data-searching] [data-ctab-wrap='spot'] { flex: 1 1 auto !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-layout='selector'][data-searching] [data-ctab='spot'] { box-shadow: none !important; padding: 0 !important; }
+    html.neu body [data-flat-chart] [data-chart-head]:has([data-search-results]) ~ [data-layout='price'] { visibility: hidden; }
+
+    /* THE PRICE, on the page: 27pt in, 24px bold, its change 14.5px. */
+    html.neu body [data-flat-chart] [data-layout='price'] {
+        background: transparent !important;
+        margin-top: 29px !important;
+        padding-left: 11px !important;
+        padding-bottom: 24px !important;
+    }
+    html.neu body [data-flat-chart] [data-layout='price'] [data-head='price'] { font-size: 24.5px !important; font-weight: 600 !important; letter-spacing: 0 !important; }
+    html.neu body [data-flat-chart] [data-layout='price'] [data-head='change'] { font-size: 14.5px !important; font-weight: 500 !important; }
+
+    /* THE ROW OF FIVE AND THE TWO PILLS, on the page. The row spans the screen
+       less 10pt a side (his first squircle is centred 53pt in), the pills 19. */
+    html.neu body [data-flat-chart] [data-row-five] {
+        left: 10px !important;
+        right: 10px !important;
+        background: transparent !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        padding: 12px 0 16px !important;
+        box-shadow: none !important;
+    }
+    html.neu body [data-flat-chart] :is([data-bar='strategy'], [data-bar='interval'], [data-bar='indicators'], [data-draw-button], [data-bar='settings']) {
+        height: auto !important;
+        gap: 10px !important;
+        background: transparent !important;
+    }
+    html.neu body [data-flat-chart] [data-bar-sq] {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 54px;
+        height: 54px;
+        flex: 0 0 auto;
+    }
+    html.neu body [data-flat-chart] [data-bar-sq] > svg { width: 26px; height: 26px; }
+    /* Their shade and glow are a box-shadow on a 17px-cornered square, not the
+       squircles' drop-shadow and glow layer: at 54pt his shade is -28 levels
+       (theirs gave -11), and a drop-shadow that dark also shades the glow
+       layer inside the button, darkening its top and left. A 17px corner is
+       the squircle's own edge to within a point, finer than any blur shows.
+       Fitted to his picture as the pills were (4.6 levels RMS). */
+    html.neu body [data-flat-chart] [data-bar-sq][data-bar-sq] {
+        filter: none !important;
+        border-radius: 17px !important;
+        box-shadow: 4.5px 5px 11px rgba(120, 132, 150, 0.45), -2.5px -3px 9px #fff !important;
+    }
+    html.neu.dark body [data-flat-chart] [data-bar-sq][data-bar-sq] {
+        box-shadow: 4.5px 5px 11px rgba(0, 0, 0, 0.5), -2.5px -3px 9px rgba(255, 255, 255, 0.07) !important;
+    }
+    html.neu body [data-flat-chart] [data-bar-sq]::after { display: none !important; }
+    html.neu body [data-flat-chart] [data-bar-label] {
+        font-size: 12px !important;
+        font-weight: 400 !important;
+        color: color-mix(in srgb, var(--foreground) 55%, transparent) !important;
+        white-space: nowrap;
+    }
+    html.neu body [data-flat-chart] [data-bar-row='chart'] {
+        gap: 11.7px !important;
+        padding: 17px 9px 0 !important;
+    }
+    html.neu body [data-flat-chart] [data-bar-row='chart'] > button {
+        height: 38px !important;
+        border: 0 !important;
+        border-radius: 9999px !important;
+        font-size: 15px !important;
+        font-weight: 500 !important;
+    }
+    html.neu body [data-flat-chart] [data-bar-row='chart'] > button > svg { display: none; }
+    html.neu body [data-flat-chart] [data-bar-row='chart'] > [data-bar='chain'] {
+        background: transparent !important;
+        color: var(--foreground) !important;
+        box-shadow: var(--flat-sh) !important;
+    }
+    /* ScalperX: the accent, lit from the left and 70% of it at the right
+       end (his: 108,119,137 to 70,81,99 on a 100,116,139 accent). */
+    html.neu body [data-flat-chart] [data-bar-row='chart'] > [data-bar='scalp'] {
+        background: linear-gradient(100deg, color-mix(in srgb, var(--primary) 94%, white), var(--primary) 35%, color-mix(in srgb, var(--primary) 70%, black)) !important;
+        color: #fff !important;
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.18), inset 0 -2px 3px rgba(0, 0, 0, 0.18), var(--flat-sh-accent) !important;
+    }
+
+    /* THE CHAIN OVER IT is a card of its own under the index's pill: rounded
+       at every corner, its shade and glow all round. The tab-shaped pieces
+       that joined it to the folder tab are not drawn. */
+    html.neu:has([data-flat-chart]) [data-chain-sheet='open-top'] > div:first-child { border-radius: 34px !important; }
+    html.neu:has([data-flat-chart]) [data-chain-sheet='open-top']::after { display: none !important; }
+    html.neu:has([data-flat-chart]) [data-chain-sheet='open-top']::before {
+        top: 0 !important;
+        border-radius: 34px !important;
+        clip-path: none !important;
+        box-shadow: 4px 4px 12px var(--neu-shade), -5px -5px 14px var(--neu-glow) !important;
+    }
+}
+
+/* NO FROSTED GLASS ON A RAISED CARD (Martin, 14 Dec 2026, Terminal Control's
+   "Whitelist IP" card on his iPhone with its bottom corners ringed: square
+   corners and a shadow cut straight across under the card). Two cards there
+   (Whitelist IP, Desktop Alerts) carry backdrop-blur-xl from before the
+   neumorphic theme. A card's box is square (its rounded shape is drawn by
+   the body and tab inside it), and iPhone Safari paints a backdrop filter
+   over the whole square box: the page behind, blurred, showed as a square
+   panel round the card with its own straight bottom edge, over the card's
+   glow and shade. A raised card is opaque anyway, so the blur showed
+   nothing; it is off on every card in the theme. */
+html.neu :is(.fcard, .fcard-plain) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}

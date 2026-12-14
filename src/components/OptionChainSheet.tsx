@@ -549,13 +549,13 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
             ))}
         </div>
       )}
-      {/* the four facts */}
+      {/* the three facts. Max Pain was a fourth until Martin (14 Dec 2026):
+          "Pls remove the max pain text and its value from here. Since it's
+          already shown in the option chain" (its strike carries the label). */}
       <div className="shrink-0 h-9 flex items-center gap-[9px] px-[14px] border-b border-foreground/15 text-[11px] leading-none whitespace-nowrap overflow-hidden">
         <span className="flex items-center gap-[6px] font-semibold" style={{ color: trend.color }}><LineChart size={15} strokeWidth={2.2} />{trend.text}</span>
         <span className="text-foreground/50">•</span>
         <span><span className="text-foreground/60">PCR: </span>{Number.isFinite(Number(a.pcr)) ? Number(a.pcr).toFixed(2) : '—'}</span>
-        <span className="text-foreground/50">•</span>
-        <span><span className="text-foreground/60">Max Pain: </span>{Number(a.maxPain) > 0 ? Number(a.maxPain).toFixed(2) : '—'}</span>
         <span className="text-foreground/50">•</span>
         <span><span className="text-foreground/60">ATM IV: </span>{atmIv !== null ? atmIv.toFixed(2) : '—'}</span>
       </div>
@@ -840,7 +840,15 @@ export function OptionChainSheet({ onClose, start }: { onClose: () => void; star
         // whole body rises with it; only the tabs stay. The price row's foot is
         // the fallback where there is no strip.
         const strip = document.querySelector('[data-chart-head-body]') as HTMLElement | null;
-        const st = strip ? Math.round(strip.getBoundingClientRect().top) : 0;
+        let st = strip ? Math.round(strip.getBoundingClientRect().top) : 0;
+        // NO FOLDER CARD (14 Dec 2026; Martin's picture of the chart screen,
+        // THE CHART SCREEN WITHOUT ITS CARD in src/index.css): the strip is not
+        // drawn and the index is a pill, so the chain is a card of its own
+        // starting 16 below the pill's foot, over the price as before.
+        if (strip && strip.getBoundingClientRect().height === 0) {
+          const head = document.querySelector('[data-chart-head]') as HTMLElement | null;
+          st = head ? Math.round(head.getBoundingClientRect().bottom) + 16 : 0;
+        }
         const b = st > 40 ? st : rc ? Math.round(rc.bottom) : 0;
         setTopPx(b > 40 && b < window.innerHeight * 0.4 ? b : null);
         setSidePx(rc && rc.width > 200 ? { l: Math.max(0, Math.round(rc.left)), r: Math.max(0, Math.round(window.innerWidth - rc.right)) } : null);

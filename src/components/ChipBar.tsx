@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown } from 'lucide-react';
 
 // THE PILL-AND-CHIPS BAR (17 Nov 2026). Martin, with a picture of it ("NIFTY 50 ⇕
 // | Bullish  Bearish  Volatile  Neu…"): "change the news categories and the filter
@@ -58,17 +59,59 @@ export function ChipBar<T extends string>({ toggleLabel, onToggle, chips, active
         <UpDownArrows scale={L.arrows} />
       </button>
       <span className={`shrink-0 h-8 w-px ${L.line}`} aria-hidden="true" />
-      <div className={`flex-1 min-w-0 flex ${L.gap} overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`} role="tablist" aria-label={name}>
-        {chips.map((c) => (
-          <button key={c} type="button" role="tab" aria-selected={c === active} data-chip={c}
-            onClick={() => onPick(c)}
-            className={`shrink-0 h-8 rounded-full ${L.chip} text-[12px] font-medium whitespace-nowrap border transition-colors ${
-              c === active ? 'bg-primary text-primary-foreground border-primary' : `${L.edge} text-foreground/90 active:bg-foreground/10`
-            }`}>
-            {c}
-          </button>
-        ))}
-      </div>
+      {/* A LIST THAT DROPS DOWN, NOT A ROW THAT SCROLLS (14 Dec 2026). Martin,
+          with News's bar cut off at "Global Ma": "Instead of showing these
+          available filters to scroll horizontally. Show them as a drop down
+          list." The chips ran on past the card's edge, so on a phone only All
+          and India Market showed and the rest had to be found by swiping a row
+          that gave no sign it moved. Now one pill holds the chosen filter and a
+          chevron, as wide as the room after the divider, and a tap opens every
+          filter as a list under it, the chosen one ticked. The list is a
+          panel of several rows, so it is a rectangle with curved corners, not
+          a pill. A tap anywhere else, or Escape, shuts it. */}
+      <ChipMenu name={name} chips={chips} active={active} onPick={onPick} edge={L.edge} pad={L.chip} />
+    </div>
+  );
+}
+
+function ChipMenu<T extends string>({ name, chips, active, onPick, edge, pad }: {
+  name: string; chips: readonly T[]; active: T; onPick: (chip: T) => void; edge: string; pad: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    // pointerdown on the window, ignoring taps inside the menu: the trigger's
+    // own click toggles it, and a row's click picks before it closes.
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('pointerdown', away);
+    window.addEventListener('keydown', esc);
+    return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <div ref={box} className="relative flex-1 min-w-0" data-chip-menu={name}>
+      <button type="button" aria-haspopup="listbox" aria-expanded={open} data-chip-menu-toggle=""
+        onClick={() => setOpen((o) => !o)}
+        className={`w-full h-8 rounded-full ${pad} flex items-center justify-between gap-2 text-[12px] font-medium whitespace-nowrap border ${edge} text-foreground active:bg-foreground/10`}>
+        <span className="truncate">{active}</span>
+        <ChevronDown size={15} strokeWidth={1.8} className={`shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div role="listbox" aria-label={name} data-chip-menu-list=""
+          className="absolute left-0 right-0 top-[calc(100%+10px)] z-[70] rounded-2xl bg-card p-1.5 shadow-xl overflow-hidden"
+          style={{ border: '1px solid color-mix(in srgb, var(--foreground) 22%, transparent)' }}>
+          {chips.map((c) => (
+            <button key={c} type="button" role="option" aria-selected={c === active} data-chip={c}
+              onClick={() => { onPick(c); setOpen(false); }}
+              className={`no-pill w-full rounded-xl flex items-center justify-between gap-2 px-3 py-2.5 text-left text-[13px] transition-colors ${
+                c === active ? 'text-primary font-semibold bg-primary/10' : 'text-foreground/90 active:bg-foreground/10'}`}>
+              <span className="truncate">{c}</span>
+              {c === active && <Check size={15} strokeWidth={2} className="shrink-0" />}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

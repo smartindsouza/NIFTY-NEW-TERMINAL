@@ -34,7 +34,7 @@ import { missingClosedBars, shouldReloadForGaps, awayLongEnough } from "../lib/c
 import { format } from "date-fns";
 import { SymbolSearch } from "../components/SymbolSearch";
 import { PullRefresh } from "../components/PullRefresh";
-import { RangeIcon, IndicatorsIcon, DrawingsIcon, SettingsIcon, StrategyIcon } from "../components/BarIcons";
+import { RangeIcon, IndicatorsIcon, DrawingsIcon, SettingsIcon, StrategyIcon, IntervalIcon } from "../components/BarIcons";
 import { BiasButton } from "../components/BiasCheck";
 import MarketContext from "../components/MarketContext";
 import BounceConviction from "../components/BounceConviction";
@@ -17696,7 +17696,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
         the nifty tab is touching the line. Keep the same gap here as well."
         Phone only; the page's height is fixed and the chart flexes, so it is
         the chart that gives up the 16px. */}
-    <div ref={pageRootRef} data-layout="page" className={`${scalp ? 'px-0 pt-0' : 'px-4 pt-0 max-md:pt-4'} pb-0 md:px-0 md:py-0 page-fade-in max-w-none w-full mx-auto flex flex-col ${scalp ? 'h-full' : 'h-[calc(100dvh-max(env(safe-area-inset-top),12px)-env(safe-area-inset-bottom)-var(--nav-h)-12px)]'} md:h-full md:min-h-0 max-md:overflow-hidden md:overflow-visible relative`}>
+    <div ref={pageRootRef} data-layout="page" data-flat-chart={!scalp && !isPane ? '' : undefined} className={`${scalp ? 'px-0 pt-0' : 'px-4 pt-0 max-md:pt-4'} pb-0 md:px-0 md:py-0 page-fade-in max-w-none w-full mx-auto flex flex-col ${scalp ? 'h-full' : 'h-[calc(100dvh-max(env(safe-area-inset-top),12px)-env(safe-area-inset-bottom)-var(--nav-h)-12px)]'} md:h-full md:min-h-0 max-md:overflow-hidden md:overflow-visible relative`}>
       
       {/* Tap anywhere outside to dismiss. The panel is a floating readout, not a
           setting to leave switched on, so it should get out of the way the moment
@@ -18653,7 +18653,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             other screens"); it was 4px, so the row's insets are 16px too.
             Its height is measured (--chart-row-h), so the extra foot room is
             kept clear by itself. */}
-        <div ref={bottomBarRef} className={`max-md:touch-pan-y max-md:absolute md:static max-md:bottom-0 left-0 right-0 max-md:left-[var(--card-gutter,16px)] max-md:right-[var(--card-gutter,16px)] max-md:!w-auto max-md:rounded-b-[26px] max-md:pb-2.5 z-40 bg-card md:bg-transparent border-t border-border md:border-0 px-3 pt-1.5 pb-1 md:px-1.5 md:py-1 flex items-center gap-2 md:gap-1.5 flex-wrap justify-end md:shrink md:min-w-0 w-screen md:w-auto md:ml-auto md:mb-0 md:rounded-none md:border-0 md:bg-transparent max-w-[100vw] overflow-x-hidden md:overflow-visible`}>
+        <div ref={bottomBarRef} data-row-five="" className={`max-md:touch-pan-y max-md:absolute md:static max-md:bottom-0 left-0 right-0 max-md:left-[var(--card-gutter,16px)] max-md:right-[var(--card-gutter,16px)] max-md:!w-auto max-md:rounded-b-[26px] max-md:pb-2.5 z-40 bg-card md:bg-transparent border-t border-border md:border-0 px-3 pt-1.5 pb-1 md:px-1.5 md:py-1 flex items-center gap-2 md:gap-1.5 flex-wrap justify-end md:shrink md:min-w-0 w-screen md:w-auto md:ml-auto md:mb-0 md:rounded-none md:border-0 md:bg-transparent max-w-[100vw] overflow-x-hidden md:overflow-visible`}>
           {/* ON A PHONE THIS IS THE ROW OF FIVE (see THE LEMONN LAYOUT ON A PHONE):
               Range, Interval, Indicators, Drawings, Settings — an icon or a value
               with its name under it, in that order whatever the order below (the
@@ -18669,8 +18669,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                   pageToTop(); setPhoneSettingsOpen(false); setTfOpen(false); setRangeOpen(false); setStrategyOpen(o => !o);
                 }}
                 className={`relative h-10 w-full flex flex-col items-center justify-center gap-0.5 rounded-md ${strategyOpen || jodiState ? 'text-primary' : 'text-foreground/90'}`}>
-                <span className="relative"><StrategyIcon size={18} />{jodiState && <span data-bar="strategy-dot" className="absolute -top-0.5 -right-1.5 h-2 w-2 rounded-full bg-primary" />}</span>
-                <span className="text-[10px] leading-none font-medium text-muted-foreground">Strategy</span>
+                <span data-squircle="phone" data-bar-sq="" style={{ ['--sq' as string]: '54px' }} className="relative"><StrategyIcon size={18} />{jodiState && <span data-bar="strategy-dot" className="absolute -top-0.5 -right-1.5 h-2 w-2 rounded-full bg-primary" />}</span>
+                <span data-bar-label="" className="text-[10px] leading-none font-medium text-muted-foreground">Strategy</span>
               </button>
               {strategyOpen && (
                 <>
@@ -18758,8 +18758,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               className={`flex items-center justify-center h-9 w-9 rounded-md transition-colors max-md:h-10 max-md:w-full max-md:flex-col max-md:gap-0.5 max-md:!bg-transparent ${rrMenuOpen ? 'max-md:!text-primary' : ''} ${
                 drawArm ? 'bg-primary/25 text-primary' : 'bg-muted/40 text-muted-foreground hover:text-foreground max-md:text-foreground/90'}`}
             >
-              <DrawingsIcon size={18} />
-              <span className="md:hidden text-[10px] leading-none font-medium text-muted-foreground">Drawings</span>
+              <span data-squircle="phone" data-bar-sq="" style={{ ['--sq' as string]: '54px' }} className="max-md:relative max-md:flex max-md:items-center max-md:justify-center"><DrawingsIcon size={18} /></span>
+              <span data-bar-label="" className="md:hidden text-[10px] leading-none font-medium text-muted-foreground">Drawings</span>
             </button>
             {(rrMenuOpen || !!menuTo('drawings')) && (() => {
               const pick = (k: DrawingType | 'hline' | 'long' | 'short') => {
@@ -18804,10 +18804,14 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             {/* The figure takes the accent while its list is up, as Range, Indicators
                 and Settings do (18 Nov 2026; Martin: "the time frame and drawings
                 button do not light in accent color when tapped"). */}
-            <span data-bar-lit={tfOpen ? '1' : '0'} className={`md:hidden h-[18px] text-[15px] leading-[18px] font-semibold ${tfOpen && !scalp ? 'text-primary' : 'text-foreground/90'}`}>
-              {({ '1': '1m', '3': '3m', '5': '5m', '15': '15m', '60': '1h', '240': '4h', '1440': '1D', '10080': '1W', '43200': '1M' } as Record<string, string>)[String(timeframe)] || `${timeframe}m`}
+            {/* A CLOCK IN A SQUIRCLE, THE INTERVAL IN ITS NAME (14 Dec 2026; Martin's
+                picture of the chart screen: "5m Interval" under a clock, as the
+                other four are an icon over a name). The figure used to be the
+                button's face. */}
+            <span data-bar-lit={tfOpen ? '1' : '0'} data-squircle="phone" data-bar-sq="" style={{ ['--sq' as string]: '54px' }} className={`md:hidden relative flex items-center justify-center ${tfOpen && !scalp ? 'text-primary' : 'text-foreground/90'}`}>
+              <IntervalIcon size={18} />
             </span>
-            <span className="md:hidden text-[10px] leading-none font-medium text-muted-foreground">Interval</span>
+            <span data-bar-label="" className="md:hidden text-[10px] leading-none font-medium text-muted-foreground">{({ '1': '1m', '3': '3m', '5': '5m', '15': '15m', '60': '1h', '240': '4h', '1440': '1D', '10080': '1W', '43200': '1M' } as Record<string, string>)[String(timeframe)] || `${timeframe}m`} Interval</span>
             {/* THE PHONE'S INTERVAL LIST IS THE APP'S OWN (18 Nov 2026). Martin: "use
                 the same dropdown list for time frame as you used for Range. Do not
                 use built in browser list". The button lies over the two lines; the
@@ -18863,8 +18867,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                 className={`flex items-center justify-center gap-1.5 h-9 w-9 text-sm font-medium rounded-md transition-colors max-md:h-10 max-md:w-full max-md:flex-col max-md:gap-0.5 max-md:!bg-transparent ${isIndicatorsOpen ? 'bg-primary/20 text-primary md:bg-background/50' : 'bg-muted/40 md:bg-transparent text-muted-foreground hover:bg-background/50 hover:text-foreground max-md:text-foreground/90'}`}
               >
                 {/* Lemonn's fx (see BarIcons.tsx); it was a trend line over bars. */}
-                <IndicatorsIcon size={18} />
-                <span className="md:hidden text-[10px] leading-none font-medium text-muted-foreground">Indicators</span>
+                <span data-squircle="phone" data-bar-sq="" style={{ ['--sq' as string]: '54px' }} className="max-md:relative max-md:flex max-md:items-center max-md:justify-center"><IndicatorsIcon size={18} /></span>
+                <span data-bar-label="" className="md:hidden text-[10px] leading-none font-medium text-muted-foreground">Indicators</span>
               </button>
               {/* A TAP ON THE CHART CLOSES THE LIST (16 Nov 2026). The list already
                   closed on an outside "mousedown" — but the chart cancels its own
@@ -19738,8 +19742,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               <button type="button" data-bar="settings" title="Settings"
                 onClick={() => { if (Date.now() - settingsClosedAtRef.current < 500) { settingsClosedAtRef.current = 0; return; } pageToTop(); setRangeOpen(false); setRrMenuOpen(false); setIsIndicatorsOpen(false); setPhoneSettingsOpen(o => !o); }}
                 className={`h-10 w-full flex flex-col items-center justify-center gap-0.5 rounded-md ${phoneSettingsOpen ? 'text-primary' : 'text-foreground/90'}`}>
-                <SettingsIcon size={18} />
-                <span className="text-[10px] leading-none font-medium text-muted-foreground">Settings</span>
+                <span data-squircle="phone" data-bar-sq="" style={{ ['--sq' as string]: '54px' }} className="relative flex items-center justify-center"><SettingsIcon size={18} /></span>
+                <span data-bar-label="" className="text-[10px] leading-none font-medium text-muted-foreground">Settings</span>
               </button>
             </div>
           )}
