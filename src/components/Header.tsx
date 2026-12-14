@@ -567,6 +567,14 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   const span = useRef<{ a: number; b: number } | null>(null);
   const [shape, setShape] = useState<{ a: number; b: number } | null>(null);
   const [isLast, setIsLast] = useState(false);
+  // NO GHOSTS OF THE GROOVE (14 Dec 2026; Martin, with dark streaks along the
+  // bar's top where the line had been: "Fix this pls"). Since the line sits in
+  // a groove drawn by an SVG filter, iOS Safari repainted only round where the
+  // line now is as it glides, and left the groove's old pixels where it had
+  // been. The filters' region is now the whole bar, fixed (filterUnits
+  // userSpaceOnUse), and when the glide ends the line is drawn afresh once
+  // (a new key on the svg), so whatever Safari left behind is cleared.
+  const [paintKey, setPaintKey] = useState(0);
   useEffect(() => {
     const bar = barRef.current; if (!bar) return;
     let raf = 0;
@@ -588,6 +596,7 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
         const cur = { a: from.a + (to.a - from.a) * e, b: from.b + (to.b - from.b) * e };
         span.current = cur; setShape(cur);
         if (k < 1) raf = requestAnimationFrame(step);
+        else setPaintKey((n) => n + 1);
       };
       raf = requestAnimationFrame(step);
     };
@@ -767,7 +776,7 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
     </>
   );
   return (
-    <svg aria-hidden="true" data-bottom-line="" width={w} height={h} className="absolute inset-0 z-[2] pointer-events-none">
+    <svg key={paintKey} aria-hidden="true" data-bottom-line="" width={w} height={h} className="absolute inset-0 z-[2] pointer-events-none">
       <defs>
         <clipPath id="bb-clip"><rect x="0" y="0" width={w} height={h} rx={h / 2} ry={h / 2} /></clipPath>
         <linearGradient id="bb-fade" gradientUnits="userSpaceOnUse" x1={gx1} y1="0" x2={gx2} y2="0">
@@ -792,7 +801,7 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
             the glow it had. Their colours and the !important that keeps
             them in the light theme (which strips every filter) are in
             index.css (THE BAR'S GROOVE). */}
-        <filter id="bb-groove" x="-2%" y="-60%" width="104%" height="220%" colorInterpolationFilters="sRGB">
+        <filter id="bb-groove" filterUnits="userSpaceOnUse" x={-6} y={-6} width={w + 12} height={h + 12} colorInterpolationFilters="sRGB">
           <feMorphology in="SourceAlpha" operator="dilate" radius="1.4" result="g" />
           <feGaussianBlur in="g" stdDeviation="0.45" result="gb" />
           <feFlood style={{ floodColor: 'var(--bb-groove, rgba(0,0,0,0.55))' }} result="sh" />
@@ -807,7 +816,7 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
           <feComposite in="gl" in2="lipB" operator="in" result="lip" />
           <feMerge><feMergeNode in="lip" /><feMergeNode in="ch" /><feMergeNode in="wall" /></feMerge>
         </filter>
-        <filter id="bb-tube" x="-2%" y="-60%" width="104%" height="220%" colorInterpolationFilters="sRGB">
+        <filter id="bb-tube" filterUnits="userSpaceOnUse" x={-6} y={-6} width={w + 12} height={h + 12} colorInterpolationFilters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur" />
           <feComponentTransfer in="blur" result="glow"><feFuncA type="linear" slope="0.6" /></feComponentTransfer>
           <feOffset in="SourceAlpha" dy="0.7" result="down" />
@@ -819,7 +828,7 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
         </filter>
         {/* The light theme's: the glow faint and close, since on the pale bar a
             wide red glow lies over the groove as a muddy haze. */}
-        <filter id="bb-tube-light" x="-2%" y="-60%" width="104%" height="220%" colorInterpolationFilters="sRGB">
+        <filter id="bb-tube-light" filterUnits="userSpaceOnUse" x={-6} y={-6} width={w + 12} height={h + 12} colorInterpolationFilters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="blur" />
           <feComponentTransfer in="blur" result="glow"><feFuncA type="linear" slope="0.18" /></feComponentTransfer>
           <feOffset in="SourceAlpha" dy="0.7" result="down" />
