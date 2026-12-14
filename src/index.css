@@ -2900,3 +2900,89 @@ html.neu.dark body [data-knurl]::before {
     background: linear-gradient(150deg, color-mix(in srgb, var(--card) 86%, white), var(--card));
 }
 html.neu.dark body [data-sr-strip] { background: color-mix(in srgb, var(--card) 78%, #e2b9be); }
+
+/* SCALPERX'S ORDER BAR IS MARTIN'S PICTURE (14 Dec 2026: a picture of the
+   ScalperX screen as he wants it, "You know what to do"), measured at 430pt:
+   - NRML | MIS and MARKET | LIMIT: a track pressed into the card (156 x 34,
+     shaded inside along its top and left, lit along its bottom) holding the
+     chosen half as a SEPARATE raised pill: 4pt in from the track's outer
+     edges, 2.5pt short of the middle, so 71 x 26. No hairline down the
+     middle. The 13 Dec "one bar split down the middle" is what this replaces.
+   - The lit pill and Buy at Mkt are a deeper shade of the accent than the
+     tabs (his tab measures the accent, his Buy and pills 58,82,110: the
+     accent mixed 55/45 with a dark navy), lit along the top edge and darker
+     along the bottom one, and Buy casts a clear shade under itself.
+   - The lot stepper is ONE capsule pressed into the card (108 x 36) with
+     the minus and plus on two small raised discs (22.5pt) 6pt inside its
+     ends, and the quantity between them at 14px.
+   Neumorphic only; the other themes keep their switch and stepper. */
+html.neu body [data-scalp-bar] {
+    --sx-deep: color-mix(in srgb, var(--primary) 55%, #0f2a4a);
+}
+html.neu body [data-scalp-bar] [data-seg],
+html.neu body [data-scalp-bar] [data-scalp='stepper'] {
+    border-color: transparent !important;
+    background: var(--card) !important;
+    border-radius: 9999px;
+    box-shadow:
+        inset 3px 4px 5px -2px var(--neu-shade),
+        inset 0 -3px 4px -2px var(--neu-glow),
+        0 0.5px 0 var(--neu-glow) !important;
+}
+html.neu body [data-scalp-bar] [data-seg] > [data-seg-split] { display: none !important; }
+html.neu body [data-scalp-bar] [data-seg] > button {
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    isolation: isolate;
+}
+html.neu body [data-scalp-bar] [data-seg] > button::before { content: none !important; }
+html.neu body [data-scalp-bar] [data-seg] > button.bg-primary::after {
+    content: '';
+    position: absolute;
+    inset: 4px 2.5px 4px 4px;
+    z-index: -1;
+    border-radius: 9999px;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--sx-deep) 88%, white), var(--sx-deep) 30%, color-mix(in srgb, var(--sx-deep) 92%, black));
+    box-shadow:
+        0 2px 3px color-mix(in srgb, var(--neu-shade) 80%, transparent),
+        inset 0 1.5px 1px -0.5px color-mix(in srgb, white 55%, transparent),
+        inset 0 -1px 1.5px -0.5px rgba(0, 0, 0, 0.35) !important;
+}
+html.neu body [data-scalp-bar] [data-seg] > button.bg-primary ~ button.bg-primary::after,
+html.neu body [data-scalp-bar] [data-seg] > button:last-child.bg-primary::after { inset: 4px 4px 4px 2.5px; }
+html.neu body [data-scalp-bar] :is([data-scalp='buy'], [data-scalp='buy-at']) {
+    background-image: linear-gradient(to bottom, color-mix(in srgb, var(--sx-deep) 85%, white), var(--sx-deep) 25%, var(--sx-deep) 80%, color-mix(in srgb, var(--sx-deep) 85%, black)) !important;
+    box-shadow:
+        2px 5px 9px color-mix(in srgb, var(--sx-deep) 45%, transparent),
+        inset 0 3px 3px -2px color-mix(in srgb, white 35%, transparent),
+        inset 0 -3px 3px -2px rgba(0, 0, 0, 0.3) !important;
+}
+html.neu body [data-scalp-bar] [data-scalp='stepper'] > button {
+    width: 22.5px !important;
+    height: 22.5px !important;
+    margin-inline: 6px 3px;
+    border: 0 !important;
+    background: var(--card) !important;
+    color: color-mix(in srgb, var(--foreground) 58%, transparent);
+    box-shadow:
+        2px 3px 5px var(--neu-shade),
+        -2px -2px 4px var(--neu-glow) !important;
+}
+html.neu body [data-scalp-bar] [data-scalp='stepper'] > button:last-child { margin-inline: 3px 6px; }
+html.neu body [data-scalp-bar] [data-scalp='stepper'] > button svg { stroke-width: 1.6; }
+html.neu body [data-scalp-bar] [data-scalp='qty'] { font-size: 14px; }
+/* The two square buttons at the charts' heads (the bias check and the chart
+   menu) as in the same picture: 31.5pt raised squares with 10pt corners, the
+   card's colour, no outline and no tint, centred where the 33pt ones were. */
+html.neu body [data-scalp-head] :is([data-scalp='menu'], [data-bias='button']) {
+    width: 31.5px !important;
+    height: 31.5px !important;
+    margin-top: 0.75px;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: var(--card) !important;
+    box-shadow:
+        3px 4px 7px var(--neu-shade),
+        -3px -3px 6px var(--neu-glow) !important;
+}

@@ -21220,7 +21220,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                     {scalpBusy === 'BUY' ? <Loader2 size={16} className="animate-spin" /> : 'Buy at Mkt'}
                   </button>
                 )}
-                <div className="shrink-0 self-stretch mx-2 flex items-center">
+                <div data-scalp="stepper" className="shrink-0 self-stretch mx-2 flex items-center">
                   <button type="button" data-scalp="lots-minus" aria-label="One lot less" disabled={scalpLots <= 1 || !!scalpBusy}
                     onClick={() => setScalpLots(l => Math.max(1, l - 1))} className={SCALP_STEP}><Minus size={17.5} strokeWidth={2.05} /></button>
                   <div className="self-start mt-[3.4px] w-[44px] text-center">
