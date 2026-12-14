@@ -2682,3 +2682,17 @@ html.neu [data-design-theme] input[type='range']::-moz-range-thumb {
         var(--card);
 }
 html.neu [data-design-theme] { --neu-grip: color-mix(in oklab, var(--foreground) 55%, transparent); }
+/* A SWITCH THAT IS ON, IN DARK (14 Dec 2026, v644). Martin, with Accent mode
+   on in both themes side by side: "In dark mode. The accent mode on button
+   doesn't look the same as light mode." In light the on pill is tinted below
+   the card and pressed in along its top; in dark the same tint (a cool blue
+   mixed into the card) came out LIGHTER than the card, and the theme's own
+   shade (black at a third) is too faint on a dark card to show the press, so
+   it read as one more raised pill. In dark it is now a shade darker than the
+   card, pressed in with a firm black shade along its top and a faint light
+   along its bottom inside, and it still casts the raised shade below, as in
+   light. */
+html.neu.dark body [data-design-theme] [data-dt-raised][data-dt-on] {
+    background: color-mix(in srgb, var(--card) 86%, #05080f) !important;
+    box-shadow: inset 3px 3px 5px -1px rgba(0, 0, 0, .6), inset 0 -3px 4px -1px rgba(255, 255, 255, .07), 3px 4px 8px rgba(0, 0, 0, .45), -3px -3px 8px rgba(255, 255, 255, .05) !important;
+}
