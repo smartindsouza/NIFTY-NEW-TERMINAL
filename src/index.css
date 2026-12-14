@@ -2764,6 +2764,15 @@ html.neu.light [data-design-theme] input[type='range'] {
        at y .83) WebKit tiled the top shade's first row again under the
        groove, a dark hairline along its foot. */
     box-shadow: none !important;
+    /* ROUND ENDS (Martin, 14 Dec 2026, both ends of the groove ringed: "Why
+       are these corners not perfectly curved"). The groove is the padding box
+       inside 9.75px of clear border above and below, and a corner's radius
+       inside a border is the outer radius less that border, axis by axis. The
+       pill's 12px radius therefore left the groove's corners 12 wide (no side
+       border) but only 2.25 tall: long flat tapers, not half-circles. Asked
+       for as 2.25 across and 12 (2.25 + 9.75) down, the groove's corners
+       come out 2.25 each way, so each end is a half-circle of its height. */
+    border-radius: 2.25px / 12px !important;
 }
 /* HIS KNOB, AT HALF ITS SIZE (14 Dec 2026, the same picture). Measured off
    it: a raised ring in the page's own colour, shown only by the shade it
