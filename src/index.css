@@ -2785,8 +2785,16 @@ html.neu body [data-neu-bar] > [data-neu-knob],
 html.neu body [data-sr-bar] > [data-sr-knob] {
     left: calc(var(--f, 0.5) * 100%) !important;
     top: 50% !important;
-    translate: -50% -50% !important;
-    transform: none !important;
+    /* CENTRED THROUGH TAILWIND'S OWN TRANSLATE VARIABLES, NOT A translate
+       DECLARATION (Martin, 14 Dec 2026, a photo of Home's knob hanging below
+       the groove over the R figure). v645 wrote translate: -50% -50% here;
+       the dev server served it, but the production build's CSS minifier
+       dropped it from the rule, so on the phone the knob was moved left by
+       half its width (Tailwind's class) and not up by half its height. Every
+       knob carries a -translate-* class, whose translate reads these two
+       variables, so setting them centres it and survives the build. */
+    --tw-translate-x: -50% !important;
+    --tw-translate-y: -50% !important;
     z-index: 2;
     display: flex !important;
     align-items: center;
