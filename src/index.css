@@ -2115,3 +2115,73 @@ html.neu [data-heatmap-tile] {
         inset -2px -2px 3px var(--neu-glow),
         inset 0 1px 1px var(--neu-shade) !important;
 }
+
+/* EVERY CARD HAS THE WHITE LINE ALONG ITS TOP (Martin, 13 Dec 2026, with
+   Home's "Today's bias" card: "Add the inner shadows to every card as
+   well"). The uncoloured buttons' crisp white line just inside the top edge
+   (PURE WHITE ALONG THE TOP), followed along a card's whole top outline. The
+   light theme only, as on the buttons; the dark theme's raised shapes have
+   no such line.
+   - The tab: along its top and round its top-left corner, thinning down the
+     side as an inset line does.
+   - Its S-curve (the tab's masked ::after): a 2px white stroke of the curve's
+     own top edge under the same mask, so 1px of it shows inside the shape,
+     from the tab's top down to where the curve meets the body.
+   - The body (a layer over it, .fcard::after): its top edge and top-right
+     corner, from where the curve lands (--fc-line-x, measured by
+     src/lib/cardEdgeLine.ts) to the right. To the left of that the body runs
+     on into the tab, and a line there would cut the card in two.
+   - A card with no tab (.fcard-plain): its whole top edge. */
+html.neu.light .fcard-top > :is(.fcard-tab, [data-slot='card-header']) {
+    box-shadow: inset 0 1px 0 #fff !important;
+}
+html.neu.light .fcard-top > :is(.fcard-tab, [data-slot='card-header'])::after {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%,
+        var(--card);
+}
+html.neu.light .fcard::after {
+    content: '';
+    position: absolute;
+    top: var(--fc-top);
+    left: 0;
+    right: 0;
+    height: 34px;
+    border-radius: 34px 34px 0 0;
+    box-shadow: inset 0 1px 0 #fff !important;
+    pointer-events: none;
+    z-index: -1;
+    -webkit-mask: linear-gradient(to right, transparent var(--fc-line-x, 100%), #000 var(--fc-line-x, 100%));
+    mask: linear-gradient(to right, transparent var(--fc-line-x, 100%), #000 var(--fc-line-x, 100%));
+}
+html.neu.light .fcard-plain {
+    box-shadow: inset 0 1px 0 #fff !important;
+}
+/* The chart page's and ScalperX's tabs: the same line along the index tab /
+   ScalperX tab and its S-curve, and along the 34px body strip laid over the
+   tabs' foot (in ScalperX the body itself, which covers its strip) from
+   where the curve lands (--fc-line-x, cardEdgeLine.ts).
+   Phone only, where these are tabs (the desktop's are outlined boxes). */
+@media (max-width: 767px) {
+    html.neu.light [data-chart-head] [data-ctab='spot'] { box-shadow: inset 0 1px 0 #fff !important; }
+    html.neu.light [data-chart-head] [data-ctab='spot']::after {
+        background:
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%,
+            var(--card);
+    }
+    html.neu.light [data-scalp-card] [data-scalp-body]::after {
+        height: 34px;
+        bottom: auto;
+        z-index: 5;
+    }
+    html.neu.light :is([data-chart-head-body], [data-scalp-card] [data-scalp-body])::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 1px 0 #fff !important;
+        pointer-events: none;
+        -webkit-mask: linear-gradient(to right, transparent var(--fc-line-x, 100%), #000 var(--fc-line-x, 100%));
+        mask: linear-gradient(to right, transparent var(--fc-line-x, 100%), #000 var(--fc-line-x, 100%));
+    }
+}

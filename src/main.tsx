@@ -5,6 +5,7 @@ import './index.css';
 import { initializeInterceptor } from './lib/apiInterceptor';
 import { initPositionCardLog } from './lib/positionCardLog';
 import { restoreOptionList } from './lib/optionListStore';
+import { initCardEdgeLine } from './lib/cardEdgeLine';
 
 // Initialize global performance trackers for API speeds and frequency warnings
 initializeInterceptor();
@@ -12,6 +13,8 @@ initializeInterceptor();
 initPositionCardLog();
 // The list of option charts, put back from the device's lasting storage before any screen reads it.
 restoreOptionList();
+// Where each card's lit top edge starts on its body, for the light theme's card line.
+initCardEdgeLine();
 
 // Self-heal after a deploy: if a lazily-imported chunk 404s because the build
 // changed underneath an open tab (the "Failed to fetch dynamically imported
