@@ -2420,6 +2420,38 @@ html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::after { display: none
         border-radius: 34px;
         clip-path: inset(0 -40px -40px 0);
     }
+    /* THE CHAIN CARD'S TOP EDGE GLOWS (Martin, 14 Dec 2026, with the corner
+       by the AI button ringed: "Still a shadow glitch in the option chain
+       card"). Cut at its top, the card had no glow along its top edge, which
+       every other card has, so its top-right corner turned from a flat edge
+       straight into the shade. With the chain open there is no accent tab
+       beside the index tab, so the tab's curve keeps its glow all the way
+       down, and the card's top edge glows from where the curve lands
+       (--fc-line-x on the sheet, cardEdgeLine.ts) round the corner, as a
+       card's does. Left of that the tab stands over the edge. The glow is
+       cast by a shape of its own on the card's edge layer, along the top
+       from the curve's foot to the corner and rounded at its start, so it
+       fades in there: cut square out of the body's shadow, it began with a
+       hard edge beside the tab's shade. The shape is on the chart page's body
+       strip, which lies along the card's top (the card itself clips what is
+       outside it), and only while the chain is open: otherwise the accent
+       tab stands there. Only what lies above the edge is shown. */
+    html.neu:has([data-chain-sheet='open-top']) [data-chart-head] [data-layout='selector']:not([data-searching]) [data-chart-head-body][style*='--fc-line-x']::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        height: 40px;
+        left: var(--fc-line-x);
+        right: 0;
+        border-radius: 34px 34px 0 0;
+        pointer-events: none;
+        box-shadow: -5px -5px 14px var(--neu-glow) !important;
+        clip-path: polygon(-60px -40px, calc(100% + 40px) -40px, calc(100% + 40px) 0, -60px 0);
+    }
+    html:has([data-chain-sheet='open-top']).neu [data-chart-head] [data-layout='selector']:not([data-searching]) [data-ctab='spot'] {
+        clip-path: polygon(-40px -40px, calc(100% + 55px) -40px, calc(100% + 55px) calc(100% + 40px),
+            0 calc(100% + 40px), 0 34px, -40px 34px);
+    }
     html.neu [data-chart-head] [data-layout='selector']:not([data-searching]) [data-ctab='spot'] {
         clip-path: polygon(
             -40px -40px, calc(100% + 80px) -40px, calc(100% + 80px) 24px,

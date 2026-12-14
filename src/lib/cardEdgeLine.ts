@@ -25,6 +25,9 @@ const TARGETS: { sel: string; tab: (el: HTMLElement) => HTMLElement | null }[] =
   { sel: '.fcard', tab: (el) => el.querySelector<HTMLElement>(':scope > .fcard-top > .fcard-tab, :scope > .fcard-top > [data-slot="card-header"]') },
   { sel: '[data-chart-head-body]', tab: (el) => el.closest('[data-chart-head]')?.querySelector<HTMLElement>("[data-ctab='spot']") ?? null },
   { sel: '[data-scalp-body]', tab: (el) => el.closest('[data-scalp-card]')?.querySelector<HTMLElement>("[data-scalp='tab']") ?? null },
+  // The option chain's sheet, for where its card's top-edge glow begins: at
+  // the foot of the chart page's index tab curve, which stands above it.
+  { sel: "[data-chain-sheet='open-top']", tab: () => document.querySelector<HTMLElement>("[data-chart-head] [data-ctab='spot']") },
 ];
 
 function measure(el: HTMLElement, tab: HTMLElement | null) {
