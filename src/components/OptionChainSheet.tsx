@@ -881,6 +881,21 @@ export function OptionChainSheet({ onClose, start }: { onClose: () => void; star
   // tab, the price and the chain read as one folder card.
   const [topPx, setTopPx] = useState<number | null>(null);
   const [sidePx, setSidePx] = useState<{ l: number; r: number } | null>(null);
+  // THE PAGE GOES BACK TO THE TOP AS THE CHAIN COMES UP (Martin, 14 Dec 2026, a
+  // picture of the chain opened with the chart page scrolled down: "When the
+  // option chain appears always scroll the chart screen automatically to the
+  // top so that the nifty and option tabs are shown above the option chain in
+  // case the page was previously scrolled down"). With the page scrolled, the
+  // tabs were above the screen; their foot measured less than 40, so the
+  // chain fell back to its own top and sat under a strip of the chart's time
+  // axis, with no tabs to change the index. The page is put back at its rest
+  // before anything is measured (a layout effect, so before the read below and
+  // before the first paint), at once rather than smoothly: the sheet is rising
+  // over it, and a smooth scroll would be measured part of the way.
+  useLayoutEffect(() => {
+    if (!openTop) return;
+    try { if (window.scrollY > 0) window.scrollTo(0, 0); } catch (e) {}
+  }, [openTop]);
   useEffect(() => {
     if (!openTop) return;
     const read = () => {
