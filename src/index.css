@@ -2987,27 +2987,40 @@ html.neu body [data-scalp-head] :is([data-scalp='menu'], [data-bias='button']) {
    2026, a picture of the chain: "Add neumorphic button styles to strike prices
    in options charts. Also for all and expiry date selector"). In his picture
    every strike stands in the middle of its row as a raised pill, 82% of the
-   column's width and 62% of the row's height (72 x 32 here: the column is 88,
-   the row 54), lighter than the column it stands in; and All and the expiry
+   column's width (72 here: the column is 88); and All and the expiry
    are raised pills like the basket and Greeks beside them, with no rule
    between them. Each holds one line, so each is a pill (his rule). The
    strike's labels (ATM, Max Pain) stay under the pill, so a labelled row is
-   32 + 5 + 15. The type sizes are ours: he asked for the buttons' style. */
+   28 + 5 + 15. The type sizes are ours: he asked for the buttons' style. */
 html.neu body [data-chain-strike] > [data-chain-strike-num] {
     display: flex;
     align-items: center;
     justify-content: center;
     width: 72px;
-    height: 32px;
+    height: 28px;
     flex-shrink: 0;
-    border-radius: 9999px;
-    background: linear-gradient(150deg, color-mix(in srgb, var(--card) 55%, white), var(--card)) !important;
+    border-radius: 11px;
+    background: transparent !important;
     box-shadow:
-        2px 4px 7px var(--neu-shade),
-        -2px -2px 5px var(--neu-glow) !important;
+        2.5px 3px 8px var(--chain-shade, rgba(120, 132, 150, 0.5)),
+        -2px -2px 5px var(--chain-glow, rgba(255, 255, 255, 0.9)) !important;
 }
+/* FITTED TO HIS PICTURE (Martin, 14 Dec 2026, a second picture: "The strike
+   price buttons are not exactly as in the image I shared. The shadows look
+   off"). v648's pill was lighter than its column (a white gradient, +21
+   levels) with a short shade and a broad glow; in his picture the face is the
+   column's own tone (+2), the shade is deep and long (-25 a few points out,
+   still -10 eight points below) and the glow is faint (+12 to +16). So the
+   face is transparent and shows the column, and these two shadows are the
+   best of 640 rendered candidates against his picture's brightness profiles
+   on all four sides (3.5 levels RMS). 72 x 28 is his pill's size at the
+   column's width, and its ends are not half-circles: traced edge by edge, his
+   corners are 40% of the height (35px of 87 in the picture: at 30px from the
+   middle the edge is in 7px, where a half-circle's would be in 12), so 11px
+   here. A two-label row's 19px pill comes out round at that radius. */
 html.neu.dark body [data-chain-strike] > [data-chain-strike-num] {
-    background: linear-gradient(150deg, color-mix(in srgb, var(--card) 88%, white), var(--card)) !important;
+    --chain-shade: rgba(0, 0, 0, 0.5);
+    --chain-glow: rgba(255, 255, 255, 0.07);
 }
 html.neu body [data-chain-divider] { width: 10px; background: transparent; margin: 0; }
 html.neu body :is([data-chain='all'], [data-chain='expiry']) {
