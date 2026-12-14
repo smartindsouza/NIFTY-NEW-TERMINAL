@@ -223,30 +223,6 @@ export default function TerminalControl() {
   return (
     <div className="p-4 md:p-8 pb-32 max-w-[1600px] w-full mx-auto space-y-6 animate-in fade-in zoom-in-95 duration-500">
       
-      {/* Visual Header */}
-      <PageHeader title="Control Center" icon={<Settings2 className="w-4 h-4" />}>
-        {/* ONE LINE (11 Dec 2026; Martin: "Show these in one single line ... do
-            not waste the space inside the cards"). They wrapped to two rows,
-            each centred, which doubled the card's height for two short badges.
-            Now they share a row, at a size that fits a phone. */}
-        <div data-cc-badges="" className="flex items-center justify-center gap-1.5 flex-nowrap whitespace-nowrap">
-          {onlineStatus ? (
-            <Badge className="bg-primary/10 text-primary border border-primary/20 text-[10px] font-mono py-1 px-2">
-              ● ONLINE TERMINAL NODE
-            </Badge>
-          ) : (
-            <Badge className="bg-red-500/10 text-red-400 border border-red-500/20 text-[10px] font-mono py-1 px-2 flex items-center gap-1">
-              <CloudOff className="w-3 h-3" /> OFFLINE MODE ACTIVE
-            </Badge>
-          )}
-
-          {swRegistered && (
-            <Badge className="bg-primary/10 text-primary border border-primary/20 text-[10px] font-mono py-1 px-2">
-              Service Worker: ACTIVE
-            </Badge>
-          )}
-        </div>
-      </PageHeader>
 
       {/* DESIGN & THEME (11 Dec 2026). Martin: "I want these options that are
           relating to the apps UI theme change to be shown at the top of the
@@ -261,38 +237,54 @@ export default function TerminalControl() {
           <CardTitle className="text-sm font-semibold tracking-wide text-foreground/90"><Palette className="w-4 h-4" /> Design &amp; Theme</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* AS MARTIN'S REFERENCE (14 Dec 2026; Martin sent the screen drawn
+              the way he wants it: "I need those screens in my app to look
+              exactly like this"). Each section has a small bold capitals label
+              in the text colour and no divider under it: the space between
+              sections separates them. One-line controls (the theme menu, the
+              hex field, the switches) are raised pills that fit their text, the
+              colour swatches sit pressed into a raised ring, the presets are
+              raised chips with slightly curved corners, Edit and Reset are plain
+              words, and every slider is a thin groove with a small round knob
+              (THE DESIGN & THEME CARD, src/index.css). The switches are not
+              filled with the accent when on: they take a darker grey, the way
+              the reference shows Neumorphic on. */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-7">
                 {/* UI Theme toggle */}
-                <div className="space-y-1.5">
-                  <label className="text-xs text-muted-foreground font-medium">App Theme</label>
-                  <select
-                    value={settings.appTheme}
-                    onChange={(e) => updateSetting("appTheme", e.target.value as any)}
-                    className="w-full bg-card border border-0 rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none focus:border-primary transition-colors"
-                  >
-                    <option value="dark">Dark Theme (Default)</option>
-                    <option value="light">Light Theme</option>
-                    <option value="auto">Auto (follow system)</option>
-                  </select>
-                  {/* NEUMORPHIC: a switch over the theme, not a theme of its own,
-                      so it has a light and a dark (Martin, 13 Dec 2026). Filled
-                      while on, like Accent mode. */}
-                  <button
-                    type="button"
-                    data-neu-btn=""
-                    aria-pressed={!!settings.neumorphic}
-                    onClick={() => updateSetting("neumorphic", !settings.neumorphic)}
-                    title="Soft 3D: one surface, with cards and buttons raised out of it by light and shadow"
-                    className={cn(
-                      "mt-2 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border rounded-full transition-colors whitespace-nowrap",
-                      settings.neumorphic
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-primary/10 text-primary border-primary/25 hover:bg-primary/15"
-                    )}
-                  >
-                    <Layers className="w-3.5 h-3.5" />
-                    {settings.neumorphic ? "Neumorphic on" : "Neumorphic"}
-                  </button>
+                <div className="space-y-3">
+                  <label className="dt-label">Theme</label>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="relative shrink-0">
+                      <select
+                        value={settings.appTheme}
+                        onChange={(e) => updateSetting("appTheme", e.target.value as any)}
+                        aria-label="App theme"
+                        data-dt-raised=""
+                        className="appearance-none w-[116px] h-[34px] pl-3.5 pr-7 bg-card border-0 rounded-full text-[12.5px] text-foreground focus:outline-none cursor-pointer"
+                      >
+                        <option value="dark">Dark Theme</option>
+                        <option value="light">Light Theme</option>
+                        <option value="auto">Auto Theme</option>
+                      </select>
+                      {/* The reference's small filled caret. */}
+                      <svg aria-hidden="true" viewBox="0 0 10 6" className="lucide-triangle-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-2.5 h-1.5 text-foreground/70"><path d="M0 0h10L5 6z" fill="currentColor" /></svg>
+                    </div>
+                    {/* NEUMORPHIC: a switch over the theme, not a theme of its own,
+                        so it has a light and a dark (Martin, 13 Dec 2026). */}
+                    <button
+                      type="button"
+                      data-neu-btn=""
+                      data-dt-raised=""
+                      data-dt-on={settings.neumorphic ? "" : undefined}
+                      aria-pressed={!!settings.neumorphic}
+                      onClick={() => updateSetting("neumorphic", !settings.neumorphic)}
+                      title="Soft 3D: one surface, with cards and buttons raised out of it by light and shadow"
+                      className="shrink-0 inline-flex items-center gap-1.5 h-[34px] px-3.5 text-[12.5px] font-medium rounded-full transition-colors whitespace-nowrap bg-card text-foreground/80"
+                    >
+                      <Layers className="w-4 h-4" />
+                      {settings.neumorphic ? "Neumorphic on" : "Neumorphic off"}
+                    </button>
+                  </div>
                   {/* IN THE APP THEME'S SECTION (13 Dec 2026; Martin: "Move the dark
                       theme colors section below the app theme. Both in the same
                       section").
@@ -301,100 +293,67 @@ export default function TerminalControl() {
                       background. I will tell you to remove it"). The page and the
                       card colour of the dark theme, shown only while it is on
                       screen. Remove with darkBg/darkCard in useUserSettings and
-                      the style in App.tsx.
-                      Every picker on this card has a ShadeSlider under it (12 Dec
-                      2026): black, through the picked colour, to white. */}
+                      the style in App.tsx. */}
                   {resolvedTheme === 'dark' && (
-                    <div className="space-y-1.5 pt-4" data-dark-colours="">
-                      <label className="text-xs text-muted-foreground font-medium">Dark theme colours (temporary)</label>
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-3 items-start">
+                    <div className="space-y-3 pt-3" data-dark-colours="">
+                      <label className="dt-label">Dark theme colours (temporary)</label>
+                      <div className="grid grid-cols-2 gap-x-5 gap-y-3 items-start">
                         {([
                           { key: "darkBg" as const, label: "Background", def: "#111116" },
                           { key: "darkCard" as const, label: "Cards", def: "#1d1d26" },
                         ]).map((c) => (
-                          <div key={c.key} className="space-y-2 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <div className="relative w-9 h-9 rounded-full overflow-hidden border border-muted-foreground/25 cursor-pointer shrink-0">
-                              <input
-                                type="color"
-                                value={settings[c.key] || c.def}
-                                onChange={(e) => updateSetting(c.key, e.target.value)}
-                                aria-label={`Dark theme ${c.label.toLowerCase()} colour`}
-                                className="absolute inset-0 w-[200%] h-[200%] -translate-x-1/4 -translate-y-1/4 cursor-pointer p-0 border-0 outline-none bg-transparent"
-                                style={{ appearance: "none", WebkitAppearance: "none" }}
-                              />
+                          <div key={c.key} className="space-y-3 min-w-0">
+                            <div className="flex items-center gap-2.5">
+                              <Swatch value={settings[c.key] || c.def} onChange={(hex) => updateSetting(c.key, hex)} label={`Dark theme ${c.label.toLowerCase()} colour`} />
+                              <div className="leading-tight min-w-0">
+                                <div className="text-[12.5px] text-foreground">{c.label}</div>
+                                <div className="text-[11px] text-muted-foreground">{settings[c.key] || c.def}</div>
+                              </div>
                             </div>
-                            <div className="leading-tight">
-                              <div className="text-xs text-foreground/90">{c.label}</div>
-                              <div className="text-[10px] font-mono text-muted-foreground">{settings[c.key] || c.def}</div>
-                            </div>
-                          </div>
-                          <ShadeSlider value={settings[c.key] || c.def} onChange={(hex) => updateSetting(c.key, hex)} label={`Dark theme ${c.label.toLowerCase()}`} />
+                            <ShadeSlider value={settings[c.key] || c.def} onChange={(hex) => updateSetting(c.key, hex)} label={`Dark theme ${c.label.toLowerCase()}`} />
                           </div>
                         ))}
                         {(settings.darkBg || settings.darkCard) && (
-                          <button type="button" onClick={() => { updateSetting("darkBg", ""); updateSetting("darkCard", ""); }} className="col-span-2 justify-self-start text-xs text-primary px-3 py-1.5">Reset</button>
+                          <button type="button" onClick={() => { updateSetting("darkBg", ""); updateSetting("darkCard", ""); }} className="dt-link col-span-2 justify-self-start">Reset</button>
                         )}
                       </div>
                     </div>
                   )}
                 </div>
 
-                {/* SECTIONS (13 Dec 2026). Martin: "separate the app theme, Global
-                    accent color & Presets, Card width and candle volume colors with
-                    thin dividers (with depth effect). Do not stretch the dividers to
-                    touch the edges of the card." A thin groove between each section
-                    (.section-divider, src/index.css), inside the card's padding so
-                    it stops short of the card's edges. */}
-                <div aria-hidden="true" className="section-divider sm:col-span-2" />
-
                 {/* Accent Color */}
-                <div className="space-y-1.5">
-                  <label className="text-xs text-muted-foreground font-medium">Global Accent Color</label>
+                <div className="space-y-3">
+                  <label className="dt-label">Global Accent Color</label>
                   <div className="flex items-center gap-3">
-                    <div className="relative w-10 h-10 rounded-full overflow-hidden border border-muted-foreground/15 cursor-pointer shrink-0">
-                      <input
-                        type="color"
-                        value={settings.accentColor}
-                        onChange={(e) => updateSetting("accentColor", e.target.value)}
-                        className="absolute inset-0 w-[200%] h-[200%] -translate-x-1/4 -translate-y-1/4 cursor-pointer p-0 border-0 outline-none bg-transparent"
-                        style={{ appearance: "none", WebkitAppearance: "none" }}
-                      />
-                      <div 
-                        className="absolute inset-0 pointer-events-none rounded-full" 
-                        style={{ backgroundColor: settings.accentColor }}
-                      />
-                    </div>
+                    <Swatch value={settings.accentColor} onChange={(hex) => updateSetting("accentColor", hex)} label="Accent colour" />
                     <input
                       type="text"
                       value={settings.accentColor}
                       onChange={(e) => updateSetting("accentColor", e.target.value)}
-                      className="w-full min-w-0 bg-card border border-0 rounded-lg py-2 px-3 text-xs text-foreground focus:outline-none focus:border-primary transition-colors font-mono"
+                      aria-label="Accent colour, hex"
+                      data-dt-raised=""
+                      className="w-[80px] min-w-0 h-[34px] px-2 bg-card border-0 rounded-full text-[12.5px] text-foreground focus:outline-none text-center"
                     />
                     {/* ACCENT MODE: red becomes the accent and green a light
                         neutral, on the chart and across the app (see
-                        src/lib/accentMode.ts). Filled while on. */}
+                        src/lib/accentMode.ts). */}
                     <button
                       type="button"
                       data-accent-mode-btn=""
+                      data-dt-raised=""
+                      data-dt-on={settings.accentMode ? "" : undefined}
                       aria-pressed={!!settings.accentMode}
                       onClick={() => updateSetting("accentMode", !settings.accentMode)}
                       title="Red becomes the accent colour and green a light neutral, on the chart and across the app"
-                      className={cn(
-                        "shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border rounded-full transition-colors whitespace-nowrap",
-                        settings.accentMode
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "bg-primary/10 text-primary border-primary/25 hover:bg-primary/15"
-                      )}
+                      className="ml-auto shrink-0 inline-flex items-center gap-1.5 h-[34px] px-3.5 text-[12.5px] font-medium rounded-full transition-colors whitespace-nowrap bg-card text-foreground/70"
                     >
-                      <Wand2 className="w-3.5 h-3.5" />
+                      <Wand2 className="w-4 h-4" />
                       {/* "ACCENT MODE OFF" (13 Dec 2026). Martin: "when the accent
                           mode is off its button says just 'accent mode'. Change the
                           text to accent mode off. Because of this the width of the
-                          button changes when it's on and off." Off now says so, and
-                          both words are laid in the same cell, the one not shown
-                          kept invisible, so the button is always as wide as the
-                          longer and does not change size when tapped. */}
+                          button changes when it's on and off." Both words are laid
+                          in the same cell, the one not shown kept invisible, so the
+                          button does not change size when tapped. */}
                       <span className="grid text-left">
                         <span aria-hidden="true" className={cn("col-start-1 row-start-1", settings.accentMode && "invisible")}>Accent mode off</span>
                         <span aria-hidden="true" className={cn("col-start-1 row-start-1", !settings.accentMode && "invisible")}>Accent mode on</span>
@@ -403,7 +362,7 @@ export default function TerminalControl() {
                     </button>
                   </div>
                   <ShadeSlider value={settings.accentColor} onChange={(hex) => updateSetting("accentColor", hex)} label="Accent colour" className="mt-1" />
-                  <div className="pt-1">
+                  <div className="pt-4">
                     {/* PRESETS MARTIN CAN RECOLOUR AND RENAME (12 Dec 2026). Martin:
                         "Give me an option to edit the 9 preset colors to my choice
                         and rename them". Edit turns each chip into a row: its colour
@@ -413,19 +372,19 @@ export default function TerminalControl() {
                         Reset puts back the nine the app came with. Picking a
                         preset's new colour also makes it the accent at once when
                         that preset was the one in use, so the edit shows. */}
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <p className="min-w-0 text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Presets</p>
-                      <div className="shrink-0 flex items-center gap-1.5">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <p className="dt-label">Presets</p>
+                      <div className="shrink-0 flex items-center gap-4">
                         {editPresets && (
                           <button type="button" data-presets="reset" onClick={() => updateSetting("accentPresets", DEFAULT_ACCENT_PRESETS)}
-                            title="Put back the nine presets the app came with" className="h-6 px-2.5 rounded-full whitespace-nowrap text-[10px] font-semibold text-muted-foreground border border-foreground/15 hover:text-foreground">Reset</button>
+                            title="Put back the nine presets the app came with" className="dt-link">Reset</button>
                         )}
                         <button type="button" data-presets="edit" aria-pressed={editPresets} onClick={() => setEditPresets((v) => !v)}
-                          className={`h-6 px-3 rounded-full text-[10px] font-semibold border ${editPresets ? "bg-primary text-primary-foreground border-primary" : "text-foreground/90 border-foreground/15"}`}>{editPresets ? "Done" : "Edit"}</button>
+                          className="dt-link">{editPresets ? "Done" : "Edit"}</button>
                       </div>
                     </div>
                     {editPresets ? (
-                      <div data-presets="editor" className="space-y-1.5">
+                      <div data-presets="editor" className="space-y-2">
                         {presets.map((preset, i) => (
                           <div key={i} className="flex items-center gap-2">
                             <label className="relative h-8 w-8 shrink-0 rounded-full overflow-hidden border border-foreground/15 cursor-pointer" style={{ backgroundColor: preset.hex }} title="Change this colour">
@@ -446,31 +405,30 @@ export default function TerminalControl() {
                         ))}
                       </div>
                     ) : (
-                    <div className="flex flex-wrap gap-1.5">
-                      {presets.map((preset, i) => (
+                    <div className="flex flex-wrap gap-x-2.5 gap-y-2">
+                      {presets.map((preset, i) => {
+                        const on = settings.accentColor.toLowerCase() === preset.hex.toLowerCase();
+                        return (
                         <button
                           key={i}
                           type="button"
+                          data-dt-chip=""
+                          aria-pressed={on}
                           onClick={() => updateSetting("accentColor", preset.hex)}
-                          className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border transition-all cursor-pointer ${
-                            settings.accentColor.toLowerCase() === preset.hex.toLowerCase()
-                              ? "border-primary bg-primary/10 text-primary scale-105"
-                              : "border-muted-foreground/10 bg-card/40 hover:border-muted-foreground/30 text-muted-foreground"
-                          }`}
+                          className={cn("no-pill flex items-center gap-2 h-[26px] px-2.5 rounded-[9px] bg-card text-[11.5px] text-foreground transition-colors cursor-pointer", on && "font-semibold")}
                         >
                           <span
-                            className="w-2 h-2 rounded-full inline-block shrink-0"
+                            className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
                             style={{ backgroundColor: preset.hex }}
                           />
                           {preset.name.trim() || `Colour ${i + 1}`}
                         </button>
-                      ))}
+                        );
+                      })}
                     </div>
                     )}
                   </div>
                 </div>
-
-                <div aria-hidden="true" className="section-divider sm:col-span-2" />
 
                 {/* CARD WIDTH (12 Dec 2026). Martin: "a card width adjustment slider
                     in the design & theme section to adjust the width of the cards
@@ -478,59 +436,47 @@ export default function TerminalControl() {
                     screen's sides (cardGutter, the px at each side on a phone,
                     applied app-wide by App.tsx), from 32px down to 4. Previewed
                     as it moves, kept by Save like the rest of this card. */}
-                <div className="space-y-1.5" data-card-width="">
+                <div className="space-y-3" data-card-width="">
+                  <label htmlFor="card-width" className="dt-label">Card width</label>
                   <div className="flex items-center justify-between gap-3">
-                    <label htmlFor="card-width" className="text-xs text-muted-foreground font-medium">Card width</label>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono text-muted-foreground">{settings.cardGutter ?? 16}px at each side</span>
-                      {(settings.cardGutter ?? 16) !== 16 && (
-                        <button type="button" onClick={() => updateSetting("cardGutter", 16)} className="text-xs text-primary px-2 py-0.5 rounded-full">Reset</button>
-                      )}
-                    </div>
+                    <span className="text-[12.5px] text-foreground">Card width: {settings.cardGutter ?? 16}px at each side</span>
+                    {(settings.cardGutter ?? 16) !== 16 && (
+                      <button type="button" onClick={() => updateSetting("cardGutter", 16)} className="dt-link">Reset</button>
+                    )}
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-[10px] text-muted-foreground">Narrow</span>
+                  <div className="flex items-center gap-5">
+                    <span className="text-[11px] text-muted-foreground">Narrow</span>
                     <input id="card-width" type="range" min={4} max={32} step={1}
                       value={36 - (settings.cardGutter ?? 16)}
                       onChange={(e) => updateSetting("cardGutter", 36 - Number(e.target.value))}
                       aria-label="Card width"
-                      className="flex-1 min-w-0 h-1.5 cursor-pointer" style={{ accentColor: 'var(--primary)' }} />
-                    <span className="text-[10px] text-muted-foreground">Wide</span>
+                      className="flex-1 min-w-0 cursor-pointer"
+                      style={{ accentColor: 'var(--primary)', ["--f" as any]: (32 - (settings.cardGutter ?? 16)) / 28 }} />
+                    <span className="text-[11px] text-muted-foreground">Wide</span>
                   </div>
-                  <p className="text-[10px] text-muted-foreground">On a phone: the room at the screen's sides, on every screen.</p>
+                  <p className="text-[11px] text-muted-foreground">On a phone: the room at the screen's sides, on every screen.</p>
                 </div>
-
-                <div aria-hidden="true" className="section-divider sm:col-span-2" />
 
                 {/* THE GREEN ALTERNATIVE, one per theme: what green becomes while
                     accent mode is on (red becomes the accent itself). Shown only
                     while the mode is on, the theme on screen marked. */}
                 {settings.accentMode && (
-                  <div className="space-y-1.5" data-accent-up="">
-                    <label className="text-xs text-muted-foreground font-medium">Green becomes (accent mode)</label>
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-3 items-start">
+                  <div className="space-y-3" data-accent-up="">
+                    <label className="dt-label">Green becomes (accent mode)</label>
+                    <div className="grid grid-cols-2 gap-x-5 gap-y-3 items-start">
                       {([
                         { key: "accentUpLight" as const, label: "Light theme", theme: "light" },
                         { key: "accentUpDark" as const, label: "Dark theme", theme: "dark" },
                       ]).map((c) => (
-                        <div key={c.key} className="space-y-2 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <div className={cn("relative w-9 h-9 rounded-full overflow-hidden border cursor-pointer shrink-0", resolvedTheme === c.theme ? "border-primary border-2" : "border-muted-foreground/15")}>
-                            <input
-                              type="color"
-                              value={settings[c.key]}
-                              onChange={(e) => updateSetting(c.key, e.target.value)}
-                              aria-label={`Green becomes, ${c.label}`}
-                              className="absolute inset-0 w-[200%] h-[200%] -translate-x-1/4 -translate-y-1/4 cursor-pointer p-0 border-0 outline-none bg-transparent"
-                              style={{ appearance: "none", WebkitAppearance: "none" }}
-                            />
+                        <div key={c.key} className="space-y-3 min-w-0">
+                          <div className="flex items-center gap-2.5">
+                            <Swatch value={settings[c.key]} onChange={(hex) => updateSetting(c.key, hex)} label={`Green becomes, ${c.label}`} />
+                            <div className="leading-tight min-w-0">
+                              <div className="text-[12.5px] text-foreground">{c.label}{resolvedTheme === c.theme ? " · now" : ""}</div>
+                              <div className="text-[11px] text-muted-foreground">{settings[c.key]}</div>
+                            </div>
                           </div>
-                          <div className="leading-tight">
-                            <div className="text-xs text-foreground/90">{c.label}{resolvedTheme === c.theme ? " · now" : ""}</div>
-                            <div className="text-[10px] font-mono text-muted-foreground">{settings[c.key]}</div>
-                          </div>
-                        </div>
-                        <ShadeSlider value={settings[c.key]} onChange={(hex) => updateSetting(c.key, hex)} label={`Green becomes, ${c.label}`} />
+                          <ShadeSlider value={settings[c.key]} onChange={(hex) => updateSetting(c.key, hex)} label={`Green becomes, ${c.label}`} />
                         </div>
                       ))}
                     </div>
@@ -540,73 +486,64 @@ export default function TerminalControl() {
                 {/* Candle & volume colours. One pair drives both: the volume
                     histogram uses the same hues at 40% opacity, so a green
                     candle and its bar can never disagree. */}
-                <div className="space-y-1.5">
-                  <label className="text-xs text-muted-foreground font-medium">{settings.accentMode ? "Candle preview" : <>Candle &amp; Volume Colors</>}</label>
+                <div className="space-y-3">
+                  <label className="dt-label">{settings.accentMode ? "Candle preview" : <>Candle &amp; Volume Colors</>}</label>
                   {/* ONE SET OF COLOURS AT A TIME (12 Dec 2026). Martin: "Do not show
                       the red and green color when accent mode is on and don't show
                       the accent color settings when it's off." With the mode on the
                       candles are the accent and the "green becomes" colours, so the
                       red / green pickers set nothing that shows; they are hidden
-                      (kept, for when the mode goes off). The mode's own colours
-                      above are shown only while it is on. The preview stays. */}
+                      (kept, for when the mode goes off). The preview stays. */}
                   {!settings.accentMode && (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-3 items-start">
+                  <div className="grid grid-cols-2 gap-x-5 gap-y-3 items-start">
                     {([
                       { key: "candleUpColor" as const, label: "Up" },
                       { key: "candleDownColor" as const, label: "Down" },
                     ]).map((c) => (
-                      <div key={c.key} className="space-y-2 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <div className="relative w-9 h-9 rounded-full overflow-hidden border border-muted-foreground/15 cursor-pointer shrink-0">
-                          <input
-                            type="color"
-                            value={settings[c.key]}
-                            onChange={(e) => updateSetting(c.key, e.target.value)}
-                            className="absolute inset-0 w-[200%] h-[200%] -translate-x-1/4 -translate-y-1/4 cursor-pointer p-0 border-0 outline-none bg-transparent"
-                            style={{ appearance: "none", WebkitAppearance: "none" }}
-                          />
+                      <div key={c.key} className="space-y-3 min-w-0">
+                        <div className="flex items-center gap-2.5">
+                          <Swatch value={settings[c.key]} onChange={(hex) => updateSetting(c.key, hex)} label={`Candle ${c.label.toLowerCase()} colour`} />
+                          <div className="leading-tight min-w-0">
+                            <div className="text-[12.5px] text-foreground">{c.label}</div>
+                            <div className="text-[11px] text-muted-foreground">{settings[c.key]}</div>
+                          </div>
                         </div>
-                        <div className="leading-tight">
-                          <div className="text-xs text-foreground/90">{c.label}</div>
-                          <div className="text-[10px] font-mono text-muted-foreground">{settings[c.key]}</div>
-                        </div>
-                      </div>
-                      <ShadeSlider value={settings[c.key]} onChange={(hex) => updateSetting(c.key, hex)} label={`Candle ${c.label.toLowerCase()} colour`} />
+                        <ShadeSlider value={settings[c.key]} onChange={(hex) => updateSetting(c.key, hex)} label={`Candle ${c.label.toLowerCase()} colour`} />
                       </div>
                     ))}
                   </div>
                   )}
                   {/* Live preview: two candles and their volume bars, drawn from
                       the current settings. Colour pickers are hard to judge as
-                      hex — this shows the thing itself, updating as you drag. */}
-                  <div className="mt-2 bg-card p-3 fcard-plain">
-                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-2">Preview</div>
+                      hex — this shows the thing itself, updating as you drag.
+                      Straight on the card, as in Martin's reference, not in a
+                      card of its own. */}
+                  <div className="pt-2">
+                    <div className="text-[11px] uppercase tracking-wide text-muted-foreground text-center mb-2">Preview</div>
                     <svg viewBox="0 0 120 74" className="w-full h-24" role="img" aria-label="Candlestick colour preview">
                       {/* up candle: wick then body */}
-                      <line x1="30" y1="6" x2="30" y2="52" stroke={upShown} strokeWidth="1.5" />
-                      <rect x="23" y="16" width="14" height="28" rx="1" fill={upShown} />
+                      <line x1="48" y1="6" x2="48" y2="52" stroke={upShown} strokeWidth="1.5" />
+                      <rect x="41" y="16" width="14" height="28" rx="1" fill={upShown} />
                       {/* down candle */}
-                      <line x1="74" y1="10" x2="74" y2="56" stroke={downShown} strokeWidth="1.5" />
-                      <rect x="67" y="20" width="14" height="30" rx="1" fill={downShown} />
+                      <line x1="72" y1="10" x2="72" y2="56" stroke={downShown} strokeWidth="1.5" />
+                      <rect x="65" y="20" width="14" height="30" rx="1" fill={downShown} />
                       {/* volume bars at 40% — exactly what the chart draws */}
-                      <rect x="23" y="62" width="14" height="10" rx="1" fill={upShown} opacity="0.4" />
-                      <rect x="67" y="58" width="14" height="14" rx="1" fill={downShown} opacity="0.4" />
+                      <rect x="41" y="62" width="14" height="10" rx="1" fill={upShown} opacity="0.4" />
+                      <rect x="65" y="58" width="14" height="14" rx="1" fill={downShown} opacity="0.4" />
                     </svg>
                   </div>
-                  <p className="text-[10px] text-muted-foreground/80">
+                  <p className="text-[11px] text-muted-foreground text-center">
                     {settings.accentMode
                       ? "Accent mode is on: down candles take the accent colour and up candles the light neutral."
                       : "Applies to candles, wicks and the volume histogram on every chart."}
                   </p>
                 </div>
 
-                <div aria-hidden="true" className="section-divider sm:col-span-2" />
-
                 {/* Custom Font Upload. Its Choose File (the file input's own button)
                     and Clear are pills, one line of text each (12 Dec 2026: the
                     pill rule in CLAUDE.md; Martin sent the square Choose File). */}
-                <div className="space-y-1.5 sm:col-span-2">
-                  <label className="text-xs text-muted-foreground font-medium">Custom Font (.ttf / .woff2)</label>
+                <div className="space-y-3 sm:col-span-2">
+                  <label className="dt-label">Custom Font (.ttf / .woff2)</label>
                   <div className="flex gap-2">
                     <input
                       type="file"
@@ -661,6 +598,33 @@ export default function TerminalControl() {
           </div>
         </CardContent>
       </Card>
+
+      {/* BELOW DESIGN & THEME (14 Dec 2026). Martin's reference opens this
+          screen on Design & Theme, so the Control Center card with its two
+          status badges comes after it rather than above. */}
+      <PageHeader title="Control Center" icon={<Settings2 className="w-4 h-4" />}>
+        {/* ONE LINE (11 Dec 2026; Martin: "Show these in one single line ... do
+            not waste the space inside the cards"). They wrapped to two rows,
+            each centred, which doubled the card's height for two short badges.
+            Now they share a row, at a size that fits a phone. */}
+        <div data-cc-badges="" className="flex items-center justify-center gap-1.5 flex-nowrap whitespace-nowrap">
+          {onlineStatus ? (
+            <Badge className="bg-primary/10 text-primary border border-primary/20 text-[10px] font-mono py-1 px-2">
+              ● ONLINE TERMINAL NODE
+            </Badge>
+          ) : (
+            <Badge className="bg-red-500/10 text-red-400 border border-red-500/20 text-[10px] font-mono py-1 px-2 flex items-center gap-1">
+              <CloudOff className="w-3 h-3" /> OFFLINE MODE ACTIVE
+            </Badge>
+          )}
+
+          {swRegistered && (
+            <Badge className="bg-primary/10 text-primary border border-primary/20 text-[10px] font-mono py-1 px-2">
+              Service Worker: ACTIVE
+            </Badge>
+          )}
+        </div>
+      </PageHeader>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         
@@ -942,6 +906,29 @@ export default function TerminalControl() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/* A COLOUR SWATCH SET INTO A RAISED RING (14 Dec 2026, Martin's reference for
+   Design & Theme). The ring stands off the card like the pills beside it and
+   the colour sits pressed into it; the whole disc opens the system picker.
+   The ring's shadows are in src/index.css (THE DESIGN & THEME CARD). */
+function Swatch({ value, onChange, label }: { value: string; onChange: (hex: string) => void; label: string }) {
+  return (
+    <div data-dt-swatch="" className="relative w-[38px] h-[38px] rounded-full bg-card shrink-0 grid place-items-center">
+      {/* Not overflow-hidden, and the input is not h-full: a rounded, clipped
+          div holding an h-full child is what the progress-bar rule in
+          src/index.css takes for a bar, and it flattened this disc to 8px. */}
+      <div data-dt-swatch-disc="" className="relative w-[26px] h-[26px] rounded-full cursor-pointer" style={{ backgroundColor: value }}>
+        <input
+          type="color"
+          value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#000000"}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label={label}
+          className="absolute inset-0 opacity-0 cursor-pointer p-0 border-0"
+        />
+      </div>
     </div>
   );
 }

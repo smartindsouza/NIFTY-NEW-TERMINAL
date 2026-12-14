@@ -92,7 +92,7 @@ function ShadeSlider({ value, onChange, label, className }: { value: string; onC
         wrote.current = hex; onChange(hex)
       }}
       className={cn("shade-slider w-full", className)}
-      style={{ background: track, ["--thumb" as any]: value }}
+      style={{ background: track, ["--thumb" as any]: value, ["--f" as any]: top > from ? (Math.min(top, Math.max(from, hsl[2])) - from) / (top - from) : 0 }}
     />
   )
 }
