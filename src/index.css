@@ -1195,14 +1195,33 @@ html.neu :is([data-index-menu], [data-opt-menu]) { box-shadow: none !important; 
    2026). Opacity and the separate translate property only, so a card's own
    transform (if any) and its filter shadow are left alone. Phone only: wider
    screens have no bottom bar and the hook never marks anything there. */
+/* THEY POP (14 Dec 2026; Martin: "Each card or button below the bottom bar
+   must pop in one by one when scrolling up. Everything must pop out when it's
+   about to go behind the bottom bar when scrolling down"). A card, and now
+   each button and heatmap tile in the page (data-pop, set by the same hook),
+   comes in from a little smaller with a slight overshoot, and goes out by
+   shrinking as it fades. The scale property (not transform) so an element's
+   own transform (a knob's centring, a pressed button's scale) is untouched.
+   A button keeps its colour transitions alongside. */
 @media (max-width: 767px) {
     :is(.fcard, [data-news-card], [data-trade]) {
-        transition: opacity 0.45s ease, translate 0.45s ease;
+        transition: opacity 0.4s ease, scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    [data-below-bar] { opacity: 0; translate: 0 16px; }
+    [data-pop] {
+        transition:
+            opacity 0.3s ease,
+            scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+            color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    [data-below-bar] {
+        opacity: 0;
+        scale: 0.9;
+        transition-timing-function: ease, ease-in;
+    }
+    [data-pop][data-below-bar] { scale: 0.6; }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
-    [data-below-bar] { translate: none; }
+    [data-below-bar], [data-pop][data-below-bar] { scale: none; }
 }
 
 /* LIGHT MODE: the pale -300/-400 tints were chosen for dark surfaces and land
@@ -2265,5 +2284,27 @@ html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::after { display: none
     }
     html.neu [data-scalp-card] [data-scalp='tab'] {
         filter: drop-shadow(-5px -5px 7px var(--neu-glow)) !important;
+    }
+}
+
+/* THE CHART'S LISTS ARE AS WIDE AS THE CARDS (Martin, 14 Dec 2026: "all
+   other lists such as indicator lists, settings etc in the charts should
+   follow the width measurements of the cards in the control center"). The
+   chart's pop-up lists on a phone (Strategy, Interval, Indicators,
+   Drawings, Settings) stood 8px in from the screen's edges (inset-x-2),
+   while every card stands the card width in (--card-gutter: 16px, or what
+   Settings > Card width sets). They now stand where the cards do. In
+   ScalperX the same lists open as its own menus (scalp-menu-*), which are
+   left as they are. */
+@media (max-width: 767px) {
+    :is(
+        [data-strategy-sheet],
+        [data-interval-sheet],
+        [data-draw-sheet]:not(.scalp-menu-rows),
+        [data-ind-list]:not(.scalp-menu-list),
+        [data-settings-sheet='open']:not(.scalp-menu-rows)
+    ) {
+        left: var(--card-gutter, 16px) !important;
+        right: var(--card-gutter, 16px) !important;
     }
 }
