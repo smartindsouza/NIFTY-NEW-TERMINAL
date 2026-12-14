@@ -477,7 +477,7 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
             All{greeks && <ChevronsUpDown size={11} strokeWidth={2.4} />}
           </button>
         )}
-        <span className="mx-[10px] h-[18px] w-px bg-foreground/20" aria-hidden="true" />
+        <span data-chain-divider="" className="mx-[10px] h-[18px] w-px bg-foreground/20" aria-hidden="true" />
         {/* THE CHAIN'S OWN INDEX LIST (27 Nov 2026). Martin, with ScalperX's chain
             on screen: "Also in the scalper X screen option chain there is no index
             selector. Add that to the screen as well". On the phone's chart page
@@ -580,7 +580,7 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
                     return (
                       <div key={k} data-chain-strike={k} onClick={() => pick(k, k >= spot ? 'CE' : 'PE')}
                         className={`absolute inset-x-0 flex flex-col items-center justify-center gap-[5px] border-b border-foreground/[0.07] ${wide ? 'cursor-pointer hover:bg-foreground/[0.05]' : ''}`} style={{ top: rowTop(i), height: rowH }}>
-                        <span className="text-[12px] leading-none font-semibold text-foreground/95 tabular-nums">{k.toLocaleString('en-IN')}</span>
+                        <span data-chain-strike-num="" className="text-[12px] leading-none font-semibold text-foreground/95 tabular-nums">{k.toLocaleString('en-IN')}</span>
                         {t.map(([name, color]) => <span key={name} className="px-[6px] h-[15px] flex items-center rounded-[4px] text-[10px] leading-none font-medium text-white whitespace-nowrap" style={{ background: color }}>{name}</span>)}
                       </div>
                     );

@@ -2986,3 +2986,45 @@ html.neu body [data-scalp-head] :is([data-scalp='menu'], [data-bias='button']) {
         3px 4px 7px var(--neu-shade),
         -3px -3px 6px var(--neu-glow) !important;
 }
+
+/* THE OPTION CHAIN'S STRIKES, ALL AND EXPIRY ARE RAISED PILLS (Martin, 14 Dec
+   2026, a picture of the chain: "Add neumorphic button styles to strike prices
+   in options charts. Also for all and expiry date selector"). In his picture
+   every strike stands in the middle of its row as a raised pill, 82% of the
+   column's width and 62% of the row's height (72 x 32 here: the column is 88,
+   the row 54), lighter than the column it stands in; and All and the expiry
+   are raised pills like the basket and Greeks beside them, with no rule
+   between them. Each holds one line, so each is a pill (his rule). The
+   strike's labels (ATM, Max Pain) stay under the pill, so a labelled row is
+   32 + 5 + 15. The type sizes are ours: he asked for the buttons' style. */
+html.neu body [data-chain-strike] > [data-chain-strike-num] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background: linear-gradient(150deg, color-mix(in srgb, var(--card) 55%, white), var(--card)) !important;
+    box-shadow:
+        2px 4px 7px var(--neu-shade),
+        -2px -2px 5px var(--neu-glow) !important;
+}
+html.neu.dark body [data-chain-strike] > [data-chain-strike-num] {
+    background: linear-gradient(150deg, color-mix(in srgb, var(--card) 88%, white), var(--card)) !important;
+}
+html.neu body [data-chain-divider] { width: 10px; background: transparent; margin: 0; }
+html.neu body :is([data-chain='all'], [data-chain='expiry']) {
+    height: 29px;
+    padding-inline: 13px;
+    border-radius: 9999px;
+    background: var(--card) !important;
+    box-shadow:
+        3px 3px 6px var(--neu-shade),
+        -3px -3px 6px var(--neu-glow) !important;
+}
+/* A strike with two labels (Max Pain and an OI wall on one row) has 54pt for
+   the pill and both: the pill is 19 tall there and the gaps 2.5, or the
+   second label would hang into the next row. */
+html.neu body [data-chain-strike]:has(> span:nth-child(3)) { gap: 2.5px; }
+html.neu body [data-chain-strike]:has(> span:nth-child(3)) > [data-chain-strike-num] { height: 19px; }
