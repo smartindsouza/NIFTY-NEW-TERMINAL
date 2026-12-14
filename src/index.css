@@ -2508,3 +2508,40 @@ html.neu [data-seg] > [data-seg-split] {
     background: color-mix(in srgb, var(--neu-shade) 100%, rgba(0, 0, 0, 0.18));
     box-shadow: 1px 0 0 var(--neu-glow) !important;
 }
+
+/* THE CORNER WITHOUT CUTS (Martin, 14 Dec 2026, on v638 on his iPhone, the
+   chart card's top-right corner beside the AI button ringed: "Still there.
+   Why is it so hard to fix this?"). v636 made the corner right in WebKit by
+   cutting shadows with clip-path: the tab row's shade cut along the arc of
+   the strip's corner, the body's cut at its top. On the iPhone the corner
+   still showed a square-topped shade, which this test browser never drew,
+   so the corner no longer leans on those cuts at all:
+   - the tab row casts no shade of its own; each tab casts its own (the
+     index tab its glow and then its shade, the accent tab its shade), so
+     nothing is cast round the strip, which is inside the row;
+   - the body (and the chain card's shape) casts a plain shade from the
+     strip's top with the strip's rounded corners, uncut but for its left
+     side, where the left-edge shape casts the glow and shade from the tab
+     down;
+   - the body has no glow of its own, so nothing needs cutting off its top. */
+@media (max-width: 767px) {
+    html.neu [data-chart-head] [data-layout='selector'],
+    html.neu [data-chart-head] [data-layout='selector']:not([data-searching]) {
+        filter: none !important;
+        clip-path: none;
+    }
+    html.neu [data-chart-head] [data-ctab='spot'] {
+        filter: drop-shadow(-5px -5px 7px var(--neu-glow)) drop-shadow(4px 4px 6px var(--neu-shade)) !important;
+    }
+    html.neu [data-chart-head] [data-ctab='opt'] {
+        filter: drop-shadow(4px 4px 6px var(--neu-shade)) !important;
+    }
+    html.neu [data-layout='page']:has([data-chart-head])::before,
+    html.neu [data-chain-sheet='open-top']::before {
+        box-shadow: 4px 4px 12px var(--neu-shade) !important;
+        clip-path: inset(-40px -40px -40px 0);
+    }
+    /* The chain's sheet lies over the tab row, so the faint top of its blur
+       fell across the index tab's foot: cut along its top, straight. */
+    html.neu [data-chain-sheet='open-top']::before { clip-path: inset(0 -40px -40px 0); }
+}
