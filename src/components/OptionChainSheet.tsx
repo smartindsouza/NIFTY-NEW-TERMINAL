@@ -425,7 +425,7 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
     box.style.setProperty('--n', String(n));
     box.dataset.chainIntro = '';
     clearTimeout(introTimer.current);
-    introTimer.current = setTimeout(() => { delete box.dataset.chainIntro; }, 1100 + n * 45);
+    introTimer.current = setTimeout(() => { delete box.dataset.chainIntro; }, 1450 + n * 40);
   }
   const rowTop = (i: number) => i * rowH + (i >= below ? spotH : 0);
   const total = strikes.length * rowH + (strikes.length ? spotH : 0);
@@ -751,7 +751,7 @@ function popChartButtons() {
   const k = els.length;
   document.body.dataset.chainClosing = '';
   clearTimeout(chainClosingTimer);
-  chainClosingTimer = setTimeout(() => { delete document.body.dataset.chainClosing; }, 650 + k * 55);
+  chainClosingTimer = setTimeout(() => { delete document.body.dataset.chainClosing; }, 800 + k * 50);
 }
 
 /** The chain as a sheet over whatever is on screen; a tap above it, or a price picked, puts it away.

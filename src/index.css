@@ -1429,9 +1429,8 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
 /* THE CHAIN BUILDS ITSELF AS IT OPENS (Martin, 14 Dec 2026, a video of another
    app's chain: "Add this animation to the option chain screen"; startIntro in
    OptionChainSheet sets data-chain-intro, --i0 and --n). Traced frame by frame
-   from his video, the rows on screen come in from the top down, 45ms apart:
-   - the strike's pill starts as a small dot and stretches to its width, going
-     a touch past it and settling (the neumorphic pill only: elsewhere the
+   from his video, the rows on screen come in from the top down, one after another:
+   - the strike's pill starts as a small dot and stretches to its width (the neumorphic pill only: elsewhere the
      strike is bare text, and there is no pill to grow);
    - its number is written in from the left as the pill finishes, a soft edge
      running across it (a mask three times its width, slid from its
@@ -1442,17 +1441,32 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
      and the cross pop in, the cross a beat after the rest.
    The prices themselves are there from the start, as in his video. Each row's
    delay is its place counted from the first row on screen (--i minus --i0),
-   at most 14; scale is the separate property, so the pills' own centring
-   translate is untouched. */
-@keyframes chain-pill-grow { from { width: 12px; height: 10px; opacity: 0; } 35% { opacity: 1; } }
+   at most 14. Timings and curves: SMOOTHER, below. */
+/* SMOOTHER (Martin, 14 Dec 2026, the same evening: "the option chain and
+   chart icon animations are not smooth. Make them much smoother as
+   possible"). Three things made them stutter on the phone:
+   - the strike's pill grew by its width and height, so every frame laid the
+     strike column out again, for every row at once; it now grows by a
+     transform (scale), which the phone's compositor draws without touching
+     the page, as every other move here now does (scale and opacity only);
+   - it began while the sheet was still sliding up, so the slide and the rows
+     fought for the same frames; the rows now wait for the sheet (360ms);
+   - the curves overshot and sprang back (a bounce at 1.3 to 1.45), read as
+     a judder at this size; every move now eases out on one soft curve with
+     no overshoot (--chain-ease, an ease-out-quint), a little longer, with
+     the rows 40ms apart.
+   transform: scale() composes with the pills' own centring translate (the
+   separate property), so nothing is moved off its place. */
+@keyframes chain-pill-grow { from { transform: scale(0.18, 0.4); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
 @keyframes chain-txt-in { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
-@keyframes chain-rise-in { from { opacity: 0; translate: 0 4px; } }
-@keyframes chain-oi-grow { from { scale: 0 1; } }
-@keyframes chain-pop { from { opacity: 0; scale: 0.3; } 60% { opacity: 1; } }
+@keyframes chain-rise-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes chain-oi-grow { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes chain-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+:root { --chain-ease: cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: no-preference) {
   html.neu [data-chain-intro] [data-chain-strike] > [data-chain-strike-num] {
-    animation: chain-pill-grow 360ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
-    animation-delay: calc(200ms + clamp(0, var(--i, 0) - var(--i0, 0), 14) * 45ms);
+    animation: chain-pill-grow 520ms var(--chain-ease) both;
+    animation-delay: calc(360ms + clamp(0, var(--i, 0) - var(--i0, 0), 14) * 40ms);
   }
   [data-chain-intro] [data-chain-strike-txt] {
     display: inline-block;
@@ -1460,36 +1474,37 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     mask-image: linear-gradient(90deg, #000 33.3%, transparent 66.7%);
     -webkit-mask-size: 300% 100%;
     mask-size: 300% 100%;
-    animation: chain-txt-in 380ms ease-out both;
-    animation-delay: calc(400ms + clamp(0, var(--i, 0) - var(--i0, 0), 14) * 45ms);
+    animation: chain-txt-in 460ms cubic-bezier(0.33, 0, 0.2, 1) both;
+    animation-delay: calc(600ms + clamp(0, var(--i, 0) - var(--i0, 0), 14) * 40ms);
   }
   [data-chain-intro] [data-chain-sub] {
-    animation: chain-rise-in 320ms ease-out both;
-    animation-delay: calc(480ms + clamp(0, var(--i, 0) - var(--i0, 0), 14) * 45ms);
+    animation: chain-rise-in 460ms var(--chain-ease) both;
+    animation-delay: calc(640ms + clamp(0, var(--i, 0) - var(--i0, 0), 14) * 40ms);
   }
   [data-chain-intro] [data-chain-oi] {
-    animation: chain-oi-grow 460ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    animation-delay: calc(420ms + clamp(0, var(--i, 0) - var(--i0, 0), 14) * 45ms);
+    animation: chain-oi-grow 620ms var(--chain-ease) both;
+    animation-delay: calc(560ms + clamp(0, var(--i, 0) - var(--i0, 0), 14) * 40ms);
   }
   [data-chain-intro] :is([data-chain='spot'], [data-chain-tag]) {
-    animation: chain-pop 380ms cubic-bezier(0.3, 1.45, 0.5, 1) both;
-    animation-delay: calc(560ms + var(--n, 10) * 45ms);
+    animation: chain-pop 480ms var(--chain-ease) both;
+    animation-delay: calc(760ms + var(--n, 10) * 40ms);
   }
   [data-chain-intro] [data-chain='close'] {
-    animation: chain-pop 380ms cubic-bezier(0.3, 1.45, 0.5, 1) both;
-    animation-delay: calc(660ms + var(--n, 10) * 45ms);
+    animation: chain-pop 480ms var(--chain-ease) both;
+    animation-delay: calc(860ms + var(--n, 10) * 40ms);
   }
 }
 /* ...AND THE CHART'S BUTTONS POP BACK AS IT GOES (the same message: "Also add
    similar animation to the buttons in the chart screen when they appear as
    the option chain is closed"; popChartButtons in OptionChainSheet sets
    body[data-chain-closing] and each button's --k). The row of five and the
-   Option Chain | ScalperX pills pop in left to right, 55ms apart, starting as
-   the sheet's slide down uncovers them. */
+   Option Chain | ScalperX pills come in left to right, 50ms apart, as the
+   sheet's slide down uncovers them: from 60% of their size, fading in, on
+   the same soft curve (see SMOOTHER above). */
 @media (prefers-reduced-motion: no-preference) and (max-width: 767px) {
   body[data-chain-closing] :is([data-bar-sq], [data-bar='chain'], [data-bar='scalp']) {
-    animation: chain-pop 380ms cubic-bezier(0.3, 1.45, 0.5, 1) both;
-    animation-delay: calc(160ms + var(--k, 0) * 55ms);
+    animation: chain-pop 520ms var(--chain-ease) both;
+    animation-delay: calc(180ms + var(--k, 0) * 50ms);
   }
 }
 @keyframes bias-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
