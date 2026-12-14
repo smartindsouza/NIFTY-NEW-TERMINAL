@@ -2676,57 +2676,73 @@ html.neu.light body [data-design-theme] [data-dt-swatch] {
 html:not(.neu) [data-design-theme] [data-dt-swatch] { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 15%, transparent); }
 html.neu [data-design-theme] input[type='range'],
 html.neu.light [data-design-theme] input[type='range'] {
-    height: 22px !important;
-    border-width: 8.5px 0 !important;
-    /* The groove's depth is drawn in the background, inside the 5px track:
-       a box-shadow lies on the whole 22px box the knob needs, and drew a
-       pill outline round the slider instead of a groove. */
+    height: 24px !important;
+    border-width: 9.75px 0 !important;
+    /* The groove's depth is drawn in the background, inside the 4.5px track:
+       a box-shadow lies on the whole box the knob needs, and drew a pill
+       outline round the slider instead of a groove.
+       ONE COLOUR ALL ALONG (14 Dec 2026). Martin, with a picture of a slider
+       (a pink run up to the knob, a pale groove after it): "Use this slider
+       in the control center page. Just reduce the size of the round knob to
+       half and remove the color in the slider line". The groove was darker
+       up to the knob (--f, the value as a fraction); it is now one shade, a
+       touch below the card as his pale run is (14 levels under his page),
+       sunk by a firmer shade along its top edge, and no light along its
+       foot (his has none, and at a fractional place on the page the groove's
+       own colour showed a hairline below that light). --f is still set by
+       the sliders; nothing reads it now. */
     background:
-        linear-gradient(to bottom, var(--dt-shade), transparent 2.5px) padding-box,
-        linear-gradient(to top, color-mix(in srgb, var(--neu-glow) 80%, transparent), transparent 1.2px) padding-box,
-        linear-gradient(to right,
-            color-mix(in oklab, var(--foreground) 20%, var(--card)) 0 calc(11px + (100% - 22px) * var(--f, 0)),
-            color-mix(in oklab, var(--foreground) 5%, var(--card)) calc(11px + (100% - 22px) * var(--f, 0))) padding-box !important;
+        linear-gradient(to bottom, var(--dt-shade), transparent 2px) padding-box no-repeat,
+        color-mix(in oklab, var(--foreground) 7%, var(--card)) padding-box !important;
+    /* no-repeat: at a fractional place on the page (the candle sliders sit
+       at y .83) WebKit tiled the top shade's first row again under the
+       groove, a dark hairline along its foot. */
     box-shadow: none !important;
 }
+/* HIS KNOB, AT HALF ITS SIZE (14 Dec 2026, the same picture). Measured off
+   it: a raised ring in the page's own colour, shown only by the shade it
+   casts, round a dished well 79% of its width, the well's inner wall dark
+   where it faces away from the light (40 levels under the ring at its rim),
+   bright where it faces it (+8), with an even fade across the dish
+   between; the knob eleven times the groove's thickness. Halved against
+   the groove: 24 across on the 4.5 groove. His light comes from the top
+   right; every other control here is lit from the top left, so his shading
+   is mirrored: the ring's shade falls down and to the right, the dish is
+   dark along its top left and bright along its bottom right.
+   The thumb is the WELL (19px), and the ring is drawn round it by the first
+   box-shadow's 2.5px spread, so the ring is solid and the dish's own inset
+   shadows sit on the dish's edge. The ring's drop shade and glow are spread
+   by the same 2.5 so they fall from the ring's edge. No grip lines: his has
+   none. This replaces the domed knob of v652. */
 html.neu [data-design-theme] input[type='range']::-webkit-slider-thumb {
-    width: 22px;
-    height: 22px;
-    background:
-        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% - 3.6px) 50% / 1.6px 8.5px no-repeat,
-        linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 1.6px 8.5px no-repeat,
-        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 3.6px) 50% / 1.6px 8.5px no-repeat,
-        var(--dt-knob-face);
+    width: 19px;
+    height: 19px;
+    border-radius: 9999px;
+    border: 0;
+    background: var(--dt-knob-face);
     box-shadow: var(--dt-knob-sh) !important;
 }
 html.neu [data-design-theme] input[type='range']::-moz-range-thumb {
-    width: 22px;
-    height: 22px;
-    background:
-        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% - 3.6px) 50% / 1.6px 8.5px no-repeat,
-        linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 1.6px 8.5px no-repeat,
-        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 3.6px) 50% / 1.6px 8.5px no-repeat,
-        var(--dt-knob-face);
+    width: 19px;
+    height: 19px;
+    border-radius: 9999px;
+    border: 0;
+    background: var(--dt-knob-face);
     box-shadow: var(--dt-knob-sh) !important;
 }
 html.neu [data-design-theme] { --neu-grip: color-mix(in oklab, var(--foreground) 55%, transparent); }
-/* A DOMED KNOB, NO RING (14 Dec 2026). Martin, with Card width's knob and the
-   candle colours' knobs ringed: "Remove the white outline on the slider knobs
-   and add a proper inner shadow to give that 3D neumorphic feel." The knob
-   was a flat disc of the card's colour with a 1.5px ring of light inside its
-   whole edge, which read as a white outline round a button. It is now lit
-   like a dome: its face fades from a lighter top left to a deeper bottom
-   right, and inside it a soft shade gathers at the bottom right while a soft
-   light sits at the top left, both blurred with a negative spread so neither
-   draws a line round the edge. Outside it still casts the raised shade down
-   and right and the halo up and left. Dark uses the same shapes in its own
-   shade and light. */
 html.neu [data-design-theme] {
-    --dt-knob-face: linear-gradient(145deg, color-mix(in srgb, var(--card) 72%, white), color-mix(in srgb, var(--card) 93%, black));
-    --dt-knob-sh: 2px 3px 6px var(--dt-shade), -1.5px -1.5px 4px var(--neu-glow), inset -2.5px -3px 4px -1px var(--dt-shade), inset 2px 2px 3px -1px var(--neu-glow);
+    /* The dish: brighter toward its bottom right, deeper toward its top left. */
+    --dt-knob-face: linear-gradient(135deg, color-mix(in srgb, var(--card) 90%, black), color-mix(in srgb, var(--card) 60%, white));
+    --dt-knob-sh:
+        0 0 0 2.5px var(--card),
+        2px 2.5px 4px 2.5px var(--dt-shade),
+        -1.5px -1.5px 3.5px 2.5px var(--neu-glow),
+        inset 2px 2px 2.5px -0.5px color-mix(in srgb, var(--neu-shade) 85%, transparent),
+        inset -1.5px -1.5px 2px -0.5px color-mix(in srgb, var(--neu-glow) 45%, transparent);
 }
 html.neu.dark [data-design-theme] {
-    --dt-knob-face: linear-gradient(145deg, color-mix(in srgb, var(--card) 88%, white), color-mix(in srgb, var(--card) 85%, black));
+    --dt-knob-face: linear-gradient(135deg, color-mix(in srgb, var(--card) 80%, black), color-mix(in srgb, var(--card) 88%, white));
 }
 /* A SWITCH THAT IS ON, IN DARK (14 Dec 2026, v644). Martin, with Accent mode
    on in both themes side by side: "In dark mode. The accent mode on button
