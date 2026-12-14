@@ -48,9 +48,27 @@ export function useBelowBarFade() {
     let pops: IntersectionObserver | null = null;
     let seen = new WeakSet<Element>();
     let raf = 0;
+    /** The cut the observers were made with; null while there is no bar. */
+    let usedCut: number | null = null;
+
+    /* THE CUT FOLLOWS THE BAR (14 Dec 2026). ScalperX takes the bottom bar
+       away, and the cut, measured once when the page opened, stayed where the
+       bar had been: its Buy and Sell row, standing in that strip, was judged
+       to be "below the bar" and hidden for good (Martin: "Bottom buy sell
+       buttons in scalper x are removed"). The bar is now measured again on
+       every change to the page, the observers are made afresh when it has
+       moved, come or gone, and with no bar on screen nothing is hidden. */
+    const barCut = (): number | null => {
+      const bar = document.querySelector('[data-bottom-bar]') as HTMLElement | null;
+      if (!bar) return null;
+      const r = bar.getBoundingClientRect();
+      if (r.height === 0 || r.top >= window.innerHeight) return null;
+      return Math.max(0, Math.round(window.innerHeight - r.top));
+    };
 
     const watchNew = () => {
       raf = 0;
+      if (phone.matches && barCut() !== usedCut) { start(); return; }
       if (!cards || !pops) return;
       document.querySelectorAll(CARDS).forEach((el) => {
         if (seen.has(el)) return;
@@ -92,12 +110,11 @@ export function useBelowBarFade() {
       });
     };
 
-    const start = () => {
+    function start() {
       stop();
-      if (!phone.matches) return;
-      const bar = document.querySelector('[data-bottom-bar]');
-      const barTop = bar ? bar.getBoundingClientRect().top : window.innerHeight - 80;
-      const cut = Math.max(0, Math.round(window.innerHeight - barTop));
+      usedCut = phone.matches ? barCut() : null;
+      if (usedCut === null) return;
+      const cut = usedCut;
       const rootMargin = `0px 0px -${cut}px 0px`;
       cards = new IntersectionObserver((entries) => {
         const shown: Element[] = [], hidden: Element[] = [];

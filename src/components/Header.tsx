@@ -758,6 +758,14 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   const gx1 = startTip[0], gx2 = lastTab ? w + 20 : lineEnd;
   const at = (x: number) => Math.min(1, Math.max(0, (x - gx1) / (gx2 - gx1)));
   const fadeOutFrom = endX - 4;
+  const pieces = (
+    <>
+      {endTail && <path d={endTail} fill="url(#bb-tail)" stroke="none" />}
+      <path d={startSliver} fill="url(#bb-fade)" stroke="none" />
+      {!lastTab && <path d={endSliver} fill="url(#bb-fade)" stroke="none" />}
+      <path d={line} fill="none" stroke="url(#bb-fade)" strokeWidth={2} strokeLinecap="butt" strokeLinejoin="round" />
+    </>
+  );
   return (
     <svg aria-hidden="true" data-bottom-line="" width={w} height={h} className="absolute inset-0 z-[2] pointer-events-none">
       <defs>
@@ -772,6 +780,42 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
           <stop offset="0" stopColor="var(--primary)" stopOpacity="1" />
           <stop offset="1" stopColor="var(--primary)" stopOpacity="0" />
         </linearGradient>
+        {/* THE LINE SITS IN A GROOVE (14 Dec 2026; Martin, with two photos of a
+            bar whose red line runs in a channel cut into it: "Add this depth
+            effect for the accent line on the bottom bar"). bb-groove draws the
+            channel from the line's own shape (its alpha, so it tapers and
+            fades with the line), 2.2px wider each side: dark inside, its
+            upper-left wall in shade, and a lit lip along its lower-right
+            edge, in the theme's own shade and glow. bb-tube lights the
+            line's top edge so it reads as round, in the groove, and keeps
+            the glow it had. Their colours and the !important that keeps
+            them in the light theme (which strips every filter) are in
+            index.css (THE BAR'S GROOVE). */}
+        <filter id="bb-groove" x="-2%" y="-60%" width="104%" height="220%" colorInterpolationFilters="sRGB">
+          <feMorphology in="SourceAlpha" operator="dilate" radius="2.2" result="g" />
+          <feGaussianBlur in="g" stdDeviation="0.45" result="gb" />
+          <feFlood style={{ floodColor: 'var(--bb-groove, rgba(0,0,0,0.55))' }} result="sh" />
+          <feComposite in="sh" in2="gb" operator="in" result="ch" />
+          <feOffset in="gb" dx="1.3" dy="1.6" result="gs" />
+          <feComposite in="gb" in2="gs" operator="out" result="wallShape" />
+          <feGaussianBlur in="wallShape" stdDeviation="0.5" result="wallB" />
+          <feComposite in="sh" in2="wallB" operator="in" result="wall" />
+          <feComposite in="gs" in2="gb" operator="out" result="lipShape" />
+          <feGaussianBlur in="lipShape" stdDeviation="0.4" result="lipB" />
+          <feFlood style={{ floodColor: 'var(--bb-lip, rgba(255,255,255,0.16))' }} result="gl" />
+          <feComposite in="gl" in2="lipB" operator="in" result="lip" />
+          <feMerge><feMergeNode in="lip" /><feMergeNode in="ch" /><feMergeNode in="wall" /></feMerge>
+        </filter>
+        <filter id="bb-tube" x="-2%" y="-60%" width="104%" height="220%" colorInterpolationFilters="sRGB">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur" />
+          <feComponentTransfer in="blur" result="glow"><feFuncA type="linear" slope="0.6" /></feComponentTransfer>
+          <feOffset in="SourceAlpha" dy="0.7" result="down" />
+          <feComposite in="SourceAlpha" in2="down" operator="out" result="topEdge" />
+          <feFlood floodColor="white" floodOpacity="0.55" result="w" />
+          <feComposite in="w" in2="topEdge" operator="in" result="hi" />
+          <feComposite in="hi" in2="SourceAlpha" operator="in" result="hiIn" />
+          <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /><feMergeNode in="hiIn" /></feMerge>
+        </filter>
         <linearGradient id="bb-strip" gradientUnits="userSpaceOnUse" x1={Math.max(stripFrom, fadeOutFrom)} y1="0" x2={lineEnd} y2="0">
           <stop offset="0" stopColor="black" stopOpacity="0.22" />
           <stop offset="1" stopColor="black" stopOpacity="0" />
@@ -787,12 +831,8 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
         {/* One glow for the whole line, pieces and all: each drawn with its own
             drop-shadow, the glows overlapped where a tapered end meets the
             line and left a brighter notch there. */}
-        <g style={{ filter: 'drop-shadow(0 0 2.5px color-mix(in srgb, var(--primary) 60%, transparent))' }}>
-          {endTail && <path d={endTail} fill="url(#bb-tail)" stroke="none" />}
-          <path d={startSliver} fill="url(#bb-fade)" stroke="none" />
-          {!lastTab && <path d={endSliver} fill="url(#bb-fade)" stroke="none" />}
-          <path d={line} fill="none" stroke="url(#bb-fade)" strokeWidth={2} strokeLinecap="butt" strokeLinejoin="round" />
-        </g>
+        <g data-bb-groove="" filter="url(#bb-groove)">{pieces}</g>
+        <g data-bb-tube="" filter="url(#bb-tube)">{pieces}</g>
       </g>
     </svg>
   );

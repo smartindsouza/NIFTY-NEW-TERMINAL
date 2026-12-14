@@ -2346,3 +2346,125 @@ html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::after { display: none
         right: var(--card-gutter, 16px) !important;
     }
 }
+
+/* ONE SHADOW PER EDGE ON THE CHART PAGE AND THE OPTION CHAIN (Martin, 14
+   Dec 2026, with the chart's left edge and the chain's top-right corner
+   ringed: "Few shadow glitches still exist"). Each edge was lit by two
+   shapes handing over part-way down: on the left the index tab's glow
+   faded out at the row's foot while the body's faded in, which left a dip
+   and a change of width (sampled in WebKit: 240 down the tab, 234 at the
+   join, 239 below); on the right nothing cast the body's top corner (the
+   strip that draws it has no shadow) and the shade below it only reached
+   it as a faint tail, so the corner's shade was paler than the side's with
+   a step where they met (215 against 207). Now:
+   - the body's shape starts at the strip's top with the strip's rounded
+     top corners, so it casts the right side and the top-right corner
+     itself; it is cut at its own top and left edges, so it adds no glow
+     over the tabs and nothing down the left;
+   - a second shape, the same width from the index tab's top with the tab's
+     34px corner, casts the whole left edge, shown only left of the card
+     from 34px down (below the corner);
+   - the index tab keeps its glow along its top and round its corner, and
+     is cut on the left from 34px down, where that shape takes over from the
+     same edge with the same blur.
+   The chart page's shapes are on its frame (the tab row is 16px below the
+   frame's top, the strip 80px); the chain's on its sheet (which starts at
+   the strip, 64px below the tab's top). Each is shut off while the other is
+   on screen. */
+@media (max-width: 767px) {
+    html.neu [data-layout='page']:has([data-chart-head])::before {
+        top: 80px;
+        border-radius: 34px;
+        clip-path: inset(0 -40px -40px 0);
+    }
+    html.neu [data-layout='page']:has([data-chart-head])::after,
+    html.neu [data-chain-sheet='open-top']::after {
+        content: '';
+        position: absolute;
+        top: 16px;
+        bottom: 0;
+        left: var(--card-gutter, 16px);
+        right: var(--card-gutter, 16px);
+        border-radius: 34px 0 34px 34px;
+        z-index: -1;
+        pointer-events: none;
+        /* The tab row's own glow and shade, as drop-shadows (not a
+           box-shadow: the two blur differently, and the edge showed where one
+           handed over to the other). The face is never seen: the clip leaves only what lies
+           left of the card. */
+        background: var(--card);
+        box-shadow: none !important;
+        filter: drop-shadow(-5px -5px 7px var(--neu-glow)) drop-shadow(4px 4px 6px var(--neu-shade)) !important;
+        clip-path: polygon(-40px 34px, 0 34px, 0 calc(100% + 40px), -40px calc(100% + 40px));
+    }
+    /* The strip along the body's top is inside the tab row, so the row's
+       shade went round the strip's top-right corner as well as the body's
+       own: twice the shade there (198 against 207 down the side). The row's
+       shade is cut outside that corner, following its arc (the strip ends
+       46px past the row, its corner a 34px round), so the body casts it
+       alone. It is cut left of the card below the tab's corner too: its
+       blur reached 2px past the left edge and darkened it down the row's
+       height only, so the edge brightened below the row; the left-edge shape
+       now casts the same glow and shade from the tab's corner to the foot.
+       Not while searching, when the strip ends with the row and the
+       results hang the full width. */
+    html.neu [data-chart-head] [data-layout='selector']:not([data-searching]) {
+        clip-path: polygon(-40px -40px, calc(100% + 120px) -40px, calc(100% + 120px) 63.4px,
+            calc(100% + 12.0px) 63.4px, calc(100% + 21.0px) 64.6px, calc(100% + 29.3px) 68.0px, calc(100% + 36.5px) 73.5px, calc(100% + 42.0px) 80.7px, calc(100% + 45.4px) 89.0px, calc(100% + 46.6px) 98.0px,
+            calc(100% + 46.6px) calc(100% + 120px), 0 calc(100% + 120px), 0 34px, -40px 34px);
+    }
+    html.neu:has([data-chain-sheet='open-top']) [data-layout='page']:has([data-chart-head])::after { display: none; }
+    html.neu [data-chain-sheet='open-top']::after { top: -64px; }
+    html.neu [data-chain-sheet='open-top']::before {
+        top: 0;
+        border-radius: 34px;
+        clip-path: inset(0 -40px -40px 0);
+    }
+    html.neu [data-chart-head] [data-layout='selector']:not([data-searching]) [data-ctab='spot'] {
+        clip-path: polygon(
+            -40px -40px, calc(100% + 80px) -40px, calc(100% + 80px) 24px,
+            calc(100% + 28.3px) 24px, calc(100% + 35.6px) 46.6px, calc(100% + 37.8px) 51.8px,
+            calc(100% + 40.3px) 56.2px, calc(100% + 43.4px) 59.7px, calc(100% + 46.9px) 62.4px,
+            calc(100% + 50.9px) 64px, calc(100% + 80px) 64px,
+            calc(100% + 80px) calc(100% + 40px), 0 calc(100% + 40px), 0 34px, -40px 34px);
+    }
+}
+
+/* THE BAR'S GROOVE (Martin, 14 Dec 2026, with two photos of a bar whose red
+   line runs in a channel cut into it: "Add this depth effect for the accent
+   line on the bottom bar"). The bottom bar's line (Header.tsx, bb-groove and
+   bb-tube) is drawn twice: once as the channel, once as the line with its
+   lit top edge and glow. Their filters are set here as well as on the
+   elements because the light theme strips every filter that is not
+   !important, and that is how the line had lost its glow there too. The
+   channel's colours follow the theme: a cool grey channel with a white lip
+   on the light bar, near-black with a faint lip on the dark one. */
+:root { --bb-groove: rgba(0, 0, 0, 0.55); --bb-lip: rgba(255, 255, 255, 0.16); }
+html.light, .light { --bb-groove: rgba(110, 125, 150, 0.6); --bb-lip: rgba(255, 255, 255, 0.95); }
+html.dark, .dark { --bb-groove: rgba(0, 0, 0, 0.6); --bb-lip: rgba(255, 255, 255, 0.16); }
+html [data-bottom-line] g[data-bb-groove] { filter: url(#bb-groove) !important; }
+html [data-bottom-line] g[data-bb-tube] { filter: url(#bb-tube) !important; }
+
+/* NO SHADE BETWEEN THE HALVES, A DIVIDER INSTEAD (Martin, 14 Dec 2026, with
+   NRML | MIS in ScalperX ringed where the two halves meet: "Remove this
+   outer shadow in between these button and add a vertical thin divider").
+   The lit half is a coloured button, so it took the shade every coloured
+   button casts (THEIR SHADE IS BACK), and inside the bar that shade fell on
+   the other half as a smudge down the join. The halves of a switch are one
+   bar: the bar casts the shade, the lit half keeps only its inner rims. The
+   hairline down the middle (data-seg-split), which lay under the lit half's
+   edge, now stands over both halves as an engraved line: a 1px shade line
+   with a light line beside it, the bar's full height. */
+html.neu [data-seg] > button.bg-primary {
+    box-shadow:
+        inset 0 4px 4px -3px color-mix(in srgb, white 45%, transparent),
+        inset 0 -4px 4px -3px color-mix(in srgb, color-mix(in srgb, var(--primary) 40%, black) 35%, transparent) !important;
+}
+html.neu [data-seg] > [data-seg-split] {
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 0.5px);
+    z-index: 1;
+    background: color-mix(in srgb, var(--neu-shade) 100%, rgba(0, 0, 0, 0.18));
+    box-shadow: 1px 0 0 var(--neu-glow) !important;
+}
