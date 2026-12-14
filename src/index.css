@@ -2004,18 +2004,13 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     [data-chart-head] [data-layout='selector'][data-searching] [data-ctab='opt'] {
         transform: translateY(80px);
     }
-    /* The same move while the option chain is up (body[data-chain-open], set
-       by OptionChainSheet). The tab keeps its place in the row, so the index's
-       tab does not change width: it sinks behind the body and is clipped at
-       the header's foot, as above. */
-    body[data-chain-open] [data-chart-head] [data-ctab-wrap='opt'] {
-        pointer-events: none;
-        clip-path: inset(-100px -100px 0 -100px);
-        transition: clip-path 0s;
-    }
-    body[data-chain-open] [data-chart-head] [data-ctab='opt'] {
-        transform: translateY(80px);
-    }
+    /* While the option chain is up the option tab stays in view (Martin, 14
+       Dec 2026: "show the option tab in the option chain screen instead of
+       sliding it down"); it used to sink out of sight here as it does for
+       search. The chart page is no layer of its own meanwhile, so the two
+       tabs' lists can come in front of the chain (see SHOWN AGAIN, AND BOTH
+       LISTS IN FRONT in OptionChainSheet). */
+    body[data-chain-open] [data-layout='page']:has([data-chart-head]) { isolation: auto !important; }
 }
 
 
@@ -3435,10 +3430,18 @@ html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: 
     html.neu body [data-flat-chart] [data-chart-head] [data-head='context'] { align-self: center !important; margin-top: 0 !important; }
     /* The lists hang just under the pill. */
     html.neu body [data-flat-chart] [data-chart-head] :is([data-index-menu], [data-opt-menu]) { top: calc(100% + 10px) !important; left: 0 !important; right: 0 !important; }
-    /* The option list keeps its right edge under its pill but is at least
-       250 wide, reaching back over the index's pill: at the pill's 169 every
-       contract's full name ("NIFTY 26150 CE 16 DEC") broke onto two lines. */
-    html.neu body [data-flat-chart] [data-chart-head] [data-opt-menu] { left: auto !important; width: max(100%, 250px) !important; }
+    /* The option list keeps its right edge under its pill and is as wide as
+       its longest name, never narrower than the pill (Martin, 14 Dec 2026, of
+       the list at 250: "the option tab dropdown list is too wide. Reduce the
+       width"). At the pill's own 169 a weekly name in bold ("NIFTY 26150 CE
+       15 DEC", 133) still broke onto two lines; fitted to its names the list
+       is the pill's width, or a few points over it, with a weekly NIFTY or
+       SENSEX contract, and 250 at most (a Bank Nifty monthly, "BANK NIFTY
+       58500 PE DEC 2026", needs about 230). The rows are a touch tighter
+       round the cross: 10 after it, 6 between it and the name. */
+    html.neu body [data-flat-chart] [data-chart-head] [data-opt-menu] { left: auto !important; width: max-content !important; min-width: 100% !important; max-width: 250px !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-opt-menu] > div { padding: 8px 10px 8px 12px !important; gap: 6px !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-opt-menu] > div > button:first-child { white-space: nowrap !important; }
     /* Searching: the field fills the index's pill, which runs the row's width. */
     html.neu body [data-flat-chart] [data-chart-head] [data-layout='selector'][data-searching] [data-ctab-wrap='spot'] { flex: 1 1 auto !important; }
     html.neu body [data-flat-chart] [data-chart-head] [data-layout='selector'][data-searching] [data-ctab='spot'] { box-shadow: none !important; padding: 0 !important; }

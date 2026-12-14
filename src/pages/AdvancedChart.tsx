@@ -18410,9 +18410,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               const stillOpen = lastOption && tabCharts.some(c => c.tradingsymbol === lastOption.tradingsymbol) ? lastOption : null;
               const optionTarget = selectedInstrument || stillOpen || tabCharts[tabCharts.length - 1];
               return (
-              /* data-head="option-tab": the option chain hides this tab while it is
-                 up over the phone's chart (see NO OPTIONS TAB OVER THE CHAIN in
-                 OptionChainSheet). */
+              /* data-head="option-tab": the option chain once hid this tab while it
+                 was up over the phone's chart; since 14 Dec 2026 it stays, and an
+                 option chosen from it closes the chain (see SHOWN AGAIN, AND BOTH
+                 LISTS IN FRONT in OptionChainSheet). */
               <div data-head="option-tab" data-ctab-wrap="opt" className="relative min-w-0 flex-1 basis-0 md:flex-none md:basis-auto">
                 <div data-head-tab={selectedInstrument ? 'on' : 'off'} data-ctab="opt" className={`flex items-stretch rounded-md md:rounded-full border overflow-hidden transition-colors ${
                     selectedInstrument ? 'border-primary/50 bg-primary/15' : 'border-border/60 bg-card'}`}>

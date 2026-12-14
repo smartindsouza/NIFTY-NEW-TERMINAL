@@ -836,9 +836,31 @@ export function OptionChainSheet({ onClose, start }: { onClose: () => void; star
     // sight behind the card's body with the search's own move (src/index.css,
     // body[data-chain-open]), and rises again as the chain starts to go down
     // (the effect below), not after it has gone.
-    st.textContent = '[data-index-menu]{z-index:160}';
+    // SHOWN AGAIN, AND BOTH LISTS IN FRONT (Martin, 14 Dec 2026, two pictures:
+    // "The dropdown list of the spot and option hides behind the option chart
+    // screen. Also show the option tab in the option chain screen instead of
+    // sliding it down"). The option tab now stays where it is while the chain
+    // is up (the slide is gone from index.css), so its list is lifted with the
+    // index's. Lifting them was not enough on its own: the chart page is a
+    // layer of its own (isolation, for the card's shade behind its blocks), and
+    // nothing inside a layer can come in front of what is in front of the
+    // layer, so the sheet (150) covered both lists whatever their own number.
+    // While the chain is up the page is no layer (body[data-chain-open] in
+    // index.css); the shade it was a layer for is not drawn then.
+    st.textContent = ':is([data-index-menu],[data-opt-menu]){z-index:160}';
     document.head.appendChild(st);
-    return () => { try { st.remove(); } catch (e) {} };
+    // An option chosen from that tab (its name, or a row of its list) is the
+    // option's chart, which is under the chain: the chain goes down to show it.
+    // The list's own arrow and the cross on a row leave the chain up.
+    const onPick = (e: Event) => {
+      const t = e.target as Element | null;
+      if (!t?.closest) return;
+      const name = t.closest("[data-ctab='opt'][data-head-tab='off'] button:has([data-head='name'])");
+      const row = t.closest('[data-opt-menu] > div > button:first-child');
+      if (name || row) leaveRef.current();
+    };
+    document.addEventListener('click', onPick, true);
+    return () => { try { st.remove(); } catch (e) {} document.removeEventListener('click', onPick, true); };
   }, [openTop]);
   useEffect(() => {
     if (!openTop) return;
