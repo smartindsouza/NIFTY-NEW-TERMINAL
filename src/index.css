@@ -561,10 +561,14 @@ html.neu [data-chipbar] button.rounded-full[aria-selected='true'] {
        raised buttons cast. The pale glow up and to the left stays off: that
        is what Martin had removed ("Remove the outer glow from these"), as a
        halo round the colour. */
+    /* BRIGHTER TOP, LIGHTER BOTTOM (Martin, 14 Dec 2026, with "Buy at Mkt":
+       "Make all these colored button's inner shadow a little brighter shade
+       for the top shadow and a little lighter shade for the bottom shadow").
+       The top light 30% -> 45% white, the bottom shade 55% -> 35%. */
     box-shadow:
         3px 3px 6px var(--neu-shade),
-        inset 0 4px 4px -3px color-mix(in srgb, white 30%, transparent),
-        inset 0 -4px 4px -3px color-mix(in srgb, color-mix(in srgb, var(--primary) 40%, black) 55%, transparent) !important;
+        inset 0 4px 4px -3px color-mix(in srgb, white 45%, transparent),
+        inset 0 -4px 4px -3px color-mix(in srgb, color-mix(in srgb, var(--primary) 40%, black) 35%, transparent) !important;
 }
 
 /* THE RIMS SIT ON THE EDGE (13 Dec 2026). Martin, with the News "All" chip
@@ -592,10 +596,12 @@ html.neu :is(button.bg-primary, [data-chipbar] button.rounded-full[aria-selected
     border-radius: inherit;
     padding: 1px;
     pointer-events: none;
+    /* Brighter top, lighter bottom (14 Dec 2026, see the rims above):
+       50% -> 65% white, 85% -> 60% dark accent. */
     background: linear-gradient(to bottom,
-        color-mix(in srgb, white 50%, transparent),
+        color-mix(in srgb, white 65%, transparent),
         transparent 45%, transparent 55%,
-        color-mix(in srgb, color-mix(in srgb, var(--primary) 45%, black) 85%, transparent));
+        color-mix(in srgb, color-mix(in srgb, var(--primary) 45%, black) 60%, transparent));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
@@ -615,12 +621,13 @@ html.neu :is(button.bg-primary, [data-chipbar] button.rounded-full[aria-selected
    part runs under the title tab's slope, where a shade would show as a smudge. */
 html.neu .fcard-chip {
     background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 82%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 85%, black));
-    /* The same top and bottom rims as the coloured buttons above. */
+    /* The top rim only, brighter (Martin, 14 Dec 2026: "Change this for all
+       colored buttons as well as colored card tabs (tabs have only the upper
+       inner shade)"). The bottom rim is gone: the tab's foot is tucked
+       under the body. */
     box-shadow:
-        inset 0 1px 0 color-mix(in srgb, white 45%, transparent),
-        inset 0 4px 4px -3px color-mix(in srgb, white 30%, transparent),
-        inset 0 -1px 0 color-mix(in srgb, color-mix(in srgb, var(--primary) 45%, black) 80%, transparent),
-        inset 0 -4px 4px -3px color-mix(in srgb, color-mix(in srgb, var(--primary) 40%, black) 55%, transparent) !important;
+        inset 0 1px 0 color-mix(in srgb, white 60%, transparent),
+        inset 0 4px 4px -3px color-mix(in srgb, white 45%, transparent) !important;
 }
 
 /* The chart page's accent tab (the option's name, next to the index's
@@ -632,10 +639,8 @@ html.neu .fcard-chip {
     html.neu [data-chart-head] [data-ctab='opt'] {
         background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 82%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 85%, black));
         box-shadow:
-            inset 0 1px 0 color-mix(in srgb, white 45%, transparent),
-            inset 0 4px 4px -3px color-mix(in srgb, white 30%, transparent),
-            inset 0 -1px 0 color-mix(in srgb, color-mix(in srgb, var(--primary) 45%, black) 80%, transparent),
-            inset 0 -4px 4px -3px color-mix(in srgb, color-mix(in srgb, var(--primary) 40%, black) 55%, transparent) !important;
+            inset 0 1px 0 color-mix(in srgb, white 60%, transparent),
+            inset 0 4px 4px -3px color-mix(in srgb, white 45%, transparent) !important;
     }
 }
 
@@ -2183,5 +2188,82 @@ html.neu.light .fcard-plain {
         pointer-events: none;
         -webkit-mask: linear-gradient(to right, transparent var(--fc-line-x, 100%), #000 var(--fc-line-x, 100%));
         mask: linear-gradient(to right, transparent var(--fc-line-x, 100%), #000 var(--fc-line-x, 100%));
+    }
+}
+
+/* NO GLOW FROM THE ACCENT TAB OR ANYTHING IN THE CARD'S TOP CORNER (Martin,
+   14 Dec 2026, with Home's "Update v628" pill and the Open Interest card's
+   PCR tab: "There are still some patches in the shadows in certain areas.
+   Find them and fix them in the entire app"). The card's raised look was one
+   filter on the whole card (html.neu .fcard, above): a shade down-right and
+   a pale glow up-left of everything drawn in it. So the accent tab and any
+   control in the card's top corner (the Update pill, the "i") cast the
+   card's glow as well: a pale band above the PCR tab and a halo up and to
+   the left of the pill, which Safari draws as hard-edged patches
+   (reproduced in WebKit; gone once the glow is out of that filter).
+   The card's filter now keeps only the shade. The glow comes from a layer
+   of its own (.fcard-glow, put first in every card by
+   src/lib/cardEdgeLine.ts) shaped like the card's own outline only: the
+   body, and the title tab with its S-curve up to where the curve lands
+   (--fc-line-x). It lies behind everything in the card, the accent tab
+   included, so its glow shows only on the page round the card's outline,
+   as before, and the accent tab and the top-corner controls cast none.
+   (Drawing the glow on the tab and the body separately left a seam where
+   they meet, in WebKit; one layer has none.) */
+html.neu .fcard {
+    filter: drop-shadow(4px 4px 6px var(--neu-shade)) !important;
+}
+.fcard-glow { display: none; }
+html.neu .fcard > .fcard-glow {
+    display: block;
+    position: absolute;
+    inset: var(--fc-top) 0 0 0;
+    border-radius: 34px;
+    background: var(--card);
+    z-index: -3;
+    pointer-events: none;
+    filter: drop-shadow(-5px -5px 7px var(--neu-glow)) !important;
+}
+html.neu .fcard > .fcard-glow::before,
+html.neu .fcard > .fcard-glow::after {
+    content: '';
+    position: absolute;
+    top: calc(-1 * var(--fc-top));
+    height: calc(var(--fc-top) + var(--fc-tuck));
+    background: var(--card);
+}
+html.neu .fcard > .fcard-glow::before {
+    left: 0;
+    width: max(0px, calc(var(--fc-line-x, 55px) - 55px));
+    border-radius: 34px 0 0 0;
+}
+html.neu .fcard > .fcard-glow::after {
+    left: calc(var(--fc-line-x, 56px) - 56px);
+    width: var(--fc-slope);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64V98H0Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64V98H0Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
+}
+/* A card whose tab has not been measured yet, or has no tab, glows from its
+   body only. */
+html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::before,
+html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::after { display: none; }
+/* The same on the chart page and in ScalperX, whose tab rows are lifted by a
+   filter of their own (the chart's tab row, data-layout='selector'; ScalperX's
+   data-scalp-top) and whose accent tab cast the same pale band above itself
+   (seen in WebKit). Their rows keep the shade; the glow comes from the title
+   tab alone (with its S-curve), which stands in front of the accent tab, so
+   the accent tab casts none. */
+@media (max-width: 767px) {
+    html.neu [data-chart-head] [data-layout='selector'] {
+        filter: drop-shadow(4px 4px 6px var(--neu-shade)) !important;
+    }
+    html.neu [data-chart-head] [data-ctab='spot'] {
+        filter: drop-shadow(-5px -5px 7px var(--neu-glow)) !important;
+    }
+    html.neu [data-scalp-top] {
+        filter: drop-shadow(4px 4px 6px var(--neu-shade)) !important;
+    }
+    html.neu [data-scalp-card] [data-scalp='tab'] {
+        filter: drop-shadow(-5px -5px 7px var(--neu-glow)) !important;
     }
 }

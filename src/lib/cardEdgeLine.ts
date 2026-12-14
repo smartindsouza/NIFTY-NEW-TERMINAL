@@ -50,6 +50,14 @@ export function initCardEdgeLine() {
       document.querySelectorAll<HTMLElement>(t.sel).forEach((el) => {
         if (seen.has(el)) return;
         seen.add(el);
+        // The card's glow layer (index.css, NO GLOW FROM THE ACCENT TAB):
+        // put in once, first, so React's own children keep their order.
+        if (t.sel === '.fcard' && !el.querySelector(':scope > .fcard-glow')) {
+          const g = document.createElement('div');
+          g.className = 'fcard-glow';
+          g.setAttribute('aria-hidden', 'true');
+          el.prepend(g);
+        }
         const o = { el, tab: t.tab };
         watch(el, o);
         const tab = t.tab(el);
