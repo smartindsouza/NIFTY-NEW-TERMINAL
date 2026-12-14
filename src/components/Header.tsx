@@ -784,7 +784,8 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
             bar whose red line runs in a channel cut into it: "Add this depth
             effect for the accent line on the bottom bar"). bb-groove draws the
             channel from the line's own shape (its alpha, so it tapers and
-            fades with the line), 2.2px wider each side: dark inside, its
+            fades with the line), 1.4px wider each side (about two thirds of
+            the 2px line: a fine line wants a fine groove): dark inside, its
             upper-left wall in shade, and a lit lip along its lower-right
             edge, in the theme's own shade and glow. bb-tube lights the
             line's top edge so it reads as round, in the groove, and keeps
@@ -792,11 +793,11 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
             them in the light theme (which strips every filter) are in
             index.css (THE BAR'S GROOVE). */}
         <filter id="bb-groove" x="-2%" y="-60%" width="104%" height="220%" colorInterpolationFilters="sRGB">
-          <feMorphology in="SourceAlpha" operator="dilate" radius="2.2" result="g" />
+          <feMorphology in="SourceAlpha" operator="dilate" radius="1.4" result="g" />
           <feGaussianBlur in="g" stdDeviation="0.45" result="gb" />
           <feFlood style={{ floodColor: 'var(--bb-groove, rgba(0,0,0,0.55))' }} result="sh" />
           <feComposite in="sh" in2="gb" operator="in" result="ch" />
-          <feOffset in="gb" dx="1.3" dy="1.6" result="gs" />
+          <feOffset in="gb" dx="0.8" dy="1" result="gs" />
           <feComposite in="gb" in2="gs" operator="out" result="wallShape" />
           <feGaussianBlur in="wallShape" stdDeviation="0.5" result="wallB" />
           <feComposite in="sh" in2="wallB" operator="in" result="wall" />
@@ -809,6 +810,18 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
         <filter id="bb-tube" x="-2%" y="-60%" width="104%" height="220%" colorInterpolationFilters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur" />
           <feComponentTransfer in="blur" result="glow"><feFuncA type="linear" slope="0.6" /></feComponentTransfer>
+          <feOffset in="SourceAlpha" dy="0.7" result="down" />
+          <feComposite in="SourceAlpha" in2="down" operator="out" result="topEdge" />
+          <feFlood floodColor="white" floodOpacity="0.55" result="w" />
+          <feComposite in="w" in2="topEdge" operator="in" result="hi" />
+          <feComposite in="hi" in2="SourceAlpha" operator="in" result="hiIn" />
+          <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /><feMergeNode in="hiIn" /></feMerge>
+        </filter>
+        {/* The light theme's: the glow faint and close, since on the pale bar a
+            wide red glow lies over the groove as a muddy haze. */}
+        <filter id="bb-tube-light" x="-2%" y="-60%" width="104%" height="220%" colorInterpolationFilters="sRGB">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="blur" />
+          <feComponentTransfer in="blur" result="glow"><feFuncA type="linear" slope="0.18" /></feComponentTransfer>
           <feOffset in="SourceAlpha" dy="0.7" result="down" />
           <feComposite in="SourceAlpha" in2="down" operator="out" result="topEdge" />
           <feFlood floodColor="white" floodOpacity="0.55" result="w" />

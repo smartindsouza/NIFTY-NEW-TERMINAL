@@ -2439,11 +2439,19 @@ html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::after { display: none
    !important, and that is how the line had lost its glow there too. The
    channel's colours follow the theme: a cool grey channel with a white lip
    on the light bar, near-black with a faint lip on the dark one. */
-:root { --bb-groove: rgba(0, 0, 0, 0.55); --bb-lip: rgba(255, 255, 255, 0.16); }
-html.light, .light { --bb-groove: rgba(110, 125, 150, 0.6); --bb-lip: rgba(255, 255, 255, 0.95); }
-html.dark, .dark { --bb-groove: rgba(0, 0, 0, 0.6); --bb-lip: rgba(255, 255, 255, 0.16); }
+/* Finer (14 Dec 2026; Martin: "This depth effect looked much better than
+   the one you have deployed. The one deployed has much thicker groove ...
+   The thinner the line or smaller the buttons, the thinner the shadow
+   effect should be"). The groove is 1.4px a side, as fine as the first
+   try he liked in the dark theme, with that try's colours there (the
+   theme's own shade, and a faint lip), and the light theme's in the same
+   proportion to its bar. */
+:root { --bb-groove: rgba(0, 0, 0, 0.45); --bb-lip: rgba(255, 255, 255, 0.07); }
+html.light, .light { --bb-groove: rgba(140, 155, 180, 0.45); --bb-lip: rgba(255, 255, 255, 0.9); }
+html.dark, .dark { --bb-groove: rgba(0, 0, 0, 0.45); --bb-lip: rgba(255, 255, 255, 0.07); }
 html [data-bottom-line] g[data-bb-groove] { filter: url(#bb-groove) !important; }
 html [data-bottom-line] g[data-bb-tube] { filter: url(#bb-tube) !important; }
+html.light [data-bottom-line] g[data-bb-tube], .light [data-bottom-line] g[data-bb-tube] { filter: url(#bb-tube-light) !important; }
 
 /* NO SHADE BETWEEN THE HALVES, A DIVIDER INSTEAD (Martin, 14 Dec 2026, with
    NRML | MIS in ScalperX ringed where the two halves meet: "Remove this
