@@ -23,6 +23,17 @@ Rules Martin has asked to be followed on every change, not only the one where he
 - **Notifications appear at the top** of the screen and push the content down.
 - **Loading placeholders match the cards** they stand for, in size and position
   (`components/ui/loading-bars.tsx`).
+- **A reference screenshot is matched 100%, every shadow and shape.** Martin, 14
+  Dec 2026, after a first try at his Design & Theme picture that only looked
+  close: "Pls change it to exactly the way it is in my uploaded images. Every
+  shadow and shape must match 100%. Remember this in future." So do not judge by
+  eye. Measure the picture: scale it to the phone's points (an iPhone Pro Max
+  shot is 430pt wide), work out font sizes from the width of its text, take every
+  box, gap and radius in points, zoom each control 5-6x beside ours to read its
+  shadow (raised or sunken, where the light falls, any rim inside the edge, any
+  tint), then lay a WebKit screenshot of ours beside it at the same scale and
+  repeat until the edges line up. Where his picture and ours differ only in live
+  data (prices, which presets he has saved), match the design and say so.
 
 ## Saved designs
 

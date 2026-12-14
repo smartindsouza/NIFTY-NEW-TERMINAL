@@ -2547,87 +2547,110 @@ html.neu [data-seg] > [data-seg-split] {
 }
 
 /* THE DESIGN & THEME CARD (14 Dec 2026). Martin sent the screen drawn the way
-   he wants it ("I need those screens in my app to look exactly like this").
-   Section labels are small bold capitals in the text colour; Edit, Done and
-   Reset are plain words, not pills; the one-line controls are raised pills
-   with a white hairline inside their edge; a switch that is on is a darker
-   grey, not the accent; the presets are raised chips; the swatches are wells
-   pressed into a raised ring; and the sliders are a thin groove, filled darker
-   up to the knob, with a small round knob. The shadows are !important and
-   scoped deeper than `.light *`, which strips every shadow that is not. */
+   he wants it ("I need those screens in my app to look exactly like this"),
+   then, of the first try: "Every shadow and shape must match 100%". Every size
+   here was measured off his picture (its text widths give the font sizes, its
+   pixels the boxes and gaps), not judged by eye:
+   - labels: bold capitals, 11.6px, in the text colour;
+   - the theme menu and the hex field are SUNKEN pills (shade inside the top
+     left, light inside the bottom right), not raised;
+   - Accent mode off and the preset chips are RAISED, the colour of the card,
+     with a soft shade below right and light above left;
+   - Neumorphic on is raised too but tinted a cool grey-blue, with a pale rim
+     just inside its edge;
+   - a swatch is a raised ring with the colour sitting in a hollow;
+   - a slider is a 4.5px groove, darker up to the knob, with a 22px round
+     knob with a white rim and three grip lines; the groove runs the full
+     width of the slider, so it starts flush with the labels above it.
+   The shadows are !important and scoped deeper than `.light *`, which strips
+   every shadow that is not. */
 .dt-label {
     display: block;
-    font-size: 11.5px;
+    font-size: 11.6px;
     line-height: 16px;
     font-weight: 700;
-    letter-spacing: .02em;
+    letter-spacing: .01em;
     text-transform: uppercase;
     color: var(--foreground);
 }
 [data-design-theme] .dt-link {
     height: auto !important;
     padding: 0 !important;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 500;
-    color: var(--muted-foreground);
+    color: color-mix(in oklab, var(--foreground) 55%, transparent);
     background: transparent !important;
     border: 0 !important;
     box-shadow: none !important;
 }
 [data-design-theme] .dt-link:hover { color: var(--foreground); }
+html.neu [data-design-theme] { --dt-shade: color-mix(in srgb, var(--neu-shade) 75%, transparent); }
 html.neu [data-design-theme] [data-dt-raised],
-html.neu.light [data-design-theme] [data-dt-raised] {
+html.neu.light [data-design-theme] [data-dt-raised],
+html.neu [data-design-theme] [data-dt-chip],
+html.neu.light [data-design-theme] [data-dt-chip] {
     background: var(--card) !important;
     border: 0 !important;
-    box-shadow: 3px 3px 7px var(--neu-shade), -3px -3px 7px var(--neu-glow), inset 0 0 0 1px var(--neu-glow) !important;
-}
-html.neu [data-design-theme] [data-dt-raised][data-dt-on],
-html.neu.light [data-design-theme] [data-dt-raised][data-dt-on] {
-    background: color-mix(in oklab, var(--card) 94%, var(--foreground)) !important;
-    color: var(--foreground) !important;
-    box-shadow: 3px 3px 7px var(--neu-shade), -3px -3px 7px var(--neu-glow), inset 0 1px 0 color-mix(in oklab, var(--neu-glow) 60%, transparent) !important;
+    box-shadow: 4px 5px 10px var(--dt-shade), -4px -4px 9px var(--neu-glow), inset 1px 1px 0 color-mix(in srgb, var(--neu-glow) 70%, transparent) !important;
 }
 html.neu [data-design-theme] [data-dt-chip],
 html.neu.light [data-design-theme] [data-dt-chip] {
+    box-shadow: 3px 3px 7px var(--dt-shade), -3px -3px 6px var(--neu-glow), inset 0 0 0 1px color-mix(in srgb, var(--neu-glow) 70%, transparent) !important;
+}
+html.neu [data-design-theme] [data-dt-raised][data-dt-on],
+html.neu.light [data-design-theme] [data-dt-raised][data-dt-on] {
+    background: color-mix(in srgb, var(--card) 76%, #6f8db0) !important;
+    box-shadow: 4px 5px 10px var(--dt-shade), -4px -4px 9px var(--neu-glow), inset 0 0 0 1.5px color-mix(in srgb, var(--neu-glow) 45%, transparent), inset 2px 2px 3px color-mix(in srgb, var(--neu-glow) 35%, transparent) !important;
+}
+html.neu [data-design-theme] [data-dt-pressed],
+html.neu.light [data-design-theme] [data-dt-pressed] {
+    background: var(--card) !important;
     border: 0 !important;
-    box-shadow: 2px 2px 5px var(--neu-shade), -2px -2px 5px var(--neu-glow), inset 0 0 0 1px var(--neu-glow) !important;
+    box-shadow: inset 3px 3px 6px var(--dt-shade), inset -3px -3px 6px var(--neu-glow) !important;
 }
 html.neu [data-design-theme] [data-dt-swatch],
 html.neu.light [data-design-theme] [data-dt-swatch] {
-    box-shadow: 3px 3px 7px var(--neu-shade), -3px -3px 7px var(--neu-glow) !important;
+    box-shadow: 3px 4px 8px var(--dt-shade), -3px -3px 7px var(--neu-glow) !important;
 }
 html.neu [data-design-theme] [data-dt-swatch-disc],
 html.neu.light [data-design-theme] [data-dt-swatch-disc] {
-    box-shadow: inset 2px 2px 4px rgba(0, 0, 0, .3), -1.5px -1.5px 3px var(--neu-shade), 1.5px 1.5px 3px var(--neu-glow) !important;
+    box-shadow: -2px -2px 3px var(--dt-shade), 2px 2px 3px var(--neu-glow), inset 2px 2px 3px rgba(0, 0, 0, .22) !important;
 }
 /* Without neumorphic the swatches keep a hairline, so a pale colour on the
    card still has an edge. */
 html:not(.neu) [data-design-theme] [data-dt-swatch] { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 15%, transparent); }
 html.neu [data-design-theme] input[type='range'],
 html.neu.light [data-design-theme] input[type='range'] {
-    height: 24px !important;
-    border-width: 10px !important;
-    background: linear-gradient(to right,
-        color-mix(in oklab, var(--foreground) 22%, var(--background)) 0 calc(11px + (100% - 22px) * var(--f, 0)),
-        var(--background) calc(11px + (100% - 22px) * var(--f, 0))) padding-box !important;
-    box-shadow: inset 1px 1px 2px var(--neu-shade), inset -1px -1px 1px var(--neu-glow) !important;
+    height: 22px !important;
+    border-width: 8.5px 0 !important;
+    /* The groove's depth is drawn in the background, inside the 5px track:
+       a box-shadow lies on the whole 22px box the knob needs, and drew a
+       pill outline round the slider instead of a groove. */
+    background:
+        linear-gradient(to bottom, var(--dt-shade), transparent 2.5px) padding-box,
+        linear-gradient(to top, color-mix(in srgb, var(--neu-glow) 80%, transparent), transparent 1.2px) padding-box,
+        linear-gradient(to right,
+            color-mix(in oklab, var(--foreground) 20%, var(--card)) 0 calc(11px + (100% - 22px) * var(--f, 0)),
+            color-mix(in oklab, var(--foreground) 5%, var(--card)) calc(11px + (100% - 22px) * var(--f, 0))) padding-box !important;
+    box-shadow: none !important;
 }
 html.neu [data-design-theme] input[type='range']::-webkit-slider-thumb {
     width: 22px;
     height: 22px;
     background:
-        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% - 3.5px) 50% / 1.5px 8px no-repeat,
-        linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 1.5px 8px no-repeat,
-        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 3.5px) 50% / 1.5px 8px no-repeat,
-        linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card));
-    box-shadow: 2px 3px 5px var(--neu-shade), -1.5px -1.5px 4px var(--neu-glow), inset 0 0 0 1px var(--neu-glow) !important;
+        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% - 3.6px) 50% / 1.6px 8.5px no-repeat,
+        linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 1.6px 8.5px no-repeat,
+        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 3.6px) 50% / 1.6px 8.5px no-repeat,
+        var(--card);
+    box-shadow: 2px 3px 6px var(--dt-shade), -1.5px -1.5px 4px var(--neu-glow), inset 0 0 0 1.5px var(--neu-glow) !important;
 }
 html.neu [data-design-theme] input[type='range']::-moz-range-thumb {
     width: 22px;
     height: 22px;
     background:
-        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% - 3.5px) 50% / 1.5px 8px no-repeat,
-        linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 1.5px 8px no-repeat,
-        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 3.5px) 50% / 1.5px 8px no-repeat,
-        linear-gradient(145deg, color-mix(in srgb, var(--card) 80%, white), var(--card));
+        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% - 3.6px) 50% / 1.6px 8.5px no-repeat,
+        linear-gradient(var(--neu-grip), var(--neu-grip)) 50% 50% / 1.6px 8.5px no-repeat,
+        linear-gradient(var(--neu-grip), var(--neu-grip)) calc(50% + 3.6px) 50% / 1.6px 8.5px no-repeat,
+        var(--card);
 }
+html.neu [data-design-theme] { --neu-grip: color-mix(in oklab, var(--foreground) 55%, transparent); }
