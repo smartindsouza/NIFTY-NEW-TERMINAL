@@ -2286,6 +2286,28 @@ html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::after { display: none
         filter: drop-shadow(-5px -5px 7px var(--neu-glow)) !important;
     }
 }
+/* THE GLOW STOPS AT THE CURVE (Martin, 14 Dec 2026, with the chart page's
+   "NIFTY 25000 C..." tab ringed: "Fix this shadow glitch"). The title tab's
+   glow is a blurred copy of the tab and its S-curve, 5px up and left; but the
+   blur reaches about 2px the other way too, and down the lower half of the
+   curve that spill lands on the accent tab, which lies behind it from 24px
+   down. Safari showed it as a pale wedge in the accent at the foot of the
+   curve (seen in WebKit; with the glow off it went). So the tab is clipped:
+   anything goes above the accent tab's top (24px), below that nothing passes
+   the curve's own edge (its points, from the same path as the mask, 0.6px
+   out so the edge's own anti-aliasing is kept), and from 64px down the body
+   strip covers the foot anyway. The lists open from the tab's wrapper, not
+   from inside the tab, so the clip cuts none of them. */
+@media (max-width: 767px) {
+    html.neu :is([data-chart-head] [data-layout='selector']:not([data-searching]) [data-ctab='spot'], [data-scalp-card] [data-scalp='tab']) {
+        clip-path: polygon(
+            -40px -40px, calc(100% + 80px) -40px, calc(100% + 80px) 24px,
+            calc(100% + 28.3px) 24px, calc(100% + 35.6px) 46.6px, calc(100% + 37.8px) 51.8px,
+            calc(100% + 40.3px) 56.2px, calc(100% + 43.4px) 59.7px, calc(100% + 46.9px) 62.4px,
+            calc(100% + 50.9px) 64px, calc(100% + 80px) 64px,
+            calc(100% + 80px) calc(100% + 40px), -40px calc(100% + 40px));
+    }
+}
 
 /* THE CHART'S LISTS ARE AS WIDE AS THE CARDS (Martin, 14 Dec 2026: "all
    other lists such as indicator lists, settings etc in the charts should
