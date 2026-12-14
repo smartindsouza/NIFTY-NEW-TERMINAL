@@ -900,7 +900,7 @@ export default function TerminalControl() {
                 shaped. Always remember to make the buttons pill shaped when there
                 is a single line text inside it"). They were square-cornered. */}
             <div className="grid grid-cols-2 gap-2">
-              <button onClick={() => finishMove(false)} className="rounded-full py-2.5 text-sm font-semibold bg-foreground/5 hover:bg-foreground/10 text-foreground transition-colors">Discard</button>
+              <button onClick={() => finishMove(false)} data-unsaved="discard" className="rounded-full py-2.5 text-sm font-semibold bg-foreground/5 hover:bg-foreground/10 text-foreground transition-colors">Discard</button>
               <button onClick={() => finishMove(true)} className="rounded-full py-2.5 text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 transition-opacity">Save</button>
             </div>
           </div>
