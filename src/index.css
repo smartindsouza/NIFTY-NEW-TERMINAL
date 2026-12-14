@@ -2126,18 +2126,26 @@ html.neu.light :is(
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 
-/* THE HEATMAP'S TILES ARE PRESSED IN, LIKE THE SLIDERS' GROOVE (Martin, 13
+/* THE HEATMAP'S TILES ARE PRESSED IN (until 14 Dec 2026, see below), LIKE THE SLIDERS' GROOVE (Martin, 13
    Dec 2026: "Add the same depth effect as the sliders for these individual
    boxes for the futures heatmap"). Each tile keeps its colour (inline, by
    the size of the move) and carries the groove's inset shading over it:
    darker along its top and left, lit along its bottom and right. The tile
    has no filled children, so its own inset shadow shows above its colour.
    !important because the light theme strips every shadow that is not. */
+/* RAISED, WITH THE COLOURED BUTTONS' SHADOWS (Martin, 14 Dec 2026: "Add
+   inner and outer shadows for all the future heatmap boxes"). The pressed-in
+   groove above is replaced by the coloured buttons' finish: their shade down
+   and to the right (no pale glow, which Martin had taken off coloured
+   shapes), a bright rim inside the top and a soft dark one inside the
+   bottom. The bottom rim is darkened from black, not from the accent as the
+   buttons' is, because each tile's colour is its own (the size of the move,
+   inline). The tiles stand 6px apart, room for a 3px shade. */
 html.neu [data-heatmap-tile] {
     box-shadow:
-        inset 2px 2px 3px var(--neu-shade),
-        inset -2px -2px 3px var(--neu-glow),
-        inset 0 1px 1px var(--neu-shade) !important;
+        3px 3px 6px var(--neu-shade),
+        inset 0 4px 4px -3px color-mix(in srgb, white 45%, transparent),
+        inset 0 -4px 4px -3px color-mix(in srgb, black 35%, transparent) !important;
 }
 
 /* EVERY CARD HAS THE WHITE LINE ALONG ITS TOP (Martin, 13 Dec 2026, with
@@ -2180,6 +2188,14 @@ html.neu.light .fcard::after {
 }
 html.neu.light .fcard-plain {
     box-shadow: inset 0 1px 0 #fff !important;
+}
+/* A news article is a plain card that stands up on its own shadow (NEWS
+   ARTICLES ARE RAISED CARDS). The line above replaced that shadow instead of
+   adding to it, so in the light theme the articles went flat (Martin, 14 Dec
+   2026: "The outer and inner bottom shadows of the news cards are gone").
+   They carry both: the shade and the glow, and the white line. */
+html.neu.light [data-news-card].fcard-plain {
+    box-shadow: inset 0 1px 0 #fff, 4px 4px 9px var(--neu-shade), -5px -5px 10px var(--neu-glow) !important;
 }
 /* The chart page's and ScalperX's tabs: the same line along the index tab /
    ScalperX tab and its S-curve, and along the 34px body strip laid over the
