@@ -2696,3 +2696,199 @@ html.neu.dark body [data-design-theme] [data-dt-raised][data-dt-on] {
     background: color-mix(in srgb, var(--card) 86%, #05080f) !important;
     box-shadow: inset 3px 3px 5px -1px rgba(0, 0, 0, .6), inset 0 -3px 4px -1px rgba(255, 255, 255, .07), 3px 4px 8px rgba(0, 0, 0, .45), -3px -3px 8px rgba(255, 255, 255, .05) !important;
 }
+/* The Home card's LIVE / MARKET CLOSED pill is a flat tint, no shadow, as in
+   Martin's Home picture (14 Dec 2026). */
+[data-mkt-pill], html.neu [data-mkt-pill], html.neu.light body [data-mkt-pill] { background: color-mix(in srgb, var(--primary) 12%, transparent) !important; padding: 4px 10px !important; box-shadow: none !important; border: 0 !important; }
+
+/* THE BARS ARE MARTIN'S PICTURE (14 Dec 2026). Martin sent the chart's Open
+   Interest and Daily Range cards and Home's AI Decision card as he wants them
+   ("Now copy this to the app"), and these are measured off those pictures at
+   430pt wide, not drawn by eye (his standing rule, CLAUDE.md). What changed
+   from the 8px bars above:
+   - THE GROOVE is 22pt tall on the chart (20 on Home), the card colour pressed
+     in: shaded inside along its top and left, a lit band along its bottom.
+   - THE STRIP lies 6pt inside it (on Home 5.5 from the top and 6 from the
+     bottom, so it is 8.5 tall) with a darker top edge, so it reads as lying in the groove.
+   - THE KNOB is knurled: a white face with a ring of fine radial marks round
+     its rim and a smaller raised disc in the middle holding the icon. 42pt on
+     Open Interest, 36 on Daily Range, 34 on Home. Its centre is simply the
+     fraction along the bar (his OI knob sits at 0.42 of the groove, not at
+     half a knob in from each end as before).
+   - DAILY RANGE fills only from the low up to the knob, in the accent, and is a
+     pale groove after it; the white middle tick is gone, and a scale of 23
+     marks (five longer) runs under it. Home's fills teal from support to the
+     knob and pale rose after it, with 19 marks under it and the S and R
+     figures under those; its "Mid-range" line is not in his picture, so it is
+     hidden here and what it said is the knob's tooltip.
+   The rules carry body so they outrank the older ones above at equal weight,
+   and !important where light mode would strip a shadow. */
+html.neu body [data-neu-bar] {
+    height: 22px !important;
+    margin-block: 6px 8px !important;
+    background: var(--card) !important;
+    box-shadow:
+        inset 3px 3px 5px -1px var(--neu-shade),
+        inset 0 -2.5px 3px -1px var(--neu-glow),
+        0 1px 0 var(--neu-glow) !important;
+}
+html.neu body [data-neu-bar] > [data-neu-strip] { inset: 6px !important; }
+html.neu body [data-neu-bar] > [data-neu-strip]::after,
+html.neu body [data-sr-strip]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow:
+        inset 0 1.5px 2px -0.5px rgba(0, 0, 0, 0.32),
+        inset 0 -1px 1px -0.5px rgba(255, 255, 255, 0.25) !important;
+}
+html.neu body [data-oi='put-bar'] { background: var(--am-green, #53ac5d) !important; }
+html.neu body [data-oi='call-bar'] { background: var(--am-red, #ce5244) !important; }
+html.neu body [data-neu-bar] > [data-neu-mid] { display: none !important; }
+/* Daily Range: the unfilled groove, and the fill up to the knob's centre. The
+   strip starts 6px into the bar, so the fill's width is the knob's place in
+   the bar less those 6px. */
+html.neu body [data-day='strip'] {
+    background: color-mix(in srgb, var(--card) 86%, #7d8aa0) !important;
+}
+[data-neu-fill], [data-neu-ticks], [data-sr-strip], [data-sr-mark] { display: none; }
+html.neu body [data-neu-fill] {
+    display: block;
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: max(0px, calc(var(--f, 0) * (100% + 12px) - 6px));
+    border-radius: 9999px 0 0 9999px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 78%, #000), var(--primary));
+}
+/* The scales: plain marks in the card's grey, the longer ones a little darker. */
+html.neu body [data-neu-ticks] {
+    display: flex;
+    justify-content: space-between;
+    position: absolute;
+    left: 10.8px;
+    right: 11.6px;
+    top: calc(100% + 3.5px);
+    height: 7px;
+    pointer-events: none;
+}
+html.neu body [data-neu-ticks] > i {
+    width: 1px;
+    height: 4.5px;
+    background: color-mix(in srgb, var(--foreground) 22%, transparent);
+}
+html.neu body [data-neu-ticks] > i[data-major] { height: 6px; background: color-mix(in srgb, var(--foreground) 32%, transparent); }
+
+/* The knobs: size, place and the knurled face. */
+html.neu body [data-neu-bar] > [data-neu-knob],
+html.neu body [data-sr-bar] > [data-sr-knob] {
+    left: calc(var(--f, 0.5) * 100%) !important;
+    top: 50% !important;
+    translate: -50% -50% !important;
+    transform: none !important;
+    z-index: 2;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px !important;
+    background: linear-gradient(150deg, color-mix(in srgb, var(--card) 35%, white), color-mix(in srgb, var(--card) 80%, white)) !important;
+    box-shadow:
+        0 0 0 0.5px color-mix(in srgb, var(--foreground) 9%, transparent),
+        3px 5px 9px var(--neu-shade),
+        -2px -2px 6px var(--neu-glow) !important;
+}
+html.neu body [data-neu-bar] > [data-oi='knob'] { width: 42px !important; height: 42px !important; }
+html.neu body [data-neu-bar] > span[data-neu-knob] { width: 36px !important; height: 36px !important; }
+html.neu body [data-sr-bar] > [data-sr-knob] { width: 34px !important; height: 34px !important; }
+/* The ring of marks round the rim, and the raised disc inside it. */
+html.neu body [data-knurl]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    pointer-events: none;
+    background: repeating-conic-gradient(color-mix(in srgb, var(--foreground) 18%, transparent) 0 1.8deg, transparent 1.8deg 7.5deg);
+    -webkit-mask: radial-gradient(circle closest-side, transparent 78%, #000 79% 91%, transparent 92%);
+            mask: radial-gradient(circle closest-side, transparent 78%, #000 79% 91%, transparent 92%);
+}
+html.neu body [data-knurl]::before {
+    content: '';
+    position: absolute;
+    inset: 19%;
+    border-radius: 9999px;
+    pointer-events: none;
+    background: linear-gradient(150deg, color-mix(in srgb, var(--card) 20%, white), color-mix(in srgb, var(--card) 70%, white));
+    box-shadow:
+        0 1.5px 3px var(--neu-shade),
+        0 0 0 0.5px color-mix(in srgb, var(--foreground) 10%, transparent) !important;
+}
+html.neu body [data-knurl] > * { position: relative; z-index: 1; }
+html.neu body [data-oi='knob'] [data-knob-icon] { width: 15px; height: 15px; stroke-width: 1.9; }
+/* Home's knob: a longer ring of marks round a smaller disc, as in his picture. */
+html.neu body [data-sr-knob][data-knurl]::after {
+    background: repeating-conic-gradient(color-mix(in srgb, var(--foreground) 12%, transparent) 0 1.8deg, transparent 1.8deg 7.5deg);
+    -webkit-mask: radial-gradient(circle closest-side, transparent 66%, #000 67% 87%, transparent 88%);
+            mask: radial-gradient(circle closest-side, transparent 66%, #000 67% 87%, transparent 88%);
+}
+html.neu body [data-sr-knob][data-knurl]::before { inset: 20%; }
+html.neu body [data-neu-knob] [data-day='bolt'] { width: 14px; height: 14px; }
+
+/* HOME'S SUPPORT-RESISTANCE BAR in the same groove. The attribute is doubled
+   to outrank the theme's rule that raises a .bg-muted block on a card. */
+html.neu body [data-sr-bar][data-sr-bar] {
+    height: 20px !important;
+    /* 76pt from the groove's top to the first row's label, as in his picture. */
+    margin-bottom: 51px;
+    background: var(--card) !important;
+    box-shadow:
+        inset 3px 3px 4px -1px var(--neu-shade),
+        inset 0 -2px 3px -1px var(--neu-glow),
+        0 1px 0 var(--neu-glow) !important;
+}
+html.neu body [data-sr-bar]::after { display: none; }
+html.neu body [data-sr-zone], html.neu body [data-sr-where] { display: none !important; }
+html.neu body [data-sr-strip] {
+    display: block;
+    position: absolute;
+    top: 5.5px;
+    bottom: 6px;
+    left: 6px;
+    right: 6px;
+    border-radius: 9999px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--card) 55%, #e2b9be);
+}
+html.neu body [data-sr-fill] {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: max(0px, calc(var(--f, 0) * (100% + 12px) - 6px));
+    background: linear-gradient(90deg, #2fc4aa, #31bfa7);
+}
+html.neu body [data-sr-ticks] { left: 20px; right: 20px; top: calc(100% - 2.5px); }
+/* Home's marks stand in the groove's lit bottom band, under the strip. */
+html.neu body [data-sr-ticks] > i { height: 3px; }
+html.neu body [data-sr-label] { top: 22.5px !important; }
+html.neu body [data-sr-mark] {
+    display: block;
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    translate: -50% 0;
+    width: 1.6px;
+    height: 4.5px;
+    border-radius: 9999px;
+    background: #31bfa7;
+}
+/* In dark the knobs are the card's colour lifted a little, as every raised
+   piece is there; the light theme's near-white face read as a silver disc on
+   the dark card. The rose after the spot is fainter for the same reason. */
+html.neu.dark body [data-neu-bar] > [data-neu-knob],
+html.neu.dark body [data-sr-bar] > [data-sr-knob] {
+    background: linear-gradient(150deg, color-mix(in srgb, var(--card) 82%, white), color-mix(in srgb, var(--card) 96%, white)) !important;
+}
+html.neu.dark body [data-knurl]::before {
+    background: linear-gradient(150deg, color-mix(in srgb, var(--card) 86%, white), var(--card));
+}
+html.neu.dark body [data-sr-strip] { background: color-mix(in srgb, var(--card) 78%, #e2b9be); }

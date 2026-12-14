@@ -226,7 +226,7 @@ export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions 
                   the slider's round knob (13 Dec 2026, Martin: "Add an icon inside the
                   knobs for these sliders"). Elsewhere the knob is a 3px tick, too thin
                   to hold anything, and the icon stays hidden. */}
-              <div data-oi="knob" data-neu-knob="" className="absolute top-1/2 flex h-[16.33px] w-[3.33px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-foreground dark:bg-white" style={{ left: `${(oi ? oi.put / (oi.put + oi.call) : 0.5) * 100}%`, ['--f' as string]: oi ? oi.put / (oi.put + oi.call) : 0.5 }}>
+              <div data-oi="knob" data-neu-knob="" data-knurl="" className="absolute top-1/2 flex h-[16.33px] w-[3.33px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-foreground dark:bg-white" style={{ left: `${(oi ? oi.put / (oi.put + oi.call) : 0.5) * 100}%`, ['--f' as string]: oi ? oi.put / (oi.put + oi.call) : 0.5 }}>
                 <Scale data-knob-icon="" size={15} strokeWidth={2.4} className="hidden" />
               </div>
             </div>
@@ -250,14 +250,25 @@ export function ChartCards({ chainSymbol, getDay, onOpenOption, onOpenPositions 
               <span data-day="low">{inr(day.low)}</span><span data-day="high">{inr(day.high)}</span>
             </div>
             <div data-neu-bar="" className="relative mt-[11.83px] h-[8.33px]">
-              <div data-neu-strip="" className="absolute inset-0 rounded-full" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--primary) 70%, #ffffff), color-mix(in srgb, var(--primary) 70%, #000000))' }} />
+              <div data-neu-strip="" data-day="strip" className="absolute inset-0 rounded-full overflow-hidden" style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--primary) 70%, #ffffff), color-mix(in srgb, var(--primary) 70%, #000000))', ['--f' as string]: dayFrac ?? 0 }}>
+                {/* AS MARTIN'S PICTURE (14 Dec 2026): in Neumorphic the strip is
+                    filled only from the low up to the knob, in the accent, and
+                    is a pale groove after it. Hidden elsewhere, where the strip
+                    keeps its full-width fade. */}
+                {dayFrac !== null && <div data-neu-fill="" aria-hidden="true" />}
+              </div>
+              {/* The scale under the bar in his picture: 23 marks, five of them
+                  longer (the ends, the middle and two between). Neumorphic only. */}
+              <div data-neu-ticks="" aria-hidden="true">
+                {Array.from({ length: 23 }, (_, i) => <i key={i} data-major={[0, 6, 11, 17, 22].includes(i) ? '' : undefined} />)}
+              </div>
               <div data-neu-mid="" className="absolute left-1/2 top-0 h-full w-[0.67px] -translate-x-1/2 bg-white" />
               {/* The bolt sits in a holder so the Neumorphic theme can turn the
                   holder into the slider's round raised knob with the bolt on it
                   (13 Dec 2026, Martin: "use the new slider design for these").
                   Elsewhere the holder is just the bolt's size and draws nothing. */}
               {dayFrac !== null && (
-                <span data-neu-knob="" className="absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center" style={{ left: `${dayFrac * 100}%`, ['--f' as string]: dayFrac }}>
+                <span data-neu-knob="" data-knurl="" className="absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center" style={{ left: `${dayFrac * 100}%`, ['--f' as string]: dayFrac }}>
                   <Zap data-day="bolt" data-knob-icon="" size={19} strokeWidth={0} fill="#fff" className="drop-shadow-[0_0_1px_rgba(0,0,0,0.55)] dark:drop-shadow-none" />
                 </span>
               )}

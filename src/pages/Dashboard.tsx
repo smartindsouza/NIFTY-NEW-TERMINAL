@@ -353,11 +353,17 @@ export function Dashboard() {
             </motion.h1>
           </div>
           {isMarketOpen ? (
-            <span className="shrink-0 inline-flex items-center gap-1.5 text-[9px] font-bold bg-primary/15 text-primary px-2.5 py-1 rounded-full uppercase tracking-wider whitespace-nowrap">
+            <span data-mkt-pill="" className="shrink-0 inline-flex items-center gap-1.5 text-[9px] font-bold bg-primary/[0.12] text-foreground/70 px-2.5 py-1 rounded-full uppercase tracking-wider whitespace-nowrap">
               <span className="w-1.5 h-1.5 rounded-full bg-primary" /> Live
             </span>
           ) : (
-            <span className="shrink-0 inline-flex items-center gap-1.5 text-[9px] font-bold bg-muted text-muted-foreground px-2.5 py-1 rounded-full uppercase tracking-wider whitespace-nowrap">
+            /* FLAT, LIKE LIVE (14 Dec 2026). Martin's Home picture shows the
+               status pill as a flat tint a little darker than the card, with no
+               shadow, in dark slate text. Market Closed was bg-muted, which the
+               neumorphic well rule (src/index.css) drew raised with a shade, so
+               it did not look like the same pill. It is the same flat tint now,
+               its dot grey instead of the accent. data-no-well opts it out. */
+            <span data-mkt-pill="" data-no-well="" className="shrink-0 inline-flex items-center gap-1.5 text-[9px] font-bold bg-primary/[0.12] text-foreground/70 px-2.5 py-1 rounded-full uppercase tracking-wider whitespace-nowrap">
               <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/60" /> Market Closed
             </span>
           )}
@@ -452,15 +458,30 @@ export function Dashboard() {
              const tone = pos < 0 || pos > 1 ? 'text-primary' : pos <= 0.2 ? 'text-emerald-400' : pos >= 0.8 ? 'text-rose-400' : 'text-muted-foreground';
              return (
                <div className="mt-4 mb-4">
-                 <div data-sr-bar="" className="relative h-2 w-full rounded-full overflow-visible bg-muted">
-                   <div className="absolute inset-y-0 left-0 w-[20%] rounded-l-full bg-emerald-500/25" />
-                   <div className="absolute inset-y-0 right-0 w-[20%] rounded-r-full bg-rose-500/25" />
-                   <div data-sr-knob="" className="absolute -top-1.5 w-3 h-5 -translate-x-1/2 rounded-sm bg-foreground shadow"
-                        style={{ left: `${clamped * 100}%` }} title={`Spot ${spot.toFixed(2)}`} />
-                   <p className="absolute top-4 left-0 text-[10px] text-muted-foreground font-mono">S {sup}</p>
-                   <p className="absolute top-4 right-0 text-[10px] text-muted-foreground font-mono">R {res}</p>
+                 {/* AS MARTIN'S HOME PICTURE (14 Dec 2026), in Neumorphic: a
+                     groove holding a strip filled in teal from support up to the
+                     spot and pale rose after it, a knurled knob with a teal mark,
+                     a scale of 19 marks under it, and the S and R figures under
+                     those. The edge zones, the plain knob and the "Mid-range"
+                     line are the other themes'; his picture has no such line, so
+                     in Neumorphic it keeps its room but is not shown, and what it
+                     said is the knob's title (src/index.css, THE BARS ARE
+                     MARTIN'S PICTURE). */}
+                 <div data-sr-bar="" data-no-well="" className="relative h-2 w-full rounded-full overflow-visible bg-muted" style={{ ['--f' as string]: clamped }}>
+                   <div data-sr-zone="" className="absolute inset-y-0 left-0 w-[20%] rounded-l-full bg-emerald-500/25" />
+                   <div data-sr-zone="" className="absolute inset-y-0 right-0 w-[20%] rounded-r-full bg-rose-500/25" />
+                   <div data-sr-strip="" aria-hidden="true"><div data-sr-fill="" /></div>
+                   <div data-neu-ticks="" data-sr-ticks="" aria-hidden="true">
+                     {Array.from({ length: 19 }, (_, i) => <i key={i} />)}
+                   </div>
+                   <div data-sr-knob="" data-knurl="" className="absolute -top-1.5 w-3 h-5 -translate-x-1/2 rounded-sm bg-foreground shadow"
+                        style={{ left: `${clamped * 100}%` }} title={`Spot ${spot.toFixed(2)} · ${where}`}>
+                     <span data-sr-mark="" aria-hidden="true" />
+                   </div>
+                   <p data-sr-label="" className="absolute top-4 left-0 text-[10px] text-muted-foreground font-mono">S {sup}</p>
+                   <p data-sr-label="" className="absolute top-4 right-0 text-[10px] text-muted-foreground font-mono">R {res}</p>
                  </div>
-                 <p className={cn('mt-6 text-[11px] font-medium', tone)}>{where}</p>
+                 <p data-sr-where="" className={cn('mt-6 text-[11px] font-medium', tone)}>{where}</p>
                </div>
              );
            })()}
