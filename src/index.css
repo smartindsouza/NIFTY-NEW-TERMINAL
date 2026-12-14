@@ -3493,7 +3493,12 @@ html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: 
         height: 54px;
         flex: 0 0 auto;
     }
-    html.neu body [data-flat-chart] [data-bar-sq] > svg { width: 26px; height: 26px; }
+    /* A FIFTH SMALLER (Martin, 14 Dec 2026, the row of five and the two pills
+       under the chart: "Reduce the size of the labels and icons below the
+       chart and also the option chain and scalper x text size by 20%"). The
+       icons 26 -> 20.8, their names 12 -> 9.6, the pills' words 15 -> 12. The
+       squircles and pills keep their size: he asked for what is in them. */
+    html.neu body [data-flat-chart] [data-bar-sq] > svg { width: 20.8px; height: 20.8px; }
     /* Their shade and glow are a box-shadow on a 17px-cornered square, not the
        squircles' drop-shadow and glow layer: at 54pt his shade is -28 levels
        (theirs gave -11), and a drop-shadow that dark also shades the glow
@@ -3510,7 +3515,7 @@ html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: 
     }
     html.neu body [data-flat-chart] [data-bar-sq]::after { display: none !important; }
     html.neu body [data-flat-chart] [data-bar-label] {
-        font-size: 12px !important;
+        font-size: 9.6px !important;
         font-weight: 400 !important;
         color: color-mix(in srgb, var(--foreground) 55%, transparent) !important;
         white-space: nowrap;
@@ -3523,7 +3528,7 @@ html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: 
         height: 38px !important;
         border: 0 !important;
         border-radius: 9999px !important;
-        font-size: 15px !important;
+        font-size: 12px !important;
         font-weight: 500 !important;
     }
     html.neu body [data-flat-chart] [data-bar-row='chart'] > button > svg { display: none; }
