@@ -398,32 +398,47 @@ export function Header() {
                   key={link.href}
                   href={link.href}
                   onClick={() => setMoreOpen(false)}
+                  data-more-item=""
+                  aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex flex-col items-center gap-1.5 p-2.5 rounded-xl border border-transparent relative',
-                    active ? 'text-primary bg-primary/10 border-primary/20' : 'text-muted-foreground'
+                    'flex flex-col items-center gap-1.5 px-1 pt-0.5 pb-1.5 relative',
+                    active ? 'text-primary' : 'text-muted-foreground'
                   )}
                 >
                   {showBlink && <span className="absolute top-1.5 right-3 w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse" />}
-                  <Icon className="w-5 h-5" />
+                  {/* THE OPEN SCREEN STANDS UP AS A SQUIRCLE (14 Dec 2026). Martin,
+                      with Control marked in the sheet by a grey box with an
+                      outline: "Add the squircle button to the icon highlighted
+                      in the more page instead of this grey color and outline."
+                      Its icon now sits on a raised squircle, the chart's row of
+                      five drawn smaller (index.css, THE MORE SHEET'S SQUIRCLE),
+                      in the accent as before. Every icon has the same 44px
+                      place, so the rows do not move with whichever is open. */}
+                  <span data-more-ico="" data-on={active ? '' : undefined}
+                    className={cn('w-11 h-11 flex items-center justify-center', active && 'bg-primary/10 rounded-[14px]')}>
+                    <Icon className="w-5 h-5" />
+                  </span>
                   <span className="text-[9px] font-medium text-center leading-tight">{link.label}</span>
                 </Link>
               );
             })}
             <button type="button" data-more="diag"
               onClick={() => { setMoreOpen(false); try { window.dispatchEvent(new CustomEvent('toggle_diagnostics')); } catch (e) {} }}
-              className="flex flex-col items-center gap-1.5 p-2.5 rounded-xl border border-transparent text-muted-foreground">
-              <Cpu className="w-5 h-5" />
+              className="flex flex-col items-center gap-1.5 px-1 pt-0.5 pb-1.5 text-muted-foreground">
+              <span data-more-ico="" className="w-11 h-11 flex items-center justify-center"><Cpu className="w-5 h-5" /></span>
               <span className="text-[9px] font-medium text-center leading-tight">Diagnostics</span>
             </button>
             <Link
               href="/kite-login"
               onClick={() => setMoreOpen(false)}
               className={cn(
-                'flex flex-col items-center gap-1.5 p-2.5 rounded-xl border border-transparent',
+                'flex flex-col items-center gap-1.5 px-1 pt-0.5 pb-1.5',
                 authStatus?.status === 'connected' ? 'text-emerald-500' : 'text-rose-500'
               )}
             >
-              {authStatus?.status === 'connected' ? <CheckCircle2 className="w-5 h-5" /> : <LogIn className="w-5 h-5" />}
+              <span data-more-ico="" className="w-11 h-11 flex items-center justify-center">
+                {authStatus?.status === 'connected' ? <CheckCircle2 className="w-5 h-5" /> : <LogIn className="w-5 h-5" />}
+              </span>
               <span className="text-[9px] font-medium">{authStatus?.broker === 'dhan' ? 'Dhan' : 'Kite'}</span>
             </Link>
           </div>
