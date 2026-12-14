@@ -391,13 +391,42 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
   // ── the rows, and where the list opens ──
   const listRef = useRef<HTMLDivElement | null>(null);
   const opened = useRef('');
+  const introRan = useRef(false);
+  const introTimer = useRef<any>(null);
+  useEffect(() => () => clearTimeout(introTimer.current), []);
   useLayoutEffect(() => {
     const el = listRef.current;
     const key = `${chain?.expiryDate || ''}`;
     if (!el || !strikes.length || opened.current === key) return;
     opened.current = key;
     el.scrollTop = Math.max(0, below * rowH + spotH / 2 - el.clientHeight / 2);
+    if (!introRan.current) { introRan.current = true; startIntro(el); }
   }, [strikes.length, below, chain?.expiryDate]);
+  // THE CHAIN BUILDS ITSELF AS IT OPENS (Martin, 14 Dec 2026, with a video of
+  // another app's chain: "Add this animation to the option chain screen"). In
+  // his video the rows on screen come in from the top down, one after another:
+  // each strike starts as a small dot that stretches into its pill, then its
+  // number is written in from the left; the change under each price and the OI
+  // bars follow; and last of all the index's pill, the strike labels (Max
+  // Pain, the OI walls) and the cross pop in. The whole thing is CSS (see
+  // "THE CHAIN BUILDS ITSELF" in index.css), switched on by data-chain-intro
+  // on the chain for as long as it runs and taken off after, so nothing that
+  // changes later (a new label, a price tick, another expiry) replays it. Only
+  // the first time the rows are drawn: the list opens part-way down, so the
+  // stagger counts from the first row on screen (--i0) and stops at the last
+  // (--n), and rows off screen simply wait for the last of them. Not for a
+  // phone asking for reduced motion (the CSS is in a no-preference query too).
+  function startIntro(list: HTMLDivElement) {
+    const box = boxRef.current;
+    if (!box) return;
+    try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+    const n = Math.min(14, Math.ceil(list.clientHeight / rowH) + 1);
+    box.style.setProperty('--i0', String(Math.max(0, Math.floor(list.scrollTop / rowH))));
+    box.style.setProperty('--n', String(n));
+    box.dataset.chainIntro = '';
+    clearTimeout(introTimer.current);
+    introTimer.current = setTimeout(() => { delete box.dataset.chainIntro; }, 1100 + n * 45);
+  }
   const rowTop = (i: number) => i * rowH + (i >= below ? spotH : 0);
   const total = strikes.length * rowH + (strikes.length ? spotH : 0);
 
@@ -433,7 +462,7 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
   const bodyCell = (c: Col, cell: Cell) => (
     <div key={c} className={`shrink-0 flex flex-col items-center justify-center ${wide ? 'gap-[5px]' : 'gap-[6px]'} whitespace-nowrap`} style={{ width: colW, height: rowH }}>
       <span className={`${colW < 64 ? 'text-[11px]' : 'text-[12px]'} leading-none text-foreground/85 tabular-nums`}>{cell.main}</span>
-      {cell.sub && <span className="text-[10px] leading-none tabular-nums" style={{ color: cell.tone === 'down' ? RED : GREEN }}>{cell.sub}</span>}
+      {cell.sub && <span data-chain-sub="" className="text-[10px] leading-none tabular-nums" style={{ color: cell.tone === 'down' ? RED : GREEN }}>{cell.sub}</span>}
     </div>
   );
   const side = (put: boolean) => (
@@ -445,8 +474,8 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
         const len = max > 0 ? Math.min(1, (Number(leg?.oi) || 0) / max) * sideW : 0;
         return (
           <div key={k} data-chain-cell={put ? 'pe' : 'ce'} data-in-basket={inBasket(k, put) ? '' : undefined} onClick={() => pick(k, put ? 'PE' : 'CE')}
-            className={`absolute inset-x-0 border-b border-foreground/[0.07] ${inBasket(k, put) ? 'bg-primary/25 shadow-[inset_0_0_0_1.5px_var(--primary)]' : itm ? 'bg-primary/[0.08]' : ''} ${wide ? 'cursor-pointer hover:bg-foreground/[0.05]' : ''}`} style={{ top: rowTop(i), height: rowH }}>
-            {len > 1 && <div className="absolute bottom-[-1px] h-[2px] rounded-full z-[1]" style={{ width: len, ...(put ? { left: 0, background: `linear-gradient(to right, color-mix(in srgb, ${GREEN} 33%, transparent), ${GREEN})` } : { right: 0, background: `linear-gradient(to left, color-mix(in srgb, ${RED} 33%, transparent), ${RED})` }) }} />}
+            className={`absolute inset-x-0 border-b border-foreground/[0.07] ${inBasket(k, put) ? 'bg-primary/25 shadow-[inset_0_0_0_1.5px_var(--primary)]' : itm ? 'bg-primary/[0.08]' : ''} ${wide ? 'cursor-pointer hover:bg-foreground/[0.05]' : ''}`} style={{ top: rowTop(i), height: rowH, ['--i' as string]: i }}>
+            {len > 1 && <div data-chain-oi="" className="absolute bottom-[-1px] h-[2px] rounded-full z-[1]" style={{ width: len, transformOrigin: put ? 'left' : 'right', ...(put ? { left: 0, background: `linear-gradient(to right, color-mix(in srgb, ${GREEN} 33%, transparent), ${GREEN})` } : { right: 0, background: `linear-gradient(to left, color-mix(in srgb, ${RED} 33%, transparent), ${RED})` }) }} />}
           </div>
         );
       })}
@@ -456,7 +485,7 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
           const g = allCols ? greeksOf(leg, k, !put) : null;
           const ltp = ltpOf(leg);
           return (
-            <div key={k} className="absolute left-0 flex" style={{ top: rowTop(i), height: rowH }}>
+            <div key={k} className="absolute left-0 flex" style={{ top: rowTop(i), height: rowH, ['--i' as string]: i }}>
               {(put ? cols : [...cols].reverse()).map((c) => bodyCell(c, cellOf(c, leg, ltp, g)))}
             </div>
           );
@@ -579,9 +608,9 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
                     const t = tags(k);
                     return (
                       <div key={k} data-chain-strike={k} onClick={() => pick(k, k >= spot ? 'CE' : 'PE')}
-                        className={`absolute inset-x-0 flex flex-col items-center justify-center gap-[5px] border-b border-foreground/[0.07] ${wide ? 'cursor-pointer hover:bg-foreground/[0.05]' : ''}`} style={{ top: rowTop(i), height: rowH }}>
-                        <span data-chain-strike-num="" className="text-[12px] leading-none font-semibold text-foreground/95 tabular-nums">{k.toLocaleString('en-IN')}</span>
-                        {t.map(([name, color]) => <span key={name} className="px-[6px] h-[15px] flex items-center rounded-[4px] text-[10px] leading-none font-medium text-white whitespace-nowrap" style={{ background: color }}>{name}</span>)}
+                        className={`absolute inset-x-0 flex flex-col items-center justify-center gap-[5px] border-b border-foreground/[0.07] ${wide ? 'cursor-pointer hover:bg-foreground/[0.05]' : ''}`} style={{ top: rowTop(i), height: rowH, ['--i' as string]: i }}>
+                        <span data-chain-strike-num="" className="text-[12px] leading-none font-semibold text-foreground/95 tabular-nums"><span data-chain-strike-txt="">{k.toLocaleString('en-IN')}</span></span>
+                        {t.map(([name, color]) => <span key={name} data-chain-tag="" className="px-[6px] h-[15px] flex items-center rounded-[4px] text-[10px] leading-none font-medium text-white whitespace-nowrap" style={{ background: color }}>{name}</span>)}
                       </div>
                     );
                   })}
@@ -700,6 +729,31 @@ function useWideChain() {
   return wide;
 }
 
+/** THE CHART'S BUTTONS POP BACK IN AS THE CHAIN GOES DOWN (Martin, 14 Dec 2026,
+ *  with the chain's opening video: "Also add similar animation to the buttons in
+ *  the chart screen when they appear as the option chain is closed"). As the
+ *  sheet starts down, the phone chart's row of five squircles and its Option
+ *  Chain | ScalperX pills are counted left to right (--k, for the stagger) and
+ *  body[data-chain-closing] is set for as long as their pop runs; the pop itself
+ *  is CSS ("...AND THE CHART'S BUTTONS POP BACK", index.css). They are under the
+ *  sheet when it starts, so going small there is never seen. The timer is not
+ *  the sheet's: it outlives the sheet, which is gone after 300ms. */
+let chainClosingTimer: any = null;
+function popChartButtons() {
+  try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+  // Counted in the order they are seen, a row at a time and left to right: the
+  // page's order is not that (the row of five is put in place with flex order).
+  const els = [...document.querySelectorAll<HTMLElement>("[data-bar-sq], [data-bar='chain'], [data-bar='scalp']")]
+    .map((el) => ({ el, r: el.getBoundingClientRect() }))
+    .filter(({ r }) => r.width > 0)
+    .sort((a, b) => Math.round(a.r.top / 24) - Math.round(b.r.top / 24) || a.r.left - b.r.left);
+  els.forEach(({ el }, i) => el.style.setProperty('--k', String(i)));
+  const k = els.length;
+  document.body.dataset.chainClosing = '';
+  clearTimeout(chainClosingTimer);
+  chainClosingTimer = setTimeout(() => { delete document.body.dataset.chainClosing; }, 650 + k * 55);
+}
+
 /** The chain as a sheet over whatever is on screen; a tap above it, or a price picked, puts it away.
  *  On a desktop screen (WIDE_CHAIN_QUERY) it is the screen, bar a margin, with every column shown. */
 export function OptionChainSheet({ onClose, start }: { onClose: () => void; start?: ChainStart }) {
@@ -788,7 +842,8 @@ export function OptionChainSheet({ onClose, start }: { onClose: () => void; star
   }, [openTop]);
   useEffect(() => {
     if (!openTop) return;
-    if (leaving) { delete document.body.dataset.chainOpen; return; }
+    if (leaving) { delete document.body.dataset.chainOpen; popChartButtons(); return; }
+    delete document.body.dataset.chainClosing;
     document.body.dataset.chainOpen = '1';
     return () => { delete document.body.dataset.chainOpen; };
   }, [openTop, leaving]);

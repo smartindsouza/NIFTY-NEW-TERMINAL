@@ -1426,6 +1426,72 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
   .chain-dim-out { animation: chain-dim-out 0.3s ease-in forwards; }
 }
 @media (prefers-reduced-motion: reduce) { .chain-sheet-up, .chain-dim-in, .chain-sheet-down, .chain-dim-out { animation: none; } }
+/* THE CHAIN BUILDS ITSELF AS IT OPENS (Martin, 14 Dec 2026, a video of another
+   app's chain: "Add this animation to the option chain screen"; startIntro in
+   OptionChainSheet sets data-chain-intro, --i0 and --n). Traced frame by frame
+   from his video, the rows on screen come in from the top down, 45ms apart:
+   - the strike's pill starts as a small dot and stretches to its width, going
+     a touch past it and settling (the neumorphic pill only: elsewhere the
+     strike is bare text, and there is no pill to grow);
+   - its number is written in from the left as the pill finishes, a soft edge
+     running across it (a mask three times its width, slid from its
+     transparent third to its opaque one);
+   - the change under each price rises in, and the OI bars grow out from the
+     strike's side;
+   - then, after the last row on screen, the index's pill, the strike labels
+     and the cross pop in, the cross a beat after the rest.
+   The prices themselves are there from the start, as in his video. Each row's
+   delay is its place counted from the first row on screen (--i minus --i0),
+   at most 14; scale is the separate property, so the pills' own centring
+   translate is untouched. */
+@keyframes chain-pill-grow { from { width: 12px; height: 10px; opacity: 0; } 35% { opacity: 1; } }
+@keyframes chain-txt-in { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+@keyframes chain-rise-in { from { opacity: 0; translate: 0 4px; } }
+@keyframes chain-oi-grow { from { scale: 0 1; } }
+@keyframes chain-pop { from { opacity: 0; scale: 0.3; } 60% { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  html.neu [data-chain-intro] [data-chain-strike] > [data-chain-strike-num] {
+    animation: chain-pill-grow 360ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+    animation-delay: calc(200ms + clamp(0, var(--i, 0) - var(--i0, 0), 14) * 45ms);
+  }
+  [data-chain-intro] [data-chain-strike-txt] {
+    display: inline-block;
+    -webkit-mask-image: linear-gradient(90deg, #000 33.3%, transparent 66.7%);
+    mask-image: linear-gradient(90deg, #000 33.3%, transparent 66.7%);
+    -webkit-mask-size: 300% 100%;
+    mask-size: 300% 100%;
+    animation: chain-txt-in 380ms ease-out both;
+    animation-delay: calc(400ms + clamp(0, var(--i, 0) - var(--i0, 0), 14) * 45ms);
+  }
+  [data-chain-intro] [data-chain-sub] {
+    animation: chain-rise-in 320ms ease-out both;
+    animation-delay: calc(480ms + clamp(0, var(--i, 0) - var(--i0, 0), 14) * 45ms);
+  }
+  [data-chain-intro] [data-chain-oi] {
+    animation: chain-oi-grow 460ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(420ms + clamp(0, var(--i, 0) - var(--i0, 0), 14) * 45ms);
+  }
+  [data-chain-intro] :is([data-chain='spot'], [data-chain-tag]) {
+    animation: chain-pop 380ms cubic-bezier(0.3, 1.45, 0.5, 1) both;
+    animation-delay: calc(560ms + var(--n, 10) * 45ms);
+  }
+  [data-chain-intro] [data-chain='close'] {
+    animation: chain-pop 380ms cubic-bezier(0.3, 1.45, 0.5, 1) both;
+    animation-delay: calc(660ms + var(--n, 10) * 45ms);
+  }
+}
+/* ...AND THE CHART'S BUTTONS POP BACK AS IT GOES (the same message: "Also add
+   similar animation to the buttons in the chart screen when they appear as
+   the option chain is closed"; popChartButtons in OptionChainSheet sets
+   body[data-chain-closing] and each button's --k). The row of five and the
+   Option Chain | ScalperX pills pop in left to right, 55ms apart, starting as
+   the sheet's slide down uncovers them. */
+@media (prefers-reduced-motion: no-preference) and (max-width: 767px) {
+  body[data-chain-closing] :is([data-bar-sq], [data-bar='chain'], [data-bar='scalp']) {
+    animation: chain-pop 380ms cubic-bezier(0.3, 1.45, 0.5, 1) both;
+    animation-delay: calc(160ms + var(--k, 0) * 55ms);
+  }
+}
 @keyframes bias-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (max-width: 767px) { .bias-sheet, .heatmap-sheet { animation: bias-sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1); } }
 
