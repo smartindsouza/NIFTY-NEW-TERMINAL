@@ -2905,15 +2905,15 @@ function TpSlDefaultsModal({ onClose, initial, onApply, activeSymbol }: {
           </button>
           <span className="flex-1" />
           <div data-tpsl={`${which}-stepper`} className="w-[104px] h-[27px] rounded-[6px] bg-background flex items-center justify-between px-[6px]">
-            <button type="button" aria-label="Less" disabled={!on} onClick={() => step(which, -1)}
-              className="h-[19.7px] w-[19.7px] rounded-[3px] flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--primary) 18%, transparent)' }}>
+            <button data-squircle="" type="button" aria-label="Less" disabled={!on} onClick={() => step(which, -1)}
+              className="h-[19.7px] w-[19.7px] rounded-[3px] flex items-center justify-center" style={{ ['--sq' as string]: '19.7px', background: 'color-mix(in srgb, var(--primary) 18%, transparent)' }}>
               <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5 H9" stroke={TPSL_BLUE} strokeWidth="1.5" strokeLinecap="round" /></svg>
             </button>
             <input data-tpsl={`${which}-value`} type="text" inputMode="decimal" disabled={!on} value={valOf(which)}
               onChange={(e) => setVal(which, e.target.value)} onFocus={(e) => e.target.select()}
               className="w-[48px] bg-transparent text-center text-[12px] leading-4 text-foreground outline-none border-0 p-0" />
-            <button type="button" aria-label="More" disabled={!on} onClick={() => step(which, 1)}
-              className="h-[19.7px] w-[19.7px] rounded-[3px] flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--primary) 18%, transparent)' }}>
+            <button data-squircle="" type="button" aria-label="More" disabled={!on} onClick={() => step(which, 1)}
+              className="h-[19.7px] w-[19.7px] rounded-[3px] flex items-center justify-center" style={{ ['--sq' as string]: '19.7px', background: 'color-mix(in srgb, var(--primary) 18%, transparent)' }}>
               <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5 H9 M5 1 V9" stroke={TPSL_BLUE} strokeWidth="1.5" strokeLinecap="round" /></svg>
             </button>
           </div>
@@ -18086,7 +18086,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
           <div data-scalp-head={paneRole} className="relative shrink-0 px-[15px] pt-[13.5px] pb-2 bg-card" onPointerDown={(e) => e.stopPropagation()}>
             {/* THE MENU BUTTON, top right, as Lemonn's is: a 33pt square with 6pt
                 corners, 16pt in from the edge, centred on the two lines. */}
-            <button type="button" data-scalp="menu" aria-label="Chart menu" title="Range, indicators, drawings, settings"
+            <button data-squircle="" style={{ ['--sq' as string]: '31.5px' }} type="button" data-scalp="menu" aria-label="Chart menu" title="Range, indicators, drawings, settings"
               onClick={() => { setIndexMenuOpen(false); setScalpMenu('indicators'); }}
               className="absolute right-4 top-[17px] h-[33px] w-[33px] rounded-[6px] border border-foreground/20 bg-foreground/[0.04] flex items-center justify-center text-foreground/85 active:bg-foreground/10">
               <ListPlus size={18} strokeWidth={1.9} />
@@ -18505,7 +18505,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                 option charts (the split then goes back to one full chart); on
                 the index side it hands the whole width to the option chart. */}
             {isPane && (split || (isOptionPane && spotHidden)) && (
-              <button
+              <button data-squircle="" style={{ ['--sq' as string]: '32px' }}
                 onClick={() => {
                   setIndexMenuOpen(false); setOptionMenuOpen(false);
                   if (isOptionPane) closeAllOptionCharts(); else onClosePane?.();
@@ -18715,7 +18715,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
           {/* Desktop: an icon until clicked. Mobile: unchanged — the field is
               always shown, which is what the bottom toolbar was built around. */}
           {!searchExpanded && (
-            <button
+            <button data-squircle="md" style={{ ['--sq' as string]: '36px' }}
               onClick={() => setSearchExpanded(true)}
               title="Search symbol"
               aria-label="Search symbol"
@@ -18751,7 +18751,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               field that sat under the list is gone — a position's size is its
               Lot Size, on its settings card. */}
           <div className={`relative shrink-0 md:order-2 max-md:order-4 max-md:flex-1 max-md:flex max-md:justify-center ${sharedHidden}`} ref={rrMenuRef}>
-            <button
+            <button data-squircle="md" style={{ ['--sq' as string]: '36px' }}
               onClick={() => { pageToTop(); setRangeOpen(false); setPhoneSettingsOpen(false); setRrMenuOpen(o => !o); }}
               title="Drawing tools"
               data-draw-button=""
@@ -18848,7 +18848,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
           </div>
           <div className="flex rounded-md shrink-0 md:order-3 max-md:order-3 max-md:flex-1 max-md:justify-center">
             <div className="relative max-md:w-full" ref={indicatorsRef}>
-              <button
+              <button data-squircle="md" style={{ ['--sq' as string]: '36px' }}
                 data-bar="indicators"
                 onClick={() => {
                   // A SECOND TAP ON THE BUTTON HIDES THE LIST (17 Nov 2026; Martin: "The
@@ -19837,7 +19837,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               target, and only while the stop trails, so on the phone it is a row only
               when "Trailing stop loss" is ticked. The desktop keeps its button. */}
           {isOptionView && slActivePos ? (
-          <button
+          <button data-squircle="md" style={{ ['--sq' as string]: '36px' }}
             data-layout="icons" data-settings="trail-tp"
             onClick={() => {
               const next = !trailTpOn;
@@ -19982,7 +19982,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                 reload option from settings once it's added" — "it" being the
                 pull down to refresh (PullRefresh.tsx), which does what this
                 did there. The desktop's halves keep their button. */}
-            {isPane && (<button
+            {isPane && (<button data-squircle="md" style={{ ['--sq' as string]: '36px' }}
               onClick={() => {
                 setTbReloading(true);
                 if (isPane) {
@@ -20393,10 +20393,12 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                     {lineToolPop === 'color' && (
                       <div className="inline-flex items-center gap-1.5 p-1.5 rounded-lg border border-border bg-card/95 shadow-lg backdrop-blur-sm">
                         {LINE_TOOL_COLORS.map((c) => (
-                          <button key={c} type="button" data-line-color={c} title={c}
+                          <button data-squircle="swatch" key={c} type="button" data-line-color={c} title={c}
                             className={`h-7 w-7 rounded-md border ${c.toLowerCase() === String(col).toLowerCase() ? 'border-white ring-1 ring-white/60' : 'border-white/20'}`}
-                            style={{ background: c }}
-                            onClick={() => { patchSelectedLine({ color: c }); setLineToolPop(null); }} />
+                            style={{ ['--sq' as string]: '28px', ['--sq-face' as string]: c, background: c }}
+                            onClick={() => { patchSelectedLine({ color: c }); setLineToolPop(null); }}>
+                            {c.toLowerCase() === String(col).toLowerCase() && <Check data-sq-tick="" size={14} strokeWidth={3} aria-hidden="true" />}
+                          </button>
                         ))}
                       </div>
                     )}
@@ -20497,10 +20499,12 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                     {!isPos && drawToolPop === 'color' && (
                       <div className="inline-flex items-center gap-1.5 p-1.5 rounded-lg border border-border bg-card/95 shadow-lg backdrop-blur-sm">
                         {DRAW_COLORS.map((c) => (
-                          <button key={c} type="button" data-draw-color={c} title={c}
+                          <button data-squircle="swatch" key={c} type="button" data-draw-color={c} title={c}
                             className={`h-7 w-7 rounded-md border ${c.toLowerCase() === String(col).toLowerCase() ? 'border-white ring-1 ring-white/60' : 'border-white/20'}`}
-                            style={{ background: c }}
-                            onClick={() => { patchSelectedDrawing({ color: c }); setDrawToolPop(null); }} />
+                            style={{ ['--sq' as string]: '28px', ['--sq-face' as string]: c, background: c }}
+                            onClick={() => { patchSelectedDrawing({ color: c }); setDrawToolPop(null); }}>
+                            {c.toLowerCase() === String(col).toLowerCase() && <Check data-sq-tick="" size={14} strokeWidth={3} aria-hidden="true" />}
+                          </button>
                         ))}
                       </div>
                     )}
@@ -20544,7 +20548,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               );
             })()}
             {showJumpToLatest && !chartOverlayOpen && (
-              <button
+              <button data-squircle="" style={{ ['--sq' as string]: '26px' }}
                 onClick={() => {
                   try {
                     const ts = mainChartRef.current?.timeScale?.();
@@ -22044,7 +22048,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             </div>
 
             <div className="flex items-center justify-between bg-muted/40 rounded-lg px-2 py-1.5 mb-1.5">
-              <button
+              <button data-squircle="" style={{ ['--sq' as string]: '28px' }}
                 onClick={() => setTriggerBox({ ...triggerBox, lotMode: 'MANUAL', lots: Math.max(1, triggerBox.lots - 1) })}
                 className="w-7 h-7 rounded bg-black/30 text-sm font-bold">−</button>
               <span className="text-xs font-mono">
@@ -22057,7 +22061,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                   </>
                 )}
               </span>
-              <button
+              <button data-squircle="" style={{ ['--sq' as string]: '28px' }}
                 onClick={() => setTriggerBox({ ...triggerBox, lotMode: 'MANUAL', lots: triggerBox.lots + 1 })}
                 className="w-7 h-7 rounded bg-black/30 text-sm font-bold">+</button>
             </div>

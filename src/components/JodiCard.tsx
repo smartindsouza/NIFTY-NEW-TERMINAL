@@ -163,9 +163,9 @@ function JodiSetup({ ce, pe, onClose, onSaved }: { ce: BasketLeg; pe: BasketLeg;
           <div>
             <div className="text-[11px] leading-none text-muted-foreground mb-[6px]">Lots (each option)</div>
             <div className="flex items-center gap-2">
-              <button type="button" aria-label="Fewer lots" onClick={() => setLots((n) => Math.max(1, n - 1))} className="h-9 w-9 flex items-center justify-center rounded-lg border border-foreground/15 active:bg-foreground/10"><Minus size={15} /></button>
+              <button data-squircle="" style={{ ['--sq' as string]: '36px' }} type="button" aria-label="Fewer lots" onClick={() => setLots((n) => Math.max(1, n - 1))} className="h-9 w-9 flex items-center justify-center rounded-lg border border-foreground/15 active:bg-foreground/10"><Minus size={15} /></button>
               <span data-jodi-field="lots" className="w-8 text-center text-[15px] font-semibold tabular-nums">{lots}</span>
-              <button type="button" aria-label="More lots" onClick={() => setLots((n) => Math.min(50, n + 1))} className="h-9 w-9 flex items-center justify-center rounded-lg border border-foreground/15 active:bg-foreground/10"><Plus size={15} /></button>
+              <button data-squircle="" style={{ ['--sq' as string]: '36px' }} type="button" aria-label="More lots" onClick={() => setLots((n) => Math.min(50, n + 1))} className="h-9 w-9 flex items-center justify-center rounded-lg border border-foreground/15 active:bg-foreground/10"><Plus size={15} /></button>
               <span className="text-[11px] text-muted-foreground tabular-nums">{qty > 0 ? `${qty} qty each` : ''}</span>
             </div>
           </div>

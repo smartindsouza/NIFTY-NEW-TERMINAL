@@ -34,6 +34,23 @@ Rules Martin has asked to be followed on every change, not only the one where he
   tint), then lay a WebKit screenshot of ours beside it at the same scale and
   repeat until the edges line up. Where his picture and ours differ only in live
   data (prices, which presets he has saved), match the design and say so.
+  Check it in the BUILT app too (`npm run build`, then `node dist/server.cjs`
+  on another port): in v645 the production CSS minifier dropped a
+  `translate ... !important` the dev server served, and the knobs hung below
+  their bars on his phone while every dev-server check passed.
+- **Every square button is a squircle.** Martin, 14 Dec 2026, with a picture of
+  one: "Use this squircle design for all square buttons in the app. Remember
+  this in future." Not a rounded rectangle: a superellipse, |x|^3.1 + |y|^3.1 = 1
+  (fitted to his picture's outline), which `border-radius` cannot draw. It is
+  given by `data-squircle` with the button's size in `--sq` (see SQUIRCLES in
+  `src/index.css`): a flat face in the card's colour cut to that shape by a
+  mask, a grey shade down and to the right that follows the cut (a
+  drop-shadow), and a white glow up and to the left (the same shape, blurred),
+  each spreading about a fifth of the button's width. A colour swatch keeps its
+  colour (`data-squircle="swatch"` and `--sq-face`); a button square only on
+  the desktop's tool bar is `data-squircle="md"`. So a NEW square button gets
+  `data-squircle` and `--sq` when it is made. A bare icon with no box is not a
+  square button and stays as it is.
 
 ## Saved designs
 
