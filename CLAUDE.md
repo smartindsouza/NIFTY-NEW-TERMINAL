@@ -17,6 +17,10 @@ Rules Martin has asked to be followed on every change, not only the one where he
 - **Cards are folder cards** (`FolderCard`, or `Card` with a `CardHeader`): the
   title on the tab, a chip on the right, the body in front. Card titles are at
   most three words.
+- **One tab per card, never a card inside a card.** Martin, 15 Dec 2026, with
+  an "Activity" folder card nested in "Latest channel messages": "Every card
+  should have only one tab at the top. Pls remember this". A section inside a
+  card is a sub-heading or a raised tile, not another `FolderCard`.
 - **Keep padding inside cards**: nothing touches a card's edge; screens have 16px
   side padding on the phone (`p-4`).
 - **Small fonts** over big ones.

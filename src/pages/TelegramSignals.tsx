@@ -3,7 +3,7 @@ import { FolderCard } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { Send, Power, Bot, KeyRound, LogOut, RefreshCw, Check, DoorOpen, TrendingUp, ChevronDown, ChevronRight, Activity, ListChecks, Megaphone, MessagesSquare } from 'lucide-react';
+import { Send, Power, Bot, KeyRound, LogOut, RefreshCw, Check, DoorOpen, TrendingUp, ChevronDown, ChevronRight, Activity, ListChecks, Megaphone } from 'lucide-react';
 import FamilyAccountCard from '../components/FamilyAccountCard';
 import GoldenSweepCard from '../components/GoldenSweepCard';
 
@@ -424,17 +424,18 @@ export default function TelegramSignals() {
         )}
       </div>
 
-      {/* what the app is seeing */}
-      <FolderCard icon={<MessagesSquare className="w-4 h-4" />} title="Latest channel messages" className="grid md:grid-cols-2 gap-4">
-        
-        <FolderCard icon={<Activity className="w-4 h-4" />} title="Activity" className="p-4">
-          
-          <div className="space-y-1 max-h-80 overflow-y-auto">
-            {(data?.events || []).map((e: any, i: number) => (
-              <div key={i} className="text-xs flex gap-2"><span className="font-mono text-muted-foreground shrink-0">{t(e.at).slice(0, 5)}</span><span>{e.text}</span></div>
-            ))}
-          </div>
-        </FolderCard>
+      {/* what the app is seeing. ONE CARD, ONE TAB (15 Dec 2026; Martin: "Remove
+          one of the double layered tab at the top. Every card should have only
+          one tab at the top"). This was an "Activity" folder card inside a
+          "Latest channel messages" one, whose list of messages had gone, so it
+          showed two tabs stacked over one list. The list is the app's own
+          events (sweeps, Jodi entries, closes), so "Activity" is the one kept. */}
+      <FolderCard icon={<Activity className="w-4 h-4" />} title="Activity" className="p-4">
+        <div className="space-y-1 max-h-80 overflow-y-auto">
+          {(data?.events || []).map((e: any, i: number) => (
+            <div key={i} className="text-xs flex gap-2"><span className="font-mono text-muted-foreground shrink-0">{t(e.at).slice(0, 5)}</span><span>{e.text}</span></div>
+          ))}
+        </div>
       </FolderCard>
     </div>
   );
