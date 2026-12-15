@@ -37,7 +37,7 @@ export function Fundamentals() {
 
   return (
     <div className="w-full max-w-[1100px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-3 md:space-y-5">
-      <FolderCard icon={<ScanSearch className="w-4 h-4" />} title="Fundamentals" chip="Screener data" chipTone="muted" className="px-3 pb-3 md:px-4 md:pb-4">
+      <FolderCard icon={<ScanSearch className="w-4 h-4" />} title="Fundamentals" chip="Stocks" chipTone="muted" className="px-3 pb-3 md:px-4 md:pb-4">
         {!ready && <LoadingBars variant="figures" rows={3} label="Opening fundamentals" />}
         <iframe
           ref={frame}
