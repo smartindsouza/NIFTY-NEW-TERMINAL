@@ -526,6 +526,26 @@ html.neu input[type='range']::-moz-range-thumb {
 html.neu input[type='range']::-moz-range-track { background: transparent; }
 html.neu { --neu-grip: color-mix(in oklab, var(--foreground) 40%, transparent); }
 
+/* LESS LIGHT ON THE COLOURED BUTTONS AND TABS (15 Dec 2026). Martin, with
+   Home's accent tabs, the Update pill and the ScalperX button in a forest
+   green accent on the dark theme: "There is too much white in the upper side
+   of the colored buttons and tabs. Looks like too much light is getting
+   reflected. Can darken it a little bit." Three things lit their tops, all
+   raised on 14 Dec for a paler accent ("a little brighter shade for the top
+   shadow"); on a deep accent white at those strengths read as a glare:
+   - the crisp line on the top edge, 65% white on buttons and 60% on tabs:
+     now 38% on both (--acc-rim);
+   - the soft fall-off under it, 45% white: now 26% (--acc-rim-soft);
+   - the fill's lighter top-left corner, the accent with 15% white (18% on
+     tabs): now 8% (10% on tabs).
+   One pair of variables, so the buttons, the tabs, the chart page's option
+   tab, the switches' lit halves and ScalperX's Buy buttons stay in step.
+   The bottom rims and the shades they cast are as they were. */
+html.neu {
+    --acc-rim: color-mix(in srgb, white 38%, transparent);
+    --acc-rim-soft: color-mix(in srgb, white 26%, transparent);
+}
+
 /* PRIMARY BUTTONS, FROM MARTIN'S FIRST REFERENCE: the accent fill is soft and
    slightly domed (a touch lighter at the top left, a touch deeper at the
    bottom right, a faint highlight along the top edge), and the button stands
@@ -552,7 +572,7 @@ html.neu { --neu-grip: color-mix(in oklab, var(--foreground) 40%, transparent); 
 html.neu button.bg-primary,
 html.neu button[aria-selected='true'].bg-primary,
 html.neu [data-chipbar] button.rounded-full[aria-selected='true'] {
-    background-image: linear-gradient(145deg, color-mix(in srgb, var(--primary) 85%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 88%, black)) !important;
+    background-image: linear-gradient(145deg, color-mix(in srgb, var(--primary) 92%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 88%, black)) !important;
     border-color: transparent !important;
     /* THEIR SHADE IS BACK (Martin, 13 Dec 2026, with the ScalperX and "Buy at
        Mkt" buttons: "For all these colored buttons throughout the app the
@@ -567,7 +587,7 @@ html.neu [data-chipbar] button.rounded-full[aria-selected='true'] {
        The top light 30% -> 45% white, the bottom shade 55% -> 35%. */
     box-shadow:
         3px 3px 6px var(--neu-shade),
-        inset 0 4px 4px -3px color-mix(in srgb, white 45%, transparent),
+        inset 0 4px 4px -3px var(--acc-rim-soft),
         inset 0 -4px 4px -3px color-mix(in srgb, color-mix(in srgb, var(--primary) 40%, black) 35%, transparent) !important;
 }
 
@@ -599,7 +619,7 @@ html.neu :is(button.bg-primary, [data-chipbar] button.rounded-full[aria-selected
     /* Brighter top, lighter bottom (14 Dec 2026, see the rims above):
        50% -> 65% white, 85% -> 60% dark accent. */
     background: linear-gradient(to bottom,
-        color-mix(in srgb, white 65%, transparent),
+        var(--acc-rim),
         transparent 45%, transparent 55%,
         color-mix(in srgb, color-mix(in srgb, var(--primary) 45%, black) 60%, transparent));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -620,14 +640,14 @@ html.neu :is(button.bg-primary, [data-chipbar] button.rounded-full[aria-selected
    no shade (Martin: "Remove the glow from all colors in the tabs"): its left
    part runs under the title tab's slope, where a shade would show as a smudge. */
 html.neu .fcard-chip {
-    background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 82%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 85%, black));
+    background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 90%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 85%, black));
     /* The top rim only, brighter (Martin, 14 Dec 2026: "Change this for all
        colored buttons as well as colored card tabs (tabs have only the upper
        inner shade)"). The bottom rim is gone: the tab's foot is tucked
        under the body. */
     box-shadow:
-        inset 0 1px 0 color-mix(in srgb, white 60%, transparent),
-        inset 0 4px 4px -3px color-mix(in srgb, white 45%, transparent) !important;
+        inset 0 1px 0 var(--acc-rim),
+        inset 0 4px 4px -3px var(--acc-rim-soft) !important;
 }
 
 /* The chart page's accent tab (the option's name, next to the index's
@@ -637,10 +657,10 @@ html.neu .fcard-chip {
    accent tabs' finish and rims too. */
 @media (max-width: 767px) {
     html.neu [data-chart-head] [data-ctab='opt'] {
-        background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 82%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 85%, black));
+        background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 90%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 85%, black));
         box-shadow:
-            inset 0 1px 0 color-mix(in srgb, white 60%, transparent),
-            inset 0 4px 4px -3px color-mix(in srgb, white 45%, transparent) !important;
+            inset 0 1px 0 var(--acc-rim),
+            inset 0 4px 4px -3px var(--acc-rim-soft) !important;
     }
 }
 
@@ -2575,7 +2595,7 @@ html.light, .light { --bb-groove-c: rgb(140, 155, 180); --bb-groove-a: 0.45; --b
    with a light line beside it, the bar's full height. */
 html.neu [data-seg] > button.bg-primary {
     box-shadow:
-        inset 0 4px 4px -3px color-mix(in srgb, white 45%, transparent),
+        inset 0 4px 4px -3px var(--acc-rim-soft),
         inset 0 -4px 4px -3px color-mix(in srgb, color-mix(in srgb, var(--primary) 40%, black) 35%, transparent) !important;
 }
 html.neu [data-seg] > [data-seg-split] {
@@ -3075,7 +3095,7 @@ html.neu.dark body [data-sr-strip] { background: color-mix(in srgb, var(--card) 
    coloured button casts (THEIR SHADE IS BACK), down and to the right in the
    theme's own shade, and the pills keep a small one of the same. */
 html.neu body [data-scalp-bar] {
-    --sx-fill: linear-gradient(145deg, color-mix(in srgb, var(--primary) 85%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 88%, black));
+    --sx-fill: linear-gradient(145deg, color-mix(in srgb, var(--primary) 92%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 88%, black));
 }
 html.neu body [data-scalp-bar] [data-seg],
 html.neu body [data-scalp-bar] [data-scalp='stepper'] {
@@ -3104,7 +3124,7 @@ html.neu body [data-scalp-bar] [data-seg] > button.bg-primary::after {
     background: var(--sx-fill);
     box-shadow:
         1.5px 2px 3.5px var(--neu-shade),
-        inset 0 3px 3px -2px color-mix(in srgb, white 45%, transparent),
+        inset 0 3px 3px -2px var(--acc-rim-soft),
         inset 0 -3px 3px -2px color-mix(in srgb, color-mix(in srgb, var(--primary) 40%, black) 35%, transparent) !important;
 }
 html.neu body [data-scalp-bar] [data-seg] > button.bg-primary ~ button.bg-primary::after,
@@ -3113,7 +3133,7 @@ html.neu body [data-scalp-bar] :is([data-scalp='buy'], [data-scalp='buy-at']) {
     background-image: var(--sx-fill) !important;
     box-shadow:
         3px 3px 6px var(--neu-shade),
-        inset 0 4px 4px -3px color-mix(in srgb, white 45%, transparent),
+        inset 0 4px 4px -3px var(--acc-rim-soft),
         inset 0 -4px 4px -3px color-mix(in srgb, color-mix(in srgb, var(--primary) 40%, black) 35%, transparent) !important;
 }
 html.neu body [data-scalp-bar] [data-scalp='stepper'] > button {
