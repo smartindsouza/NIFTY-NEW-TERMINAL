@@ -131,7 +131,14 @@ export default function Notifications() {
             one row, so nothing wraps and nothing scrolls sideways. The round icon
             at the left of every notice went with the same message: its label
             (SWAP-SWEEP, ORDER EXEC) already says what kind it is. */}
-        <div className="flex flex-row flex-nowrap lg:flex-col gap-1 pb-2 lg:pb-0 bg-card/60 p-1.5 rounded-xl border border-0">
+        {/* MORE ROOM BETWEEN THEM (Martin, 16 Dec 2026, a picture of the four
+            pills 4pt apart: "Adjust the width of the categories so that there's
+            some more gap between them without needing to scroll horizontally").
+            Each took an equal quarter of the row, so "All" was as wide as
+            "Market alerts" and the row had no room left for gaps. Each is now as
+            wide as its name plus an equal share of what is spare, 12pt apart,
+            and the row still ends at the screen's edge. */}
+        <div className="flex flex-row flex-nowrap lg:flex-col gap-3 lg:gap-1 pb-2 lg:pb-0 bg-card/60 p-1.5 rounded-xl border border-0">
           {[
             { id: "all", label: "All" },
             { id: "divergence", label: "Market alerts" },
@@ -142,7 +149,7 @@ export default function Notifications() {
               key={tab.id}
               onClick={() => setActiveFilter(tab.id as FilterType)}
               className={cn(
-                "flex items-center justify-center lg:justify-start px-3 py-1.5 text-xs rounded-full transition-all font-mono whitespace-nowrap max-lg:flex-1 lg:w-full",
+                "flex items-center justify-center lg:justify-start px-2 lg:px-3 py-1.5 text-xs rounded-full transition-all font-mono whitespace-nowrap max-lg:flex-auto lg:w-full",
                 activeFilter === tab.id
                   ? "bg-primary/10 text-primary border border-primary/20 font-bold"
                   : "text-muted-foreground hover:text-foreground/90 hover:bg-accent hover:text-accent-foreground border border-transparent"
@@ -195,21 +202,24 @@ export default function Notifications() {
 
                   <div className="flex items-start gap-3.5">
                     {/* Meta and Body content */}
-                    <div className="flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className={cn(
-                            "px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider font-mono border whitespace-nowrap",
-                            getNotificationBadgeColor(notif.type)
-                          )}>
-                            {notif.metadata?.source === 'setup-alert'
-                              ? (notif.metadata?.kind === 'breaker' || /breaker/i.test(notif.title) ? 'BREAKER' : 'SWAP-SWEEP')
-                              : getNotificationLabel(notif.type)}
-                          </span>
-                          <h4 className="font-semibold text-sm text-foreground">
-                            {notif.title}
-                          </h4>
-                        </div>
+                    <div className="flex-1 space-y-1.5">
+                      {/* THE TITLE FIRST, ITS LABEL AND TIME UNDER IT (Martin, 16 Dec
+                          2026: "show the notification title text at the top and below
+                          it the SWAP-SWEEP badge with the time etc"). The label stood
+                          in front of the title on one line, so a title of any length
+                          wrapped beside it and began half-way across the card. */}
+                      <h4 className="font-semibold text-sm text-foreground">
+                        {notif.title}
+                      </h4>
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                        <span className={cn(
+                          "px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider font-mono border whitespace-nowrap",
+                          getNotificationBadgeColor(notif.type)
+                        )}>
+                          {notif.metadata?.source === 'setup-alert'
+                            ? (notif.metadata?.kind === 'breaker' || /breaker/i.test(notif.title) ? 'BREAKER' : 'SWAP-SWEEP')
+                            : getNotificationLabel(notif.type)}
+                        </span>
                         <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-mono">
                           <Clock className="w-3 h-3 text-muted-foreground" />
                           <span>{formatDistanceToNow(notif.timestamp)}</span>
