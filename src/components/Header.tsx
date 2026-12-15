@@ -1053,29 +1053,19 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
     cast(pill, 'nonzero', pal.lit, pal.glow, -5, -5, 10);
     cast(pill, 'nonzero', pal.shade, pal.drop, 3, 6, 12);
     cast(pill, 'nonzero', pal.shade, pal.dropPanel, 4, 8, 12);
-    // (under the pocket's mouth for a tab; under the whole of the last tab's pocket, as it was drawn)
-    const lift = pal.dropPanel / (pal.drop + pal.dropPanel - pal.drop * pal.dropPanel);
-    if (domeP && turned > 0.001) cast(domeP, 'nonzero', '0,0,0', lift * turned, 4, 8, 12, 'destination-out');
-    if (mouthP && turned < 0.999) cast(mouthP, 'nonzero', '0,0,0', lift * (1 - turned), 3.4, 8, 12, 'destination-out');
-    // THE PAGE IS DARKEST UNDER EACH FOOT (15 Dec 2026). In his picture the
-    // bar's bottom is one crisp edge from end to end, and it stays one past
-    // the pocket's feet because the bar's shadow on the page pools under
-    // each of them: about a third darker over 20pt, right against the bar,
-    // and gone 9pt down. Here the page under a foot was as light as the
-    // strip above it or lighter, so the bar's bottom edge went out at both
-    // feet and the dark floor beside each read as a hole open at the
-    // bottom. (Each pool sits a point or two right of its foot's end: the
-    // light is from the left. None for the last tab, as its rim was drawn.)
-    if (domeP && turned < 0.999) {
-      for (const x of [endL + 2.3 * u, endR + 1 * u]) {
-        const r = 22 * u, a = pal.pool * (1 - turned);
-        g.save(); g.translate(x, h + 1 * u); g.scale(1, 0.6);
-        const gr = g.createRadialGradient(0, 0, 0, 0, 0, r);
-        gr.addColorStop(0, rgba(pal.shade, a)); gr.addColorStop(0.35, rgba(pal.shade, a * 0.85)); gr.addColorStop(0.7, rgba(pal.shade, a * 0.3)); gr.addColorStop(1, rgba(pal.shade, 0));
-        g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
-        g.restore();
-      }
-    }
+    // ONE EVEN SHADOW UNDER THE WHOLE BAR (15 Dec 2026). Martin, with the page
+    // under both of the pocket's feet marked: "Now I understood what's
+    // bothering me. The shadow below where the curves meet the bottom bar has
+    // a darker shadow on both sides. Make the shadow effect below the bar
+    // evenly spread throughout the bar instead of a darker shadow in the
+    // places marked." Two things made it uneven, both taken from his first
+    // reference picture: the panel's share of the shadow was lifted off
+    // under the pocket's mouth (so the page was lighter there), and a pool
+    // of shade a third darker was laid on the page under each foot (THE
+    // PAGE IS DARKEST UNDER EACH FOOT). Lighter in the middle and darker at
+    // both sides of it is what read as two dark patches. Both are gone: the
+    // bar casts the one shadow, the same from end to end, whichever tab is
+    // open. (`pool` stays in the palettes at no cost; nothing reads it.)
     g.restore();
     // ON THE PANEL. A shade lighter than the floor. Its top and left edge
     // bright: a crisp line right on the edge and a glow that dies away over
