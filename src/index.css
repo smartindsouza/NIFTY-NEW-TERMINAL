@@ -2083,12 +2083,22 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
     [data-chart-head] [data-layout='selector'][data-searching] [data-ctab='opt'] {
         transform: translateY(80px);
     }
-    /* While the option chain is up the option tab stays in view (Martin, 14
-       Dec 2026: "show the option tab in the option chain screen instead of
-       sliding it down"); it used to sink out of sight here as it does for
-       search. The chart page is no layer of its own meanwhile, so the two
-       tabs' lists can come in front of the chain (see SHOWN AGAIN, AND BOTH
-       LISTS IN FRONT in OptionChainSheet). */
+    /* NO OPTION TAB WHILE THE CHAIN IS UP, AND IT POPS (Martin, 15 Dec 2026:
+       "never show the option tab at the top next to spot tab in the option
+       chain screen let it pop out"). Its fourth turn: hidden (27 Nov), slid
+       down as for search (12 Dec), shown (14 Dec), and now gone again, but
+       with the chain's own pop and no slide: it shrinks to six tenths and
+       fades as the chain comes up, and pops back with the chart's buttons as
+       the chain goes (body[data-chain-closing]). It keeps its place in the
+       row, so the index tab does not change width. The chart page is still
+       no layer of its own meanwhile, so the index's list comes in front of
+       the chain. */
+    body[data-chain-open] [data-chart-head] [data-ctab-wrap='opt'] { pointer-events: none; }
+    body[data-chain-open] [data-chart-head] [data-ctab='opt'] { opacity: 0; scale: 0.6; }
+    @media (prefers-reduced-motion: no-preference) {
+        body[data-chain-open] [data-chart-head] [data-ctab='opt'] { animation: chain-btn-out 0.2s ease-in both; }
+        body[data-chain-closing] [data-chart-head] [data-ctab='opt'] { animation: chain-pop 520ms var(--chain-ease) 180ms both; }
+    }
     body[data-chain-open] [data-layout='page']:has([data-chart-head]) { isolation: auto !important; }
 }
 
@@ -3252,11 +3262,8 @@ html.neu body :is([data-chain='all'], [data-chain='expiry']) {
         3px 3px 6px var(--neu-shade),
         -3px -3px 6px var(--neu-glow) !important;
 }
-/* A strike with two labels (Max Pain and an OI wall on one row) has 54pt for
-   the pill and both: the pill is 19 tall there and the gaps 2.5, or the
-   second label would hang into the next row. */
-html.neu body [data-chain-strike]:has(> span:nth-child(3)) { gap: 2.5px; }
-html.neu body [data-chain-strike]:has(> span:nth-child(3)) > [data-chain-strike-num] { height: 19px; }
+/* A strike's labels (MP, OI SUP, OI RES) hang beside its column since 15 Dec
+   2026, so no row's pill is shrunk or moved for them any more. */
 
 /* SQUIRCLES: EVERY SQUARE BUTTON (Martin, 14 Dec 2026, with a picture of one:
    "Use this squircle design for all square buttons in the app. Remember this

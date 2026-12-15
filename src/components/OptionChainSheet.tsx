@@ -294,11 +294,26 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
     return { ce, pe };
   }, [chain, strikes]);
   const a = chain?.analytics || {};
-  const tags = (k: number): [string, string][] => {
-    const out: [string, string][] = [];
-    if (Number(a.maxPain) === k) out.push(['Max Pain', BLUE]);
-    if (Number(a.supportZone?.strikePrice) === k) out.push(['OI Support', GREEN]);
-    if (Number(a.resistanceZone?.strikePrice) === k) out.push(['OI Resistance', RED]);
+  // BESIDE THE STRIKE, NOT UNDER IT (15 Dec 2026). Martin, with a row carrying
+  // both labels: "that particular option strike price is pushed a little
+  // upward. I don't want that to happen. Show the max pain and OI
+  // resistance/support at the right or left of the price. Let max pain be MP
+  // and OI resistance or support be OI RES and OI SUP respectively." The labels
+  // sat under the strike in its own column, so a labelled strike stood higher
+  // than its neighbours (and a row with two shrank its pill to fit). They now
+  // hang off the column's edges at the row's middle, over the empty inner edge
+  // of each side: MP to the left, the OI wall to the right, so the two never
+  // meet and every strike stands at the same height. They take no taps.
+  // With the Greeks on (and on the desktop) the cell beside the strike is half
+  // as wide and its price would be under the label, so there the label is a
+  // size smaller and sits in the row's top corner, above the price.
+  const tags = (k: number): [string, string, 'l' | 'r', string][] => {
+    const out: [string, string, 'l' | 'r', string][] = [];
+    if (Number(a.maxPain) === k) out.push(['MP', BLUE, 'l', 'Max Pain']);
+    if (Number(a.supportZone?.strikePrice) === k) out.push(['OI SUP', GREEN, 'r', 'OI Support']);
+    if (Number(a.resistanceZone?.strikePrice) === k) out.push(['OI RES', RED, 'r', 'OI Resistance']);
+    // Support and resistance on one strike: one each side, MP (if there too) gives way.
+    if (out.filter((t) => t[2] === 'r').length === 2) { out.find((t) => t[0] === 'OI SUP')![2] = 'l'; return out.filter((t) => t[0] !== 'MP'); }
     return out;
   };
   const atmIv = (() => {
@@ -630,21 +645,21 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
             : (
               <div className="relative flex" style={{ height: total }}>
                 {side(false)}
-                <div data-chain-strikecol="" className="relative shrink-0 bg-card" style={{ width: strikeW, height: total }}>
+                <div data-chain-strikecol="" className="relative z-[1] shrink-0 bg-card" style={{ width: strikeW, height: total }}>
                   {strikes.map((k, i) => {
                     const t = tags(k);
                     return (
                       <div key={k} data-chain-strike={k} onClick={() => pick(k, k >= spot ? 'CE' : 'PE')}
-                        className={`absolute inset-x-0 flex flex-col items-center justify-center gap-[5px] border-b border-foreground/[0.07] ${wide ? 'cursor-pointer hover:bg-foreground/[0.05]' : ''}`} style={{ top: rowTop(i), height: rowH }}>
+                        className={`absolute inset-x-0 flex items-center justify-center border-b border-foreground/[0.07] ${wide ? 'cursor-pointer hover:bg-foreground/[0.05]' : ''}`} style={{ top: rowTop(i), height: rowH }}>
                         <span data-chain-strike-num="" className="text-[12px] leading-none font-semibold text-foreground/95 tabular-nums">{k.toLocaleString('en-IN')}</span>
-                        {t.map(([name, color]) => <span key={name} data-chain-tag="" className="px-[6px] h-[15px] flex items-center rounded-[4px] text-[10px] leading-none font-medium text-white whitespace-nowrap" style={{ background: color }}>{name}</span>)}
+                        {t.map(([name, color, at, full]) => <span key={name} data-chain-tag={at} title={full} aria-label={full} className={`absolute ${wide || greeks ? 'top-[1px] h-[10px] text-[8px]' : 'top-1/2 -mt-[7px] h-[14px] text-[9px]'} ${at === 'l' ? 'right-full mr-[3px]' : 'left-full ml-[3px]'} z-[2] pointer-events-none px-[4px] flex items-center rounded-[4px] leading-none font-semibold tracking-[0.02em] text-white whitespace-nowrap`} style={{ background: color }}>{name}</span>)}
                       </div>
                     );
                   })}
                 </div>
                 {side(true)}
                 {/* the index, between the strikes on either side of it */}
-                <div data-chain-rise="rows" className="absolute inset-x-0 pointer-events-none" style={{ top: below * rowH, height: spotH }}>
+                <div data-chain-rise="rows" className="absolute inset-x-0 z-[3] pointer-events-none" style={{ top: below * rowH, height: spotH }}>
                   <div className="absolute inset-x-0 top-1/2 h-px bg-foreground/20" />
                   <div data-chain="spot" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-7 px-[9px] flex items-center gap-[6px] rounded-lg bg-foreground text-background text-[12px] leading-none font-semibold tabular-nums whitespace-nowrap">
                     {spot.toFixed(2)}
