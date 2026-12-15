@@ -51,7 +51,7 @@ async function crawlLists() {
   if (process.env.CRAWL_LIMIT) inds.length = Number(process.env.CRAWL_LIMIT); // for a local test only
   const started = new Date().toISOString();
   state.total = inds.length; state.done = 0;
-  await pool(inds, 2, 600, async (ind) => {
+  await pool(inds, 2, 50, async (ind) => {
     let page = 1, pages = 1;
     do {
       const r = await scr.industryPage(ind.path, page);
@@ -105,7 +105,7 @@ async function run(opts = {}) {
     const todo = store.todo(opts.all ? '9999' : new Date(Date.now() - 20 * 3600 * 1000).toISOString(), FLAT_V);
     state.total = todo.length; state.done = 0;
     // Screener answers 429 above roughly 3 requests a second; this runs at about 1.3 (two a company).
-    await pool(todo, 2, 800, deepOne);
+    await pool(todo, 2, 50, deepOne); // paced by screener.js's one queue
     state.finishedAt = new Date().toISOString();
     store.setMeta('crawl_finished', state.finishedAt);
   } catch (e) {
