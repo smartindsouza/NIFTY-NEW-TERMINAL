@@ -34,11 +34,30 @@ import { cn } from "@/lib/utils"
  * right end used to throw the chosen colour away and the last few steps were
  * all near-white tints nobody could tell apart. The track now ends at
  * LIGHTEST (95), the palest shade that still reads as the colour (the yellow
- * accent #eab308 ends at #fef8e6, a grey at #f2f2f2). A colour already paler
- * than that keeps its own lightness as both ends, so it is never darkened.
+ * accent #eab308 ends at #fef8e6, a grey at #f2f2f2).
+ *
+ * AND A LITTLE DARKER TOO, WITH THE COLOUR A SIXTH OF THE WAY IN (15 Dec 2026).
+ * Martin, circling a place a sixth of the way along the accent's slider: "I
+ * want the sliders knob to sit somewhere here instead of the extreme left.
+ * Because I want the color to go more darker when I move it towards the
+ * left." The picked colour now stands there (AT), and the short stretch to
+ * its left darkens it to half its lightness (DARKEST): mint #b5dfb8 to a
+ * mid green, not to black (he did not want black, 13 Dec). The rest of the
+ * track still lightens it to LIGHTEST. The two sides cover different spans
+ * of lightness, so the input runs over positions (0..STEPS) mapped to
+ * lightness side by side, and the track's shades are laid at their places.
+ * A colour already paler than LIGHTEST stands at the right end, with only
+ * darker shades to its left; a black, with nothing darker, at the left end.
  */
 
 const LIGHTEST = 95
+/** Where on the track the picked colour sits: about a sixth of the way along. */
+const AT = 1 / 6
+/** How dark the left end goes: the picked colour at half its lightness. */
+const DARKEST = 0.5
+/** The input runs over positions 0..STEPS, not lightness: the two sides of the
+ *  picked colour cover different spans of lightness at different rates. */
+const STEPS = 1000
 
 function hexToHsl(hex: string): [number, number, number] | null {
   const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec((hex || "").trim())
@@ -73,26 +92,50 @@ function ShadeSlider({ value, onChange, label, className }: { value: string; onC
   if (!hsl || !base.current) return null
   const { h, s, l: from } = base.current
   const top = Math.max(from, LIGHTEST)
-  const track = `linear-gradient(to right, ${[0, 0.25, 0.5, 0.75, 1].map((t) => hslToHex(h, s, from + (top - from) * t)).join(", ")})`
+  const dark = from * DARKEST
+  // Where the picked colour stands. A colour already as pale as the right end
+  // has nothing to the right, so it stands at the right end and the whole
+  // track darkens it; a black has nothing darker, so it stands at the left
+  // end and the whole track lightens it, as before.
+  const at = top <= from ? 1 : from - dark < 0.5 ? 0 : AT
+  const lAt = (pos: number) => {
+    const t = pos / STEPS
+    if (t <= at) return at > 0 ? dark + (from - dark) * (t / at) : from
+    return from + (top - from) * ((t - at) / (1 - at))
+  }
+  const posOf = (l: number) => {
+    if (l <= from) return at > 0 && from > dark ? Math.max(0, (l - dark) / (from - dark)) * at * STEPS : 0
+    return top > from ? (at + Math.min(1, (l - from) / (top - from)) * (1 - at)) * STEPS : at * STEPS
+  }
+  const atPos = Math.round(at * STEPS)
+  // The track drawn as it maps: three shades across the darker sixth, four
+  // across the rest, each at its own place.
+  const stops: [number, number][] = [[0, lAt(0)], [at / 2, lAt((at / 2) * STEPS)], [at, from],
+    ...[0.25, 0.5, 0.75, 1].map((u): [number, number] => [at + (1 - at) * u, lAt((at + (1 - at) * u) * STEPS)])]
+  const track = `linear-gradient(to right, ${stops.map(([t, l]) => `${hslToHex(h, s, l)} ${(t * 100).toFixed(2)}%`).join(", ")})`
+  // Its own colour, exactly, reads as standing where the picked colour stands:
+  // its lightness rounded on the way in could put the knob a step off it.
+  const pos = value.toLowerCase() === base.current.hex.toLowerCase() ? atPos : Math.round(posOf(hsl[2]))
   return (
     <input
       type="range"
-      min={from}
-      max={top}
-      step={0.5}
-      value={Math.min(top, Math.max(from, Math.round(hsl[2] * 2) / 2))}
+      min={0}
+      max={STEPS}
+      step={1}
+      value={pos}
       aria-label={label ? `${label}, shade` : "Shade"}
       data-shade-slider=""
       onChange={(e) => {
-        // Back at the left end is the picked colour itself, exactly: worked
-        // out again from a rounded lightness it came back one shade off
-        // (#eab308 returned as #e8b108).
-        const v = Math.min(top, Number(e.target.value))
-        const hex = v <= from ? base.current!.hex : hslToHex(h, s, v)
+        // At the picked colour's own place is the picked colour itself,
+        // exactly: worked out again from a rounded lightness it came back one
+        // shade off (#eab308 returned as #e8b108). A step or two either side
+        // of it snaps to it, so a finger can find it again.
+        const v = Number(e.target.value)
+        const hex = Math.abs(v - atPos) <= 4 ? base.current!.hex : hslToHex(h, s, lAt(v))
         wrote.current = hex; onChange(hex)
       }}
       className={cn("shade-slider w-full", className)}
-      style={{ background: track, ["--thumb" as any]: value, ["--f" as any]: top > from ? (Math.min(top, Math.max(from, hsl[2])) - from) / (top - from) : 0 }}
+      style={{ background: track, ["--thumb" as any]: value, ["--f" as any]: pos / STEPS }}
     />
   )
 }
