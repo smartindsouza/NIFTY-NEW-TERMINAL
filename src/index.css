@@ -3429,14 +3429,24 @@ html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: 
         align-items: center !important;
         overflow: visible;
     }
+    /* THE TABS IN SCALPERX'S PLACES (15 Dec 2026). Martin: "Keep the top 2
+       tabs of spot and option in the same position and the same size as the 2
+       tabs in the scalper x screen". They stood 3 in from the page's edge, 14
+       apart, and stopped 62 short of the right for the bias sparkle (169
+       wide on his phone). The sparkle has gone down to the price's lines, and
+       the two are where ScalperX's are (THREE EQUAL GAPS in ChartWorkspace):
+       each 15 in from the screen's edge plus the card width when it is set,
+       and that again between them; 170 wide on his phone (card width 15:
+       30, 30 and 30). The page itself is already the card width in (16 when
+       it is not set), so the row is moved out by the difference. */
     html.neu body [data-flat-chart] [data-chart-head] [data-layout='selector'] {
         filter: none !important;
         clip-path: none !important;
         align-self: stretch;
         align-items: stretch !important;
-        gap: 14px !important;
-        padding: 0 0 0 3px !important;
-        margin: 0 !important;
+        gap: calc(15px + var(--card-gutter, 0px)) !important;
+        padding: 0 !important;
+        margin: 0 calc(15px + var(--card-gutter, 0px) - var(--card-gutter, 16px)) !important;
     }
     /* TWO PILLS OF ONE SIZE (Martin, 14 Dec 2026, with both states side by
        side: "Make these two buttons smaller and of equal width. Currently the
@@ -3530,8 +3540,6 @@ html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: 
         white-space: nowrap;
         pointer-events: none;
     }
-    /* The sparkle stands in the middle of the head's height, at his 395. */
-    html.neu body [data-flat-chart] [data-chart-head] [data-head='context'] { align-self: center !important; margin-top: 0 !important; }
     /* The lists hang just under the pill. */
     html.neu body [data-flat-chart] [data-chart-head] :is([data-index-menu], [data-opt-menu]) { top: calc(100% + 10px) !important; left: 0 !important; right: 0 !important; }
     /* The option list keeps its right edge under its pill and is as wide as
@@ -3564,15 +3572,19 @@ html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: 
     html.neu body [data-flat-chart] [data-chart-head] [data-head='search-field'] [data-search='close'] { height: 40px !important; }
     html.neu body [data-flat-chart] [data-chart-head]:has([data-search-results]) ~ [data-layout='price'] { visibility: hidden; }
 
-    /* THE PRICE, on the page: 27pt in, 24px bold, its change 14.5px. */
+    /* THE PRICE'S TWO LINES, on the page, where ScalperX's are against its
+       tabs (THE CHART PAGE'S TWO LINES in AdvancedChart): the first line's
+       top 27.5 under the tabs (ScalperX's 14 under them and 13.5 into its
+       head), 8 under the second, the words starting under the left tab's
+       edge and the bias squircle ending under the right tab's. Until 15 Dec
+       2026 it was one line, a 24.5px price 29 under the tabs and 24 over the
+       chart. */
     html.neu body [data-flat-chart] [data-layout='price'] {
         background: transparent !important;
-        margin-top: 29px !important;
-        padding-left: 11px !important;
-        padding-bottom: 24px !important;
+        margin-top: 27.5px !important;
+        padding: 0 max(0px, calc(15px + var(--card-gutter, 0px) - var(--card-gutter, 16px))) 8px !important;
+        align-items: flex-start !important;
     }
-    html.neu body [data-flat-chart] [data-layout='price'] [data-head='price'] { font-size: 24.5px !important; font-weight: 600 !important; letter-spacing: 0 !important; }
-    html.neu body [data-flat-chart] [data-layout='price'] [data-head='change'] { font-size: 14.5px !important; font-weight: 500 !important; }
 
     /* THE ROW OF FIVE AND THE TWO PILLS, on the page. The row spans the screen
        less 10pt a side (his first squircle is centred 53pt in), the pills 19. */

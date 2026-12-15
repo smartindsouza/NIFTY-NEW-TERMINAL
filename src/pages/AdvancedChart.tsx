@@ -1366,6 +1366,9 @@ const SCALP_DASH: React.CSSProperties = { backgroundImage: 'repeating-linear-gra
 // under the letters. A text underline cannot be that thin (browsers draw it at
 // least a pixel thick), so it is a half-pixel band of the text's own colour
 // painted across the name's 18px line, 15.6px down.
+// ScalperX's face (ChartWorkspace.tsx sets it on its whole screen), for the
+// chart page's two lines, which are ScalperX's (THE CHART PAGE'S TWO LINES).
+const SCALP_FACE = "'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 const SCALP_NAME_LINE: React.CSSProperties = {
   backgroundImage: 'linear-gradient(currentColor, currentColor)', backgroundRepeat: 'no-repeat',
   backgroundSize: '100% 0.5px', backgroundPosition: '0 15.6px',
@@ -1830,13 +1833,9 @@ const isDataWindow = (unixSeconds: number): boolean => {
 // format. Renders ONLY during the NSE session (09:15 -> 15:40 IST, Mon-Fri) and
 // disappears outside it. Self-contained so the per-second state change
 // re-renders this pill alone, never the (very large) chart component.
-const IstSessionClock = () => {
-  const [now, setNow] = useState<number>(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-
+// The time in India as the clock shows it ("01:34:14 PM"), and whether the
+// NSE session is open at that moment.
+const istClockAt = (now: number) => {
   // IST is UTC+5:30 with no DST, so this offset is exact (same approach the
   // canvas badges use).
   const ist = new Date(now + 5.5 * 60 * 60 * 1000);
@@ -1850,6 +1849,16 @@ const IstSessionClock = () => {
   const ampm = h24 >= 12 ? 'PM' : 'AM';
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
   const clock = `${two(h12)}:${two(ist.getUTCMinutes())}:${two(ist.getUTCSeconds())} ${ampm}`;
+  return { clock, marketOpen };
+};
+
+const IstSessionClock = () => {
+  const [now, setNow] = useState<number>(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const { clock, marketOpen } = istClockAt(now);
 
   // Only visible while the Indian market is open.
   if (!marketOpen) return null;
@@ -1872,6 +1881,32 @@ const IstSessionClock = () => {
           during the NSE session, and the app has no other time zone on screen.
           Dropping it gives the line back about 28pt. The hover title still
           says IST. */}
+    </span>
+  );
+};
+
+// THE TIME, AS THE FIRST OF THE CHART PAGE'S TWO LINES (15 Dec 2026). Martin,
+// with a picture of ScalperX's head ("SENSEX" over "84,625.11 197.57 ▲
+// (0.23%)"): "Use this layout to display the spot price percentage change and
+// the time (2 lines as shown) in the chart screen". The index's name is on the
+// tab above, so the line the name has on ScalperX holds the time, in that
+// line's type. It is there all day, unlike the clock it replaces, which hid
+// outside the session: an empty first line would drop the price 18pt each
+// evening and leave a hole over it. The dot says which: green and beating
+// while the market is open, grey when it is shut.
+const SessionTimeLine = () => {
+  const [now, setNow] = useState<number>(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const { clock, marketOpen } = istClockAt(now);
+  return (
+    <span data-quote="time" data-open={marketOpen ? '' : undefined}
+      title={marketOpen ? 'Indian market open (IST)' : 'Indian market closed (IST)'}
+      className="inline-flex items-center gap-[5px] select-none whitespace-nowrap tabular-nums">
+      <span className={`w-[6px] h-[6px] rounded-full shrink-0 ${marketOpen ? 'bg-emerald-400 animate-pulse' : 'bg-foreground/30'}`} />
+      {clock}
     </span>
   );
 };
@@ -16891,12 +16926,16 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       // On the ScalpPro screen the line is written the way Lemonn writes it:
       // "25,291.10 146.80 ▲ (0.58%)" and "61.10 -0.90 ▼ (1.45%)" — no rupee
       // sign, the change first, the percentage in brackets without a sign.
-      const text = px > 0 ? `${isReferenceChartRef.current || scalp ? '' : '₹'}${fmt(px)}` : '—';
+      // The chart page's line is Lemonn's now as well (see THE CHART PAGE'S
+      // TWO LINES, where it is drawn): its change is in the same three pieces,
+      // and that is how it is told apart here.
+      const lemonn = scalp || !!cEl?.querySelector('[data-chg]');
+      const text = px > 0 ? `${isReferenceChartRef.current || lemonn ? '' : '₹'}${fmt(px)}` : '—';
       if (pEl.textContent !== text) pEl.textContent = text;
       if (!cEl) return;
       const prev = prevSessionCloseRef.current;
       let ct = '', color = '';
-      if (scalp) {
+      if (lemonn) {
         // ScalpPro's line is Lemonn's: "146.80 ▲ (0.58%)", the triangle drawn
         // (see the pane's two lines). It sits on the middle of the figures:
         // 2.3px up from the baseline it is laid on, turned over for a fall.
@@ -16930,6 +16969,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
         // usual NIFTY line has 22pt to spare. The sign on the points stays,
         // so they still read as the change. PinnedQuote copies only up to the
         // "%", so the pinned line is unaffected.
+        // (Since 15 Dec 2026 the phone's chart page writes Lemonn's line, the
+        // branch above, as Martin asked with ScalperX's head as the picture:
+        // "197.57 ▲ (0.23%)", the points bare and the percentage bracketed.
+        // This line is what a chart without the three pieces would show.)
         ct = `${d >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(2)}% ${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}`;
         color = accentMapped(d >= 0 ? '#10b981' : '#f43f5e');
       }
@@ -18573,32 +18616,11 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             )}
           </div>
 
-          {/* PHONE HEADER, right: the globe (17 Nov 2026). Market context was a
-              pull tab on the chart's right edge, half-way down; Martin: "move the
-              sidebar globe icon to the top right of the screen where the search
-              icon appeared previously". So it is a button in the box search had
-              here (36px, 2px margin), and the pull tab is not drawn on a phone
-              (MarketContext.tsx). The panel itself lives in that component and
-              opens when it hears this event. */}
-          {/* THE BIAS BUTTON IS HERE NOW, AND THE GLOBE IS GONE (18 Nov 2026).
-              Martin: "remove the globe icon to display the side bar and instead
-              make the side bar appear by swiping from the edge of the screen in
-              the mobile app ... Move the bias icon to the from the chart to the
-              top where the globe icon is currently. Remove the outline of the
-              bias icon and keep only the icon". The box is the globe's own (36px,
-              2px margin), so the tabs are no wider or narrower for it; the icon
-              stands in it bare. The sidebar comes in with a swipe from the
-              screen's right edge (MarketContext.tsx). */}
-          {!isPane && !phoneSearchOpen && (
-            <span data-head="context" className="md:hidden shrink-0 self-start mt-[24px] h-10 w-9 mr-0.5 flex items-center justify-center">
-              {/* 4 left of its box's middle: the corner it stands in runs from
-                  the option tab's edge (374) to the screen's (430), middle 402,
-                  and the box's middle is 406 (18 Nov 2026; Martin: "The bias
-                  button is still not centered at the top right between the
-                  screen edge and the options tab"). */}
-              <BiasButton plain className="h-9 w-9 -translate-x-[4px]" />
-            </span>
-          )}
+          {/* The bias check stood here, bare in the tab row's right-hand corner
+              (18 Nov 2026), until 15 Dec 2026, when Martin asked for it "down
+              to the opposite side of these texts with a squircle button design
+              like in the scalper X screen": it is at the end of the price's two
+              lines now (THE CHART PAGE'S TWO LINES), and the tabs have its room. */}
 
           {/* The old tab strip is retired — the dropdowns above replace it on every
               size. Kept rendered but hidden rather than deleted in the same commit
@@ -20182,29 +20204,37 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                corners and top edge still show (a solid row would square them
                off); the chart below gains the 20px. The price starts 20px in
                from the card's edge instead of 10, clear of the body's corner. */
-            <div data-layout="price" className="relative z-[4] md:hidden shrink-0 flex items-end justify-between gap-3 pl-5 pr-2.5 pt-0 pb-1.5 -mt-5" style={{ background: 'linear-gradient(to bottom, transparent 20px, var(--card) 20px)' }}>
-              <div className="min-w-0 flex items-baseline gap-2 whitespace-nowrap">
-                <span ref={headPriceRef} data-head="price" className="text-[22px] leading-7 font-bold tracking-tight text-foreground tabular-nums">—</span>
-                <span ref={headChangeRef} data-head="change" className="text-[11px] font-semibold tabular-nums" />
+            /* THE CHART PAGE'S TWO LINES (15 Dec 2026). Martin, with a picture of
+               ScalperX's head (the index's name over "84,625.11 197.57 ▲
+               (0.23%)", the squircles to the right): "Use this layout to display
+               the spot price percentage change and the time (2 lines as shown)
+               in the chart screen. Also bring the bias button down to the
+               opposite side of these texts with a squircle button design like
+               in the scalper X screen". So this row is ScalperX's head (see A
+               SCALPPRO PANE'S TWO LINES): the time where ScalperX has the name
+               (the name is on the tab above), then the price, the points, the
+               triangle and the percentage in brackets, in ScalperX's face and
+               sizes (Manrope 12px, 18pt lines), filled by the same paint loop
+               (it tells this line by its three pieces). It was one line of a
+               24.5px price, a 14.5px change and the clock at its right end,
+               which on a big SENSEX day ran into each other (v682, v687).
+               The bias check is ScalperX's 31.5pt squircle at the other end,
+               centred where ScalperX's are against its lines; it stood bare in
+               the corner of the tab row until now, and that room has gone to
+               the tabs (THE TABS IN SCALPERX'S PLACES, src/index.css). */
+            <div data-layout="price" data-chart-quote="" className="relative z-[4] md:hidden shrink-0 flex items-end justify-between gap-3 pl-5 pr-2.5 pt-0 pb-1.5 -mt-5" style={{ background: 'linear-gradient(to bottom, transparent 20px, var(--card) 20px)', fontFamily: SCALP_FACE }}>
+              <div className="min-w-0 flex flex-col">
+                <div className="flex items-center h-[18px] text-[12px] leading-[18px] font-[650] text-foreground"><SessionTimeLine /></div>
+                <div className="flex items-baseline gap-[5px] h-[18px] whitespace-nowrap text-[12px] leading-[18px]">
+                  <span ref={headPriceRef} data-head="price" className="font-medium text-foreground">—</span>
+                  <span ref={headChangeRef} data-head="change" className="inline-flex items-baseline gap-1 font-normal">
+                    <span data-chg="amt" />
+                    <svg data-chg="arrow" width="8" height="4" viewBox="0 0 8 4" aria-hidden="true" className="shrink-0" style={{ display: 'none' }}><path d="M0 4 H8 L4 0 Z" fill="currentColor" /></svg>
+                    <span data-chg="pct" />
+                  </span>
+                </div>
               </div>
-              {/* The clock ends where the price axis's figures end, 13.3 in from the
-                  screen's edge (18 Nov 2026; Martin: "move it a little inwards to
-                  align with the strike price but align it with the right edge of
-                  strike price"). Measured: the figures' ink ends at 402.7 of 430
-                  with five digits, and as far in with six in his picture. */}
-              <div className="shrink-0 mr-[13.3px] [&>span]:!text-xs"><IstSessionClock /></div>
-              {/* THE BIAS BUTTON on the index chart (BiasCheck.tsx): Lemonn's
-                  33pt square, centred on this line so the line keeps its height.
-                  ABOVE THE PRICES (17 Nov 2026). Martin, with a picture of it
-                  16pt in from the edge: "move the bias card icon a little to
-                  wards the left and make it sit directly over the strike
-                  price. It looks a little off." It is centred over the price
-                  axis's figures, whose middle is 40.7pt in from the screen's
-                  edge (measured on his picture, and the same on any width: the
-                  axis keeps to the right edge) — 24.2pt from the edge to the
-                  button's, of which the page's own margin is 4. ScalperX's is
-                  where it was ("The scalperX screen icon does not require any
-                  changes"). */}
+              <BiasButton squircle className="shrink-0 self-start mt-[4.25px] h-[31.5px] w-[31.5px]" />
             </div>
           )}
 

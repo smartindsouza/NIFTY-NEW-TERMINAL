@@ -151,7 +151,8 @@ function BiasSheet({ note, onClose }: { note: BiasNote; onClose: () => void }) {
 
 /** The button: Lemonn's 33pt square, dark navy going lighter to the right, a
  *  blue-grey edge, the chart-line in blue. `className` places and sizes it. */
-export function BiasButton({ className = '', plain = false }: { className?: string; /** Only the icon: no box, no edge (the phone chart's header). */ plain?: boolean }) {
+export function BiasButton({ className = '', plain = false, squircle = false }: { className?: string; /** Only the icon: no box, no edge. */ plain?: boolean;
+  /** A squircle, as the square buttons are (src/index.css, SQUIRCLES): the chart page's, which is ScalperX's 31.5pt one (15 Dec 2026). */ squircle?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<BiasNote | null>(null);
   const run = async () => {
@@ -176,10 +177,11 @@ export function BiasButton({ className = '', plain = false }: { className?: stri
   };
   return (
     <>
-      <button type="button" data-bias="button" aria-label="Check bias" title="Check bias" aria-busy={busy}
+      <button type="button" data-bias="button" data-squircle={squircle ? '' : undefined} aria-label="Check bias" title="Check bias" aria-busy={busy}
         onClick={() => { void run(); }}
         className={`flex items-center justify-center active:opacity-60 ${plain ? '' : 'rounded-[6px] border active:opacity-80'} ${className}`}
         style={plain ? { color: 'var(--primary)' } : {
+          ...(squircle ? { ['--sq' as string]: '31.5px' } : {}),
           // Mixed with the theme's own colours, not with dark greys: in the light
           // theme the box was a black square on a white chart (18 Nov 2026).
           background: 'linear-gradient(90deg, color-mix(in srgb, var(--primary) 3%, var(--background)) 0%, color-mix(in srgb, var(--primary) 12%, var(--card)) 15%, color-mix(in srgb, var(--primary) 26%, var(--card)) 50%, color-mix(in srgb, var(--primary) 20%, var(--card)) 100%)',
