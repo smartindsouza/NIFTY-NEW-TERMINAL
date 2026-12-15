@@ -671,6 +671,8 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
   const canvas = useRef<HTMLCanvasElement | null>(null);
   // a second canvas, never shown, that the lit wall's shade is drawn on first (see THE LIT WALL)
   const aside = useRef<HTMLCanvasElement | null>(null);
+  // (the two canvases the feet's softening is made on: see THE CORNERS AT THE FEET ARE AS SOFT)
+  const softRef = useRef<HTMLCanvasElement | null>(null), smallRef = useRef<HTMLCanvasElement | null>(null);
   // Which theme's strengths. The theme is a class on <html>, changed from
   // Settings without this component hearing of it any other way.
   const [light, setLight] = useState(() => typeof document !== 'undefined' && document.documentElement.classList.contains('light'));
@@ -1164,8 +1166,18 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
         g.save(); g.beginPath(); g.rect(leftSide ? -10 : centre, -10, leftSide ? centre + 10 : w + 20 - centre, h + 20); g.clip(); draw(); g.restore();
       };
       // (measured from the panel's bottom edge, so they keep their places on the feet)
-      const fadeL = fade(pal.lit, 0, bot - 8.4 * u, 0, bot - 0.15 * u, [[0, 1], [1, 0]]);
-      const fadeR = fade(pal.lit, 0, bot - 19.9 * u, 0, bot - 7 * u, [[0, 1], [1, 0]]);
+      // (Both die out well above the foot, slowly at first, 15 Dec 2026:
+      // Martin, with both feet ringed, "Make the top line a little smoother
+      // like the remaining part of it which stretches along the bar. They
+      // look very sharp at the moment". Down the left this line ran on to
+      // 0.15pt above the panel's bottom edge, so round the foot's bend the
+      // edge had a crisp bright rim that the edge along the bar, which has
+      // none, did not; down the right it stopped 7pt up but still
+      // abruptly. Now each is gone 9pt above the bottom edge, fading over
+      // the 12pt before that, on an eased curve so there is no visible end.)
+      const easeOut: [number, number][] = [[0, 1], [0.3, 0.8], [0.6, 0.4], [0.85, 0.12], [1, 0]];
+      const fadeL = fade(pal.lit, 0, bot - 21 * u, 0, bot - 9 * u, easeOut);
+      const fadeR = fade(pal.lit, 0, bot - 21 * u, 0, bot - 9 * u, easeOut);
       half(true, () => { line(1.3, fadeL, pal.edge * 0.6); line(0.7, fadeL, pal.edge * 0.4); });
       half(false, () => { line(1.3, fadeR, pal.edge * 0.6); line(0.7, fadeR, pal.edge * 0.4); });
       const glint = g.createRadialGradient(glintAt[0], glintAt[1], 0, glintAt[0], glintAt[1], 30 * u);
@@ -1215,6 +1227,7 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
     // strip runs on under the panel, mirrored.
     g.save(); g.clip(pill); g.clip(lowP);
     const BAND = [4.3, 3.6, 2.9, 2.2, 1.5, 0.8];          // the band's shade, laid on in layers that narrow towards the edge
+    const BAND_LIFT = light ? 0.12 : 0.025;               // see THE BAND ROUND THE FEET AS LIGHT AS THE STRIP
     const nu = 1 - turned;                                // how much of a foot there is: none of the right one for the last tab
     {
       // The strip's shade belongs under the PANEL. It lay across the
@@ -1259,14 +1272,39 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
           // tab's, hence the little more of it as the pocket turns. The
           // right foot goes as the pocket turns into the last tab's, which
           // has none.)
-          for (const [far, near, k] of [[endL - run, endL, 1 + 0.08 * turned], [endR + run, endR, nu]]) {
+          // THE PANEL'S BOTTOM EDGE RUNS ON TO THE ENDS OF THE BAR (15 Dec
+          // 2026). Martin, with that edge traced in red from each foot out
+          // to the bar's ends: "Why can't we continue this upper line
+          // towards the ends of the bar and make it disappear at the
+          // corners of the bar." The strip came in over the last 22pt
+          // before a foot and was gone beyond that, so the edge above it
+          // showed as a line only beside the pocket and stopped short in
+          // the middle of the next tab. Now the strip lies under the panel
+          // all the way: at `LINE` of its strength from where the bar's
+          // round end begins, rising to full over the same last 22pt as
+          // before, and fading to nothing over 24pt into each corner, where
+          // the bar's own curve takes over.
+          // AS SOFT BY THE FEET AS ALONG THE BAR (Martin, the same day, with
+          // both feet ringed on the screenshot: "Make the top line a little
+          // smoother like the remaining part of it which stretches along the
+          // bar. They look very sharp at the moment compared to the extended
+          // line"). The strip rose to full strength over the last 22pt
+          // before each foot, so the edge was crisp and dark there and soft
+          // further out. It keeps the soft strength right up to the foot,
+          // where the band round the corner takes over (lifted to the same
+          // shade in the light theme: see THE BAND ROUND THE FEET).
+          const LINE = 0.6, ends = 18 * u;
+          for (const [far, near, k] of [[Math.min(ends, endL - run), endL, 1 + 0.08 * turned], [Math.max(w - ends, endR + run), endR, nu]]) {
             if (k <= 0.001) continue;
+            const len = Math.abs(near - far), r = run / len, t1 = Math.min(0.5, 24 * u / len), keep = r < 0.95;
             for (const [d0, d1, n] of rows) {
               const layers: [string, number][] = [[pal.shade, pal.footShade], [pal.lit, pal.band]];
               for (let i = 0; i < n; i++) layers.push([pal.shade, 0.05 * pal.bandShade]);
               const [rgb, A] = over(layers), y0 = snap(bot + d0 * u), y1 = snap(bot + d1 * u);
-              g.fillStyle = fade(rgb, far, 0, near, 0, [[0, 0], [0.35, 0.27 * A * k], [0.65, 0.67 * A * k], [0.8, 0.93 * A * k], [0.95, A * k], [1, A * k]]);
-              g.fillRect(Math.min(far, near), y0, run, y1 - y0);
+              g.fillStyle = fade(rgb, far, 0, near, 0, keep
+                ? [[0, 0], [t1, LINE * A * k], [1, LINE * A * k]]
+                : [[0, 0], [0.35, 0.27 * A * k], [0.65, 0.67 * A * k], [0.8, 0.93 * A * k], [0.95, A * k], [1, A * k]]);
+              g.fillRect(Math.min(far, near), y0, len, y1 - y0);
             }
           }
         }
@@ -1387,8 +1425,65 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
       const bandDark = fade(pal.shade, centre + reach * 0.2, 0, centre + reach * 0.55, 0, [[0, 1], [1, turned]]);
       line(5, bandLit, pal.band);
       for (const wd of BAND) line(wd, bandDark, 0.05 * pal.bandShade);
+      // THE BAND ROUND THE FEET AS LIGHT AS THE STRIP ALONG THE BAR (light
+      // theme, 15 Dec 2026). Martin, with both feet ringed: "In the light
+      // version the shadow between the 2 lines in a bit darker near the
+      // curves. So it does not blend in well with the rest of the bottom
+      // bar." Measured: the strip along the bar is 201 to 203 of 255;
+      // round each foot's bend the band, which carries the pocket's floor
+      // shadows as well, came to 188 to 197. So in the light theme the
+      // band's lower bend is lifted by that much: a light stroke along the
+      // edge, inside the pocket, as wide as the band, coming in from 12pt
+      // above the panel's bottom edge to all of it at the edge. The dark
+      // theme had the same, by less (23 to 26 round the bend against 29 to
+      // 31 along the bar), and is lifted by as much.
+      {
+        g.save(); g.beginPath(); g.rect(-10, bot - 12 * u, w + 20, h); g.clip();
+        line(5, fade(pal.lit, 0, bot - 12 * u, 0, bot, [[0, 0], [0.5, 0.35], [0.85, 0.85], [1, 1]]), BAND_LIFT);
+        g.restore();
+      }
     }
     g.restore();
+    // THE CORNERS AT THE FEET ARE AS SOFT AS THE LINE ALONG THE BAR (15 Dec
+    // 2026). Martin, with both of the pocket's feet ringed: "Make the top
+    // line a little smoother like the remaining part of it which stretches
+    // along the bar. They look very sharp at the moment compared to the
+    // extended line". Along the bar the panel's bottom edge and the strip
+    // under it are shades that fade into each other; round each foot's
+    // bend the same edge is drawn by the wall's band, a stroke with crisp
+    // sides, so the corners read as sharp drawn lines beside a soft one.
+    // So each foot's lower bend is drawn again, blurred, over itself: the
+    // canvas is copied down to a third of its size and back up (a blur
+    // that Safari draws too, where a canvas filter is not to be had), and
+    // that copy is let through by a soft round mask on the bend, all of it
+    // at the middle and none 12pt out, so there is no edge to where the
+    // softening stops. Nothing above the bend changes, nor the line out
+    // along the bar.
+    if (domeP) {
+      const soft = softRef.current ?? (softRef.current = document.createElement('canvas'));
+      const k = 3, sw = Math.max(1, Math.round(W / k)), sh = Math.max(1, Math.round(H / k));
+      if (soft.width !== W || soft.height !== H) { soft.width = W; soft.height = H; }
+      const small = smallRef.current ?? (smallRef.current = document.createElement('canvas'));
+      if (small.width !== sw || small.height !== sh) { small.width = sw; small.height = sh; }
+      const sc = small.getContext('2d'), so = soft.getContext('2d');
+      if (sc && so) {
+        sc.imageSmoothingEnabled = true; sc.clearRect(0, 0, sw, sh); sc.drawImage(cv, 0, 0, sw, sh);
+        so.setTransform(1, 0, 0, 1, 0, 0); so.clearRect(0, 0, W, H);
+        so.imageSmoothingEnabled = true; so.globalCompositeOperation = 'source-over'; so.drawImage(small, 0, 0, W, H);
+        so.globalCompositeOperation = 'destination-in';
+        so.setTransform(dpr, 0, 0, dpr, mx * dpr, MT * dpr);
+        // (the left foot in every shape; the right one goes as the pocket turns into the last tab's, which has none)
+        const feet: [number, number, number][] = [[endL + 3 * u, bot + 0.5 * u, 1]];
+        if (nu > 0.001) feet.push([endR - 3 * u, bot + 0.5 * u, nu]);
+        for (const [x, y, a] of feet) {
+          const r = 12 * u, gr = so.createRadialGradient(x, y, 0, x, y, r);
+          gr.addColorStop(0, `rgba(0,0,0,${a * 0.85})`); gr.addColorStop(0.45, `rgba(0,0,0,${a * 0.6})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          so.fillStyle = gr; so.fillRect(x - r, y - r, 2 * r, 2 * r);
+        }
+        so.setTransform(1, 0, 0, 1, 0, 0); so.globalCompositeOperation = 'source-over';
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(soft, 0, 0); g.restore();
+      }
+    }
   }, [w, h, mx, mb, low, dome, edge, right, mouth, glow, endL, endR, wallL, wallR[0], wallR[1], pal, glintAt[0], glintAt[1], footR[0], footR[1], centre, turned]);
   if (!w || !h) return null;
   return (
