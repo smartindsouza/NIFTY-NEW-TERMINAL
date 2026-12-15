@@ -18,3 +18,15 @@ kind (reported / calculated / end-of-day price / approximate); a missing figure
 is null with a reason, never a guess. `db.js` keeps one record per stock in a JSON
 file on the service's volume (`DATA_DIR=/data`); no native modules. `/api/universe` serves the list and
 the page filters and sorts it in the browser.
+
+## Score and valuation (Phase 2, 16 Dec 2026)
+
+`scoring.js` marks six categories 0-100 (weights 20/20/20/15/15/10, changeable
+on the page and kept in the browser) from the same flat record the screener
+stores, so a change to the rules needs no re-crawl. Each measure is a straight
+line between a printed "0" level and "100" level. Caps: governance red flags,
+very heavy debt, negative equity, illiquidity and missing key figures hold the
+total at 49 or 64 whatever the rest says. `valuation()` reads P/E against the
+industry, the closest competitors and the stock's own 5-year median, PEG, and a
+labelled value estimate; "Undervalued" is never given on P/E alone. A new raw
+field means bumping `FLAT_V` in metrics.js, which makes the crawl re-read all.

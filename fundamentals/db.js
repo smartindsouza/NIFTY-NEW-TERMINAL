@@ -41,8 +41,9 @@ module.exports = {
   fail(p) { const s = data.stocks[p]; if (s) { s.fail = (s.fail || 0) + 1; touch(); } },
   all() { return Object.entries(data.stocks).map(([p, s]) => ({ path: p, name: s.name, industry: s.industry, list: s.list || {}, listAt: s.listAt, deep: s.deep || null, deepAt: s.deepAt || null })); },
   // Not read since `before`, never-read ones first, oldest next.
-  todo(before) {
-    return Object.entries(data.stocks).filter(([, s]) => (!s.deepAt || s.deepAt < before) && (s.fail || 0) < 4)
+  get: (p) => data.stocks[p] || null,
+  todo(before, v) {
+    return Object.entries(data.stocks).filter(([, s]) => (!s.deepAt || s.deepAt < before || !s.deep || s.deep.v !== v) && (s.fail || 0) < 4)
       .sort((a, b) => (a[1].deepAt || '').localeCompare(b[1].deepAt || '')).map(([p]) => p);
   },
   counts() {

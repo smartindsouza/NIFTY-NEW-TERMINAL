@@ -149,15 +149,33 @@ function build(d, extra = {}) {
     put('delivery', 'Delivery share of volume', del.length ? Math.round(del.reduce((s, x) => s + x[2].delivery, 0) / del.length) : null, { unit: '%', kind: 'price', period: `${del.length} trading days` });
   }
 
+  // ---- inputs for the score and the valuation (Phase 2)
+  put('roe3', 'ROE, 3-year average', g.roe?.['3 Years'], { unit: '%', period: `3 yrs to ${lastYear}` });
+  const opmRow = row(pl, 'OPM %');
+  const opmA = opmRow ? ai.map((i) => opmRow[i]).filter(fin).slice(-5) : [];
+  put('opmAvg5', 'Operating margin, 5-year average', opmA.length >= 3 ? r1(opmA.reduce((x, y) => x + y, 0) / opmA.length) : null, { unit: '%', kind: 'calc', period: `${opmA.length} yrs to ${lastYear}`, why: isFin ? 'Not meaningful for a bank or lender' : 'Fewer than 3 years of margins' });
+  let deThen = null;
+  if (!isFin && eqCap && res && bor && bor.length >= 4) { const i = bor.length - 4, e = (eqCap[i] || 0) + (res[i] || 0); if (e > 0 && fin(bor[i])) deThen = bor[i] / e; }
+  put('deChg3', 'Debt to equity, change in 3 years', fin(de) && fin(deThen) ? r2(de - deThen) : null, { unit: '×', kind: 'calc', period: bs && bs.dates.length >= 4 ? `${bs.dates[bs.dates.length - 4]} to ${bsDate}` : '', why: isFin ? 'Not meaningful for a bank or lender' : 'Needs 3 years of balance sheets with positive equity' });
+  const fcfA = (row(cf, 'Free Cash Flow') || []).filter(fin).slice(-5);
+  put('fcfPos', 'Years with positive free cash flow', !isFin && fcfA.length >= 3 ? Math.round((fcfA.filter((x) => x > 0).length / fcfA.length) * 100) : null, { unit: `% of last ${fcfA.length}`, kind: 'calc', period: `to ${cfDate}`, why: isFin ? 'Not meaningful for a bank or lender' : 'Fewer than 3 years of cash flows' });
+  put('ret1y', 'Share price, 1 year', g.price?.['1 Year'], { unit: '%', kind: 'price', period: priceP });
+  if (extra.dma) {
+    put('dma50', '50-day average price', extra.dma.dma50, { unit: '₹', kind: 'price', period: priceP });
+    put('dma200', '200-day average price', extra.dma.dma200, { unit: '₹', kind: 'price', period: priceP });
+  }
+  if ('medPE' in extra) put('medPE', 'Its own median P/E, 5 years', extra.medPE, { unit: '×', kind: 'price', period: `5 yrs to ${today}`, why: 'No P/E history (too new, or loss-making)' });
+
   return { financial: isFin, metrics: m, periods: { year: lastYear, ttm, balanceSheet: bsDate, quarter: qDate, shareholding: shpDate, price: today } };
 }
 
 // The few numbers the screener's list needs, in short keys (one row per stock).
-const FLAT = ['price', 'mcap', 'pe', 'pb', 'peg', 'roe', 'roce', 'opm', 'npm', 'sales3', 'sales5', 'salesTTM', 'profit3', 'profit5', 'profitTTM', 'eps3', 'eps5', 'qSales', 'qProfit', 'de', 'icov', 'cashConv', 'cfo', 'fcf', 'divYield', 'promoter', 'promoterChg', 'fii', 'dii', 'pledge', 'dilution', 'avgVol', 'avgValue', 'high52', 'low52'];
+const FLAT = ['price', 'mcap', 'pe', 'pb', 'peg', 'roe', 'roce', 'opm', 'npm', 'sales3', 'sales5', 'salesTTM', 'profit3', 'profit5', 'profitTTM', 'eps3', 'eps5', 'qSales', 'qProfit', 'de', 'icov', 'cashConv', 'cfo', 'fcf', 'divYield', 'promoter', 'promoterChg', 'fii', 'dii', 'pledge', 'dilution', 'avgVol', 'avgValue', 'high52', 'low52', 'eps', 'roa', 'leverage', 'roe3', 'opmAvg5', 'deChg3', 'fcfPos', 'ret1y', 'dma50', 'dma200', 'medPE'];
+const FLAT_V = 2; // bump when a field is added: the crawl then re-reads every stock
 function flat(d, built) {
-  const o = { n: d.name, p: d.path, s: d.nse || d.bse || d.path.split('/')[2], ind: d.industry || '', sec: d.sector || d.broadIndustry || '', fin: built.financial ? 1 : 0 };
+  const o = { n: d.name, p: d.path, s: d.nse || d.bse || d.path.split('/')[2], ind: d.industry || '', sec: d.sector || d.broadIndustry || '', fin: built.financial ? 1 : 0, v: FLAT_V };
   for (const k of FLAT) o[k] = built.metrics[k] ? built.metrics[k].v : null;
   return o;
 }
 
-module.exports = { build, flat, FLAT };
+module.exports = { build, flat, FLAT, FLAT_V };

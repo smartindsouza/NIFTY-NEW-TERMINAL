@@ -7,7 +7,8 @@ const path = require('path');
 const Anthropic = require('@anthropic-ai/sdk');
 const scr = require('./screener');
 const { analyse } = require('./analysis');
-const { build } = require('./metrics');
+const { build, flat } = require('./metrics');
+const scoring = require('./scoring');
 const store = require('./db');
 const crawl = require('./crawl');
 const compression = require('compression');
@@ -35,10 +36,25 @@ async function load(p) {
     scr.schedule(d.id, 'Other Assets', d.consolidated).catch(() => null),
     scr.schedule(d.id, 'Other Liabilities', d.consolidated).catch(() => null),
     scr.schedule(d.id, 'Borrowings', d.consolidated).catch(() => null),
-    scr.chart(d.id, 'Price-Volume', 30).catch(() => null),
+    scr.chart(d.id, 'Price-DMA50-DMA200-Volume', 30).catch(() => null),
   ]);
-  const fund = build(d, Object.assign({ otherAssets: oa, otherLiabilities: ol, borrowings: bb }, ch ? { volume: ch.Volume, price: ch.Price } : {}));
-  return { data: d, analysis: a, peers, fund };
+  const peh = await scr.chart(d.id, 'Price to Earning-Median PE', 1825).catch(() => null);
+  const lastOf = (x) => (x && x.length ? x[x.length - 1][1] : null);
+  const medPE = peh ? lastOf(peh['Median PE']) : null;
+  const fund = build(d, Object.assign({ otherAssets: oa, otherLiabilities: ol, borrowings: bb, medPE }, ch ? { volume: ch.Volume, price: ch.Price, dma: { dma50: lastOf(ch.DMA50), dma200: lastOf(ch.DMA200) } } : {}));
+  // The score and the valuation, from the same flat record the screener uses.
+  const o = flat(d, fund); o.deep = 1;
+  const row = universe().rows.find((r) => r.p === d.path);
+  const sym = d.path.split('/')[2];
+  o.indPE = row && row.indPE != null ? row.indPE : (a.peerMedianPE != null ? Math.round(a.peerMedianPE * 10) / 10 : null);
+  // Closest competitors: the five nearest in market cap on the industry's list.
+  const others = peers.filter((x) => x.symbol !== sym && x['Market Capitalization'] > 0);
+  const near = others.sort((x, y) => Math.abs(Math.log(x['Market Capitalization'] / (o.mcap || 1))) - Math.abs(Math.log(y['Market Capitalization'] / (o.mcap || 1)))).slice(0, 5);
+  const pp = near.map((x) => x['Price to Earning']).filter((x) => x > 0 && x < 500);
+  o.peerPE = pp.length >= 3 ? Math.round(median(pp) * 10) / 10 : null;
+  const sc = scoring.score(o);
+  const peHist = peh && peh['Price to Earning'] ? { dates: peh['Price to Earning'].map((x) => x[0]), pe: peh['Price to Earning'].map((x) => x[1]), median: medPE } : null;
+  return { data: d, analysis: a, peers, fund, score: sc, peHist, rivals: near.map((x) => x.name), indPESource: row && row.indPE != null ? 'all companies in the industry' : 'the industry’s largest companies' };
 }
 
 app.get('/api/search', wrap(async (req, res) => {
@@ -82,7 +98,15 @@ function universe() {
   const byInd = {};
   for (const o of rows) if (o.pe > 0 && o.pe < 500) (byInd[o.ind] = byInd[o.ind] || []).push(o.pe);
   for (const o of rows) { const a = byInd[o.ind]; o.indPE = a && a.length >= 3 ? Math.round(median(a) * 10) / 10 : null; }
-  const v = { rows, status: crawl.status() };
+  for (const o of rows) {
+    if (!o.deep) { o.score = null; continue; }
+    const sc = scoring.score(o);
+    o.sc = {}; for (const k of Object.keys(sc.cats)) o.sc[k] = sc.cats[k].score;
+    o.cap =2 > 3 ? 0 : o.cap; o.scap = sc.cap; o.scorable = sc.scorable ? 1 : 0; o.score = sc.score;
+    o.val = { Undervalued: 'U', 'Fairly valued': 'F', Overvalued: 'O' }[sc.valuation.verdict] || '';
+    o.mos = sc.valuation.iv ? sc.valuation.iv.mos : null;
+  }
+  const v = { rows, status: crawl.status(), weights: scoring.WEIGHTS, noData: scoring.NO_DATA_MARK };
   uniCache = { t: Date.now(), v };
   return v;
 }
@@ -112,7 +136,8 @@ app.post('/api/verdict', wrap(async (req, res) => {
   const facts = {
     company: d.name, industry: d.industry, broadIndustry: d.broadIndustry, about: d.about,
     keyNumbers: d.top, growthCAGR: d.growth,
-    scorecard: a.checks.map((c) => ({ check: c.label, value: c.value, rating: c.status })),
+    score: { outOf100: out.score.score, band: out.score.band, heldDownBy: out.score.caps.map((c) => c.why), categories: Object.values(out.score.cats).map((c) => ({ name: c.name, score: c.score, measures: c.params.map((p) => ({ measure: p.label, value: p.value, marks: p.pts, unavailable: p.why })) })) },
+    valuation: { verdict: out.score.valuation.verdict, why: out.score.valuation.explain, measures: out.score.valuation.signals.map((x) => ({ measure: x.label, value: x.value, reads: x.read, note: x.note })), intrinsicValueEstimate: out.score.valuation.iv },
     quarterly: compact(d.quarters, 8), annualPL: compact(d.pl, 7), balanceSheet: compact(d.bs, 5),
     cashFlow: compact(d.cf, 5), ratios: compact(d.ratios, 5), shareholding: compact(d.shareholding, 5),
     peers: peers.slice(0, 8).map((x) => ({ name: x.name, pe: x['Price to Earning'], mcapCr: x['Market Capitalization'], roce: x['Return on capital employed'], qtrSalesGrowth: x['YOY Quarterly sales growth'], qtrProfitGrowth: x['YOY Quarterly profit growth'] })),
@@ -121,7 +146,7 @@ app.post('/api/verdict', wrap(async (req, res) => {
   const msg = await client.messages.create({
     model: MODEL,
     max_tokens: 4000,
-    system: 'You are a careful equity research analyst for Indian listed companies. All money figures are in Rs crore unless noted. Use only the data given; do not invent numbers or news. Write for a smart non-specialist in plain English, short sentences, no jargon without a quick explanation. Do not tell the reader to buy or sell. Reply with JSON only, no code fences.',
+    system: 'The score, its caps and the valuation verdict in the data are computed by fixed rules: explain and use them, do not contradict or re-rate them. You are a careful equity research analyst for Indian listed companies. All money figures are in Rs crore unless noted. Use only the data given; do not invent numbers or news. Write for a smart non-specialist in plain English, short sentences, no jargon without a quick explanation. Do not tell the reader to buy or sell. Reply with JSON only, no code fences.',
     messages: [{
       role: 'user',
       content: `Fundamental data:\n${JSON.stringify(facts)}\n\nReturn JSON with exactly these keys:\n` +

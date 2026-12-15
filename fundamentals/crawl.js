@@ -9,7 +9,7 @@
 // NEVER runs in market hours (09:00-15:45 IST, Mon-Fri): it pauses and resumes.
 const scr = require('./screener');
 const store = require('./db');
-const { build, flat } = require('./metrics');
+const { build, flat, FLAT_V } = require('./metrics');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const state = { running: false, phase: 'idle', done: 0, total: 0, errors: 0, startedAt: null, finishedAt: store.meta('crawl_finished'), note: '' };
@@ -67,13 +67,22 @@ async function crawlLists() {
   store.setMeta('lists_at', started);
 }
 
+const lastOf = (a) => (a && a.length ? a[a.length - 1][1] : null);
 async function deepOne(p) {
   const d = await scr.company(p, { fresh: true });
   if (!d) { store.fail(p); return; }
-  let ch = null;
-  try { ch = await scr.chart(d.id, 'Price-Volume', 30, { fresh: true }); } catch (e) { if (e.status === 429 || e.status === 403) throw e; /* otherwise volume stays unavailable */ }
-  const b = build(d, ch ? { volume: ch.Volume, price: ch.Price } : {});
-  store.saveDeep(p, flat(d, b));
+  const stop = (e) => { if (e.status === 429 || e.status === 403) throw e; return null; }; // otherwise the figure stays unavailable
+  const ch = await scr.chart(d.id, 'Price-DMA50-DMA200-Volume', 30, { fresh: true }).catch(stop);
+  // A 5-year median P/E moves slowly: read it once a week, not every night.
+  const prev = store.get(p)?.deep;
+  let medPE = prev?.medPE ?? null, medPEAt = prev?.medPEAt || null;
+  if (!medPEAt || Date.now() - new Date(medPEAt).getTime() > 7 * 864e5) {
+    const pe = await scr.chart(d.id, 'Price to Earning-Median PE', 1825, { fresh: true }).catch(stop);
+    if (pe) { medPE = lastOf(pe['Median PE']); medPEAt = new Date().toISOString(); }
+  }
+  const b = build(d, Object.assign({ medPE }, ch ? { volume: ch.Volume, price: ch.Price, dma: { dma50: lastOf(ch.DMA50), dma200: lastOf(ch.DMA200) } } : {}));
+  const f = flat(d, b); f.medPEAt = medPEAt;
+  store.saveDeep(p, f);
 }
 
 async function run(opts = {}) {
@@ -84,10 +93,10 @@ async function run(opts = {}) {
     await crawlLists();
     state.phase = 'companies';
     // Everything not refreshed in the last 20 hours, never-read ones first.
-    const todo = store.todo(opts.all ? '9999' : new Date(Date.now() - 20 * 3600 * 1000).toISOString());
+    const todo = store.todo(opts.all ? '9999' : new Date(Date.now() - 20 * 3600 * 1000).toISOString(), FLAT_V);
     state.total = todo.length; state.done = 0;
     // Screener answers 429 above roughly 3 requests a second; this runs at about 1.3 (two a company).
-    await pool(todo, 2, 900, deepOne);
+    await pool(todo, 2, 800, deepOne);
     state.finishedAt = new Date().toISOString();
     store.setMeta('crawl_finished', state.finishedAt);
   } catch (e) {

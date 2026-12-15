@@ -181,6 +181,27 @@ td.nm{max-width:170px;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .fm .v{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .fm .v.na{font-weight:500;color:var(--ink2)}
 .kd{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:1px 6px;border-radius:99px;margin-left:4px;color:var(--ink2);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+/* SCORE AND VALUATION (Phase 2, 16 Dec 2026): category bars pressed into the
+   card with a raised fill, the weights panel, and the valuation card. */
+.cats{margin-top:14px;display:grid;gap:9px}
+.cat{display:grid;grid-template-columns:1fr 34px;gap:4px 10px;align-items:center;font-size:12px}
+.cat .nm2{display:flex;justify-content:space-between;gap:8px;color:var(--ink2)} .cat .nm2 b{color:var(--ink);font-weight:600}
+.cat .sc{grid-row:span 2;text-align:right;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.track{height:8px;border-radius:99px;box-shadow:inset 2px 2px 4px var(--shade),inset -2px -2px 4px var(--glow);overflow:hidden}
+.track i{display:block;height:100%;border-radius:99px}
+.h2r{margin-left:auto}
+.wts{display:grid;grid-template-columns:1fr 64px;gap:8px 10px;align-items:center;margin-top:12px;font-size:12px;color:var(--ink2)}
+.wts .field{width:100%;text-align:right;padding:0 10px}
+.capbox{font-size:12px;margin-top:12px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--bad) 12%,var(--card));box-shadow:inset 2px 2px 5px var(--shade),inset -2px -2px 5px var(--glow)}
+.capbox div+div{margin-top:4px}
+.cath{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:16px 0 2px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);font-weight:700}
+.cath:first-child{margin-top:0} .cath b{font-size:13px;color:var(--ink);letter-spacing:0}
+.hh{display:grid;grid-template-columns:1fr;gap:10px 20px;margin-bottom:14px}
+@media(min-width:700px){.hh{grid-template-columns:1fr 1fr}}
+.hh ul{margin:4px 0 0;padding-left:18px;font-size:12px} .hh li{margin:2px 0}
+.vpill{display:inline-block;padding:3px 12px;border-radius:99px;font-size:12px;font-weight:700;box-shadow:2px 2px 4px var(--shade),-2px -2px 4px var(--glow)}
+.ivbox{margin-top:12px;padding:12px;border-radius:14px;box-shadow:inset 2px 2px 5px var(--shade),inset -2px -2px 5px var(--glow)}
+.ivbox .big{font-size:15px;font-weight:700}
 /* In the terminal's frame: the page shows through, and room is kept round the
    cards for their shade and glow, which the frame's edge would otherwise cut. */
 body.embed{background:transparent}
@@ -288,12 +309,15 @@ window.addEventListener('popstate', () => { const u = new URLSearchParams(locati
 
 const TAG = { g: ['✓', 'Good'], a: ['!', 'OK'], r: ['✕', 'Weak'], na: ['–', 'N/A'] };
 
-function render({ data: d, analysis: a, peers, fund }) {
+let LAST = null;
+function render(payload) {
+  const { data: d, analysis: a, peers, fund, score: sc, peHist } = payload;
+  const aiKeep = LAST && LAST.data.path === d.path && $('#ai') ? $('#ai').innerHTML : null;
+  LAST = payload;
+  const total = myScore(sc);
   charts.forEach((c) => c.destroy()); charts = [];
   document.title = d.name + ' · Fundamentals';
   const t = d.top;
-  const col = a.score >= 70 ? 'var(--good)' : a.score >= 50 ? 'var(--warn)' : 'var(--bad)';
-  const counts = { g: 0, a: 0, r: 0 }; a.checks.forEach((c) => counts[c.status] !== undefined && counts[c.status]++);
   const range = t['52w High'] && t['Current Price'] ? Math.round((t['Current Price'] / t['52w High'] - 1) * 100) : null;
 
   $('#main').innerHTML = `
@@ -313,24 +337,13 @@ function render({ data: d, analysis: a, peers, fund }) {
   </div>
 
   <div class="top">
-    <div class="card">
-      <h2>Health score</h2>
-      <div class="score">
-        <div class="ring" style="--p:${a.score ?? 0};--c:${col}"><div>${a.score ?? '—'}</div></div>
-        <div><div class="verdict">${esc(a.verdict)}</div>
-          <div class="legend3"><span><span class="tag g">✓</span>${counts.g} good</span><span><span class="tag a">!</span>${counts.a} OK</span><span><span class="tag r">✕</span>${counts.r} weak</span></div>
-          <div class="sub" style="margin-top:6px">Out of 100, from ${a.checks.filter((c) => c.status !== 'na').length} checks${a.financial ? ' (bank / lender rules)' : ''}.</div>
-        </div>
-      </div>
-    </div>
+    ${scoreCard(sc, total)}
     <div class="card ai" id="ai"><h2>AI analysis</h2><div class="loading" style="padding:10px;text-align:left">Claude is reading the numbers…</div></div>
   </div>
 
-  <div class="card"><h2>Scorecard</h2><div class="checks">
-    ${a.checks.map((c) => `<div class="chk"><div class="ic ${c.status}" aria-hidden="true">${TAG[c.status][0]}</div><div style="flex:1">
-      <div class="t"><span class="lab">${esc(c.label)}</span><span class="val">${esc(c.value)}<span class="tag ${c.status}">${TAG[c.status][1]}</span></span></div>
-      <div class="note">${esc(c.note)}</div></div></div>`).join('')}
-  </div></div>
+  ${valuationCard(sc.valuation, payload)}
+
+  ${breakdownCard(sc)}
 
   ${fundCard(fund, d.fetchedAt)}
 
@@ -374,7 +387,8 @@ function render({ data: d, analysis: a, peers, fund }) {
   });
   showTable($('#tabs button')?.dataset.t || 'pl');
 
-  drawCharts(a.series, a.financial);
+  if (aiKeep) $('#ai').innerHTML = aiKeep;
+  drawCharts(a.series, a.financial, peHist);
 }
 
 // ---------- charts ----------
@@ -412,8 +426,14 @@ function addChart(title, sub, cfg) {
 const bar = (label, data, color) => ({ label, data, backgroundColor: color, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 26, categoryPercentage: 0.8, barPercentage: 0.9 });
 const line = (label, data, color) => ({ label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, tension: 0.25, spanGaps: true });
 
-function drawCharts(s, fin) {
+function drawCharts(s, fin, peHist) {
   const y = s.years;
+  if (peHist && peHist.pe.length > 10) {
+    const lab = peHist.dates.map((x) => { const [yy, mm] = x.split('-'); return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][mm - 1] + " '" + yy.slice(2); });
+    const ds = [Object.assign(line('P/E', peHist.pe, C.s1), { pointRadius: 0 })];
+    if (peHist.median) ds.push(Object.assign(line('Its 5-year median', peHist.pe.map(() => peHist.median), C.s2), { pointRadius: 0, borderDash: [5, 4] }));
+    addChart('P/E over 5 years', 'Price ÷ earnings, weekly, against its own median', { type: 'line', unit: '×', data: { labels: lab, datasets: ds }, options: { scales: { x: { grid: { display: false }, border: { color: C.grid }, ticks: { maxRotation: 0, autoSkipPadding: 30 } }, y: { grid: { color: C.grid }, border: { display: false }, ticks: { maxTicksLimit: 5 } } } } });
+  }
   addChart(fin ? 'Revenue' : 'Sales', '₹ crore, yearly', { type: 'bar', data: { labels: y, datasets: [bar(fin ? 'Revenue' : 'Sales', s.sales, C.s1)] } });
   addChart('Net profit', '₹ crore, yearly', { type: 'bar', data: { labels: y, datasets: [bar('Net profit', s.profit, C.s1)] } });
   if (s.opm.some((v) => v != null)) addChart(fin ? 'Financing margin' : 'Operating margin', '% of sales', { type: 'line', unit: '%', data: { labels: y, datasets: [line(fin ? 'Financing margin' : 'Operating margin', s.opm, C.s1)] } });
@@ -432,6 +452,83 @@ function drawCharts(s, fin) {
   }
 }
 function sh(x) { return String(x).replace(/^Mar 20/, "'").replace(/^(\w{3}) 20(\d\d)$/, "$1 '$2"); }
+
+
+// ======================= SCORE AND VALUATION (Phase 2) =======================
+const CATN = { p: 'Profitability', g: 'Growth', h: 'Financial health', v: 'Valuation', m: 'Management and governance', l: 'Liquidity and price trend' };
+const W0 = { p: 20, g: 20, h: 20, v: 15, m: 15, l: 10 }, NO_DATA = 40;
+let W = Object.assign({}, W0);
+try { const w = JSON.parse(localStorage.getItem('wts') || 'null'); if (w) for (const k in W0) if (Number.isFinite(w[k]) && w[k] >= 0) W[k] = w[k]; } catch { }
+const customW = () => Object.keys(W0).some((k) => W[k] !== W0[k]);
+// The weighted total with the chosen weights; caps (red flags, missing data) still apply.
+function weigh(cats, cap, scorable) {
+  if (!scorable) return null;
+  let s = 0, w = 0; for (const k in W) { s += (cats[k] != null ? cats[k] : NO_DATA) * W[k]; w += W[k]; }
+  return w ? Math.min(Math.round(s / w), cap) : null;
+}
+const myScore = (sc) => weigh(Object.fromEntries(Object.entries(sc.cats).map(([k, c]) => [k, c.score])), sc.cap, sc.scorable);
+const bandOf = (n) => (n == null ? 'Not enough data' : n >= 80 ? 'Strong candidate' : n >= 65 ? 'Worth researching' : n >= 50 ? 'Needs caution' : 'Avoid / investigate further');
+const colOf = (n) => (n == null ? 'var(--line)' : n >= 65 ? 'var(--good)' : n >= 50 ? 'var(--warn)' : 'var(--bad)');
+const stOf = (n) => (n == null ? 'na' : n >= 67 ? 'g' : n >= 34 ? 'a' : 'r');
+function scoreCard(sc, total) {
+  const wsum = Object.values(W).reduce((a, b) => a + b, 0) || 1;
+  return `<div class="card" id="scorecard">
+    <h2>Score<button class="pillbtn h2r" id="wbtn">Weights</button></h2>
+    <div class="score">
+      <div class="ring" style="--p:${total ?? 0};--c:${colOf(total)}"><div>${total ?? '—'}</div></div>
+      <div><div class="verdict">${esc(bandOf(total))}</div>
+        <div class="sub" style="margin-top:4px">${total == null ? esc(sc.reason || '') : `Out of 100${sc.financial ? ', on bank / lender measures' : ''}${customW() ? ', with your own weights' : ''}. 80+ strong candidate · 65–79 worth researching · 50–64 needs caution · under 50 avoid or investigate.`}</div>
+      </div>
+    </div>
+    ${sc.caps.length ? `<div class="capbox">${sc.caps.map((c) => `<div><b>Held at ${c.max} or less:</b> ${esc(c.why)}</div>`).join('')}<div class="sub">Red flags and missing figures cap the score. Strong growth or returns cannot buy them back.</div></div>` : ''}
+    <div class="cats">${Object.entries(sc.cats).map(([k, c]) => `<div class="cat" title="${esc(c.notes.join(' '))}"><div class="nm2"><b>${CATN[k]}</b><span>${Math.round((W[k] / wsum) * 100)}% of score</span></div><div class="sc" style="color:${colOf(c.score)}">${c.score ?? '—'}</div><div class="track"><i style="width:${c.score ?? 0}%;background:${colOf(c.score)}"></i></div></div>`).join('')}</div>
+    <div id="wpanel" style="display:none">
+      <div class="wts">${Object.keys(W0).map((k) => `<label>${CATN[k]}</label><input class="field" type="number" inputmode="numeric" min="0" data-w="${k}" value="${W[k]}">`).join('')}</div>
+      <div class="rowf"><button class="pillbtn" id="wreset">Back to standard (20 / 20 / 20 / 15 / 15 / 10)</button></div>
+      <div class="sub" style="margin-top:8px">How much each part counts. Your weights are kept on this device and used in the Screener’s Score column too. They need not add up to 100.</div>
+    </div>
+  </div>`;
+}
+function breakdownCard(sc) {
+  const li = (a) => a.map((m) => `<li><b>${esc(m.label)}</b> ${esc(m.value || '')} <span class="sub">(${m.pts}/100)</span></li>`).join('');
+  return `<div class="card"><h2>Score breakdown</h2>
+    ${sc.helped.length || sc.hurt.length ? `<div class="hh"><div><div class="cath"><span>Helped most</span></div><ul>${li(sc.helped) || '<li class="sub">Nothing stands out</li>'}</ul></div><div><div class="cath"><span>Hurt most</span></div><ul>${li(sc.hurt) || '<li class="sub">Nothing stands out</li>'}</ul></div></div>` : ''}
+    ${Object.entries(sc.cats).map(([k, c]) => `<div class="cath"><span>${CATN[k]}</span><b style="color:${colOf(c.score)}">${c.score == null ? 'Not enough data' : c.score + ' / 100'}</b></div>
+      <div class="checks">${c.params.map((p) => { const st = stOf(p.pts); return `<div class="chk" title="${esc(p.scale)}"><div class="ic ${st}" aria-hidden="true">${TAG[st][0]}</div><div style="flex:1">
+        <div class="t"><span class="lab">${esc(p.label)}</span><span class="val">${p.pts == null ? '<span class="sub">Not available</span>' : esc(p.value || '') + `<span class="tag ${st}">${p.pts}/100</span>`}</span></div>
+        <div class="note">${esc(p.pts == null ? p.why : (p.note ? p.note + '. ' : '') + p.scale + '.')}</div></div></div>`; }).join('')}</div>
+      ${c.notes.map((n) => `<div class="sub" style="margin-top:6px">${esc(n)}</div>`).join('')}`).join('')}
+    <div class="sub" style="margin-top:14px">Each measure is marked 0–100 on a straight line between the two levels shown under it. A category’s mark is the average of its measures, weighted by importance. “Not available” measures are left out of the average and never counted as bad; a category with too little data counts as ${NO_DATA}.</div>
+  </div>`;
+}
+function valuationCard(v, payload) {
+  const RD = { cheap: ['g', 'Low'], fair: ['a', 'In line'], rich: ['r', 'High'], na: ['na', 'N/A'] };
+  const vc = v.verdict === 'Undervalued' ? 'var(--good)' : v.verdict === 'Overvalued' ? 'var(--bad)' : v.verdict === 'Fairly valued' ? 'var(--warn)' : 'var(--ink2)';
+  const iv = v.iv;
+  return `<div class="card"><h2>Valuation<span class="vpill h2r" style="color:${vc}">${esc(v.verdict)}</span></h2>
+    <div style="margin-bottom:10px">${esc(v.explain)}</div>
+    <div class="checks">${v.signals.map((x) => { const [st, word] = RD[x.read]; return `<div class="chk"><div class="ic ${st}" aria-hidden="true">${TAG[st][0]}</div><div style="flex:1">
+      <div class="t"><span class="lab">${esc(x.label)}</span><span class="val">${x.value == null ? '<span class="sub">Not available</span>' : esc(x.value) + `<span class="tag ${st}">${word}</span>`}</span></div>
+      <div class="note">${esc(x.note)}${x.k === 'peer' && payload.rivals && payload.rivals.length ? ' (' + esc(payload.rivals.join(', ')) + ')' : ''}${x.k === 'ind' && x.value ? ', taken across ' + esc(payload.indPESource || '') : ''}</div></div></div>`; }).join('')}</div>
+    ${iv ? `<div class="ivbox"><div class="big">Estimated value ₹${fmt(iv.value, iv.value < 100 ? 2 : 0)} a share <span class="kd">Estimate</span></div>
+      <div class="sub" style="margin-top:4px">Margin of safety ${iv.mos}%: the price is ${iv.mos >= 0 ? iv.mos + '% below' : Math.abs(iv.mos) + '% above'} this estimate. How it is worked out: earnings of ₹${fmt(iv.eps, 2)} a share grown ${iv.growth}% a year for ${iv.years} years (the slower of the 3- and 5-year profit growth, never above 15%), valued at a P/E of ${iv.exitPE} (the lower of its own and its industry’s median, kept between 8 and 25), brought back to today at ${iv.discount}% a year. It is a rough guide that moves a lot with those three inputs, not a target price.</div></div>` : `<div class="sub" style="margin-top:10px">No value estimate: it needs positive earnings, a growth record and a P/E to anchor on.</div>`}
+    <div class="sub" style="margin-top:10px">Low = P/E 20%+ under the comparison, PEG of 1 or less, or 25%+ margin of safety. High = P/E 25%+ over, PEG of 2 or more, or price 25%+ over the estimate. “Undervalued” needs at least two Low readings, none High, one of them growth-based (PEG or margin of safety), and a sound business (ROE 10%+, profit growing). A low P/E alone never gets that label.</div>
+  </div>`;
+}
+document.addEventListener('click', (e) => {
+  if (e.target.id === 'wbtn') { const p = $('#wpanel'); p.style.display = p.style.display === 'none' ? 'block' : 'none'; }
+  if (e.target.id === 'wreset') { W = Object.assign({}, W0); try { localStorage.removeItem('wts'); } catch { } reweigh(true); }
+});
+document.addEventListener('change', (e) => {
+  const k = e.target.dataset && e.target.dataset.w; if (!k) return;
+  const v = Number(e.target.value); W[k] = Number.isFinite(v) && v >= 0 ? v : W0[k];
+  try { localStorage.setItem('wts', JSON.stringify(W)); } catch { }
+  reweigh(true);
+});
+function reweigh(keepOpen) {
+  if (U) for (const o of U.rows) o.score = o.sc ? weigh(o.sc, o.scap, o.scorable) : null;
+  if (LAST) { render(LAST); if (keepOpen && $('#wpanel')) $('#wpanel').style.display = 'block'; }
+}
 
 // ======================= FUNDAMENTALS LIST (stock page) =======================
 const KIND = { reported: 'Reported', calc: 'Calculated', price: 'End-of-day price', approx: 'Approximate' };
@@ -476,8 +573,8 @@ const CAPS = { L: 'Large', M: 'Mid', S: 'Small', X: 'Micro' };
 const nf = (o) => !o.fin;
 const PRESETS = {
   all: { name: 'All stocks', rule: 'Every stock in the list. Add your own filters below.', test: () => true, sort: ['mcap', -1] },
-  strong: { name: 'Fundamentally strong', rule: 'ROE 15%+, sales and profit growing 10%+ a year over 5 years, and (for non-lenders) ROCE 15%+, debt under half of equity, 70%+ of profit arriving as cash.', need: ['roe', 'sales5', 'profit5'], test: (o) => o.roe >= 15 && o.sales5 >= 10 && o.profit5 >= 10 && (o.fin || (o.roce >= 15 && o.de != null && o.de <= 0.5 && o.cashConv >= 70)), sort: ['roe', -1] },
-  under: { name: 'Undervalued', rule: 'Never on P/E alone: P/E below its industry’s median AND PEG of 1 or less AND ROE 12%+ AND profit grew over 3 years AND debt no more than equity.', need: ['pe', 'indPE', 'peg', 'roe', 'profit3'], test: (o) => o.pe > 0 && o.pe < o.indPE && o.peg > 0 && o.peg <= 1 && o.roe >= 12 && o.profit3 > 0 && (o.fin || (o.de != null && o.de <= 1)), sort: ['peg', 1] },
+  strong: { name: 'Fundamentally strong', rule: 'Sorted by score. ROE 15%+, sales and profit growing 10%+ a year over 5 years, and (for non-lenders) ROCE 15%+, debt under half of equity, 70%+ of profit arriving as cash.', need: ['roe', 'sales5', 'profit5'], test: (o) => o.roe >= 15 && o.sales5 >= 10 && o.profit5 >= 10 && (o.fin || (o.roce >= 15 && o.de != null && o.de <= 0.5 && o.cashConv >= 70)), sort: ['score', -1] },
+  under: { name: 'Undervalued', rule: 'Stocks whose valuation verdict is Undervalued: at least two measures (P/E against its industry, P/E against its own 5-year median, PEG, margin of safety) read low, none high, one of them growth-based, and the business is sound (ROE 10%+, profit growing). Never on P/E alone. Sorted by margin of safety.', need: ['pe'], test: (o) => o.val === 'U', sort: ['mos', -1] },
   growth: { name: 'High growth', rule: 'Sales and profit both growing 20%+ a year over 3 years, ROE 12%+, and the last 12 months still growing.', need: ['sales3', 'profit3', 'roe'], test: (o) => o.sales3 >= 20 && o.profit3 >= 20 && o.roe >= 12 && (o.salesTTM == null || o.salesTTM > 0), sort: ['profit3', -1] },
   small: { name: 'Small-cap opportunities', rule: 'Small and micro caps of ₹300 Cr or more with ROE 15%+, profit growing 15%+ a year over 3 years, low debt and at least ₹0.5 Cr traded a day.', need: ['roe', 'profit3', 'mcap'], test: (o) => (o.cap === 'S' || o.cap === 'X') && o.mcap >= 300 && o.roe >= 15 && o.profit3 >= 15 && (o.fin || (o.de != null && o.de <= 0.5)) && (o.avgValue == null || o.avgValue >= 0.5), sort: ['profit3', -1] },
   penny: { name: 'Penny stocks', rule: 'Share price at or under the limit. This is a list, not a recommendation.', need: ['price'], test: (o, st) => o.price > 0 && o.price <= st.penny, sort: ['avgValue', -1], penny: true },
@@ -485,16 +582,18 @@ const PRESETS = {
   div: { name: 'Dividend', rule: 'Dividend yield 3%+, profit not shrinking over 5 years, and (for non-lenders) debt no more than equity.', need: ['divYield', 'profit5'], test: (o) => o.divYield >= 3 && o.profit5 >= 0 && (o.fin || (o.de != null && o.de <= 1)), sort: ['divYield', -1] },
 };
 const FILTERS = [
+  ['score', 'Score (0–100)', 'The weighted score out of 100. Only companies whose page has been read have one.'], ['mos', 'Margin of safety %', 'How far the price is below (+) or above (−) the estimated value. An estimate.'],
   ['price', 'Share price ₹'], ['mcap', 'Market cap ₹ Cr'], ['roe', 'ROE %'], ['roce', 'ROCE %'], ['sales3', 'Sales growth 3y %'], ['profit3', 'Profit growth 3y %'],
   ['eps3', 'EPS growth 3y %'], ['pe', 'P/E'], ['pb', 'P/B'], ['peg', 'PEG'], ['de', 'Debt to equity'], ['promoter', 'Promoter holding %'],
   ['pledge', 'Promoter pledge %', 'Only pledges large enough for Screener to warn about are known. A stock with no warning counts as 0.'],
   ['divYield', 'Dividend yield %'], ['avgValue', 'Traded a day ₹ Cr', 'Average value of shares traded a day over the last month: the liquidity.'], ['avgVol', 'Volume a day, shares'],
 ];
+const VALW = { U: 'Under', F: 'Fair', O: 'Over' };
 const COLS = [
-  ['price', 'Price', 2], ['mcap', 'Mkt cap Cr', 0], ['pe', 'P/E', 1], ['pb', 'P/B', 1], ['peg', 'PEG', 2], ['roe', 'ROE %', 1], ['roce', 'ROCE %', 1],
+  ['score', 'Score', 0], ['val', 'Value', 0], ['price', 'Price', 2], ['mcap', 'Mkt cap Cr', 0], ['pe', 'P/E', 1], ['pb', 'P/B', 1], ['peg', 'PEG', 2], ['roe', 'ROE %', 1], ['roce', 'ROCE %', 1],
   ['sales3', 'Sales 3y %', 0], ['profit3', 'Profit 3y %', 0], ['de', 'Debt/Eq', 2], ['promoter', 'Promoter %', 1], ['divYield', 'Div yld %', 2], ['avgValue', 'Traded/day Cr', 2],
 ];
-const TIPS = { pe: 'Price ÷ earnings per share (last 12 months)', pb: 'Price ÷ book value per share', peg: 'P/E ÷ profit growth a year. Around 1 or less means the price is modest for the growth.', roe: 'Profit as % of shareholders’ money', roce: 'Operating profit as % of all capital used (not shown for lenders)', sales3: 'Sales growth a year over 3 years', profit3: 'Profit growth a year over 3 years', de: 'Borrowings ÷ shareholders’ equity (not shown for lenders)', avgValue: 'Average value traded a day, last month', mcap: 'Large = 100 biggest, Mid = next 150, Small = the rest of ₹1,000 Cr+, Micro = under ₹1,000 Cr' };
+const TIPS = { score: 'Weighted score out of 100: profitability, growth, financial health, valuation, governance, liquidity and trend. Red flags and missing data cap it.', val: 'Valuation verdict: Under, Fair or Over valued. Never from P/E alone.', pe: 'Price ÷ earnings per share (last 12 months)', pb: 'Price ÷ book value per share', peg: 'P/E ÷ profit growth a year. Around 1 or less means the price is modest for the growth.', roe: 'Profit as % of shareholders’ money', roce: 'Operating profit as % of all capital used (not shown for lenders)', sales3: 'Sales growth a year over 3 years', profit3: 'Profit growth a year over 3 years', de: 'Borrowings ÷ shareholders’ equity (not shown for lenders)', avgValue: 'Average value traded a day, last month', mcap: 'Large = 100 biggest, Mid = next 150, Small = the rest of ₹1,000 Cr+, Micro = under ₹1,000 Cr' };
 let U = null;
 const S0 = { preset: 'all', q: '', caps: [], sec: '', ind: '', f: {}, sort: null, dir: -1, show: 60, penny: 50, open: false };
 let S = Object.assign({}, S0);
@@ -506,7 +605,7 @@ async function showScreener() {
   $('#views').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'scr'));
   if (!U) {
     $('#scr').innerHTML = '<div class="loading">Loading the stock list…</div>';
-    try { const r = await fetch('/api/universe'); U = await r.json(); if (!r.ok) throw new Error(U.error); }
+    try { const r = await fetch('/api/universe'); U = await r.json(); if (!r.ok) throw new Error(U.error); for (const o of U.rows) { if (o.val === '') o.val = null; o.score = o.sc ? weigh(o.sc, o.scap, o.scorable) : null; } }
     catch (e) { $('#scr').innerHTML = `<div class="card err">Couldn't load the stock list: ${esc(e.message)}</div>`; U = null; return; }
   }
   drawScreener();
@@ -538,7 +637,7 @@ function drawScreener() {
   let missing = 0; const list = [];
   for (const o of U.rows) { const r = passes(o); if (r === true) list.push(o); else if (r === 'missing') missing++; }
   const sk = S.sort || P.sort[0], dir = S.sort ? S.dir : P.sort[1];
-  list.sort((a, b) => { const x = a[sk], y = b[sk]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return sk === 'n' ? dir * String(x).localeCompare(y) : dir * (x - y); });
+  list.sort((a, b) => { const x = a[sk], y = b[sk]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return typeof x === 'string' ? dir * String(x).localeCompare(y) : dir * (x - y); });
   const nF = Object.values(S.f).filter((v) => v[0] != null || v[1] != null).length + (S.sec ? 1 : 0) + (S.ind ? 1 : 0);
   const prog = st.running ? (st.phase === 'lists' ? 'Reading Screener’s lists now…' : `Reading company pages now: ${fmt(st.done)} of ${fmt(st.total)}.`) + (st.note ? ' ' + st.note + '.' : '') : (st.finishedAt ? 'Last full refresh ' + new Date(st.finishedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : '');
   const fv = (k, i) => (S.f[k] && S.f[k][i] != null ? S.f[k][i] : '');
@@ -567,11 +666,11 @@ function drawScreener() {
     <div class="sub" style="margin:-6px 0 10px">${missing ? `${fmt(missing)} more left out because a figure this needs isn’t available for them. ` : ''}${fmt(st.deep || 0)} of ${fmt(st.stocks || U.rows.length)} companies fully read. ${esc(prog)}</div>
     <div class="scroll"><table>
       <tr><th class="sort ${sk === 'n' ? 'on' : ''}" data-sort="n">Company</th>${COLS.map(([k, l]) => `<th class="sort ${sk === k ? 'on' : ''}" data-sort="${k}" title="${esc(TIPS[k] || '')}">${l}${sk === k ? (dir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('')}</tr>
-      ${list.slice(0, S.show).map((o) => `<tr class="link" data-s="${esc(o.p)}"><td class="nm">${esc(o.n)}<span class="capb">${CAPS[o.cap] || ''}</span><span class="mini">${esc(o.ind)}</span></td>${COLS.map(([k, , d]) => `<td>${fmt(o[k], d)}</td>`).join('')}</tr>`).join('')}
+      ${list.slice(0, S.show).map((o) => `<tr class="link" data-s="${esc(o.p)}"><td class="nm">${esc(o.n)}<span class="capb">${CAPS[o.cap] || ''}</span><span class="mini">${esc(o.ind)}</span></td>${COLS.map(([k, , d]) => k === 'score' ? `<td style="font-weight:700;color:${colOf(o.score)}">${o.score ?? '—'}</td>` : k === 'val' ? `<td>${VALW[o.val] || '—'}</td>` : `<td>${fmt(o[k], d)}</td>`).join('')}</tr>`).join('')}
     </table></div>
     ${list.length > S.show ? `<div style="text-align:center;margin-top:12px"><button class="pillbtn" id="more">Show ${Math.min(60, list.length - S.show)} more</button></div>` : ''}
     ${!list.length ? '<div class="sub" style="padding:14px 0">Nothing matches. Loosen a filter.</div>' : ''}
-    <div class="sub" style="margin-top:10px">Prices and volumes are end of day, from the last nightly read. “—” means the figure isn’t available. Tap a company for its full analysis. Not investment advice.</div>
+    <div class="sub" style="margin-top:10px">Prices and volumes are end of day, from the last nightly read. “—” means the figure isn’t available. Score and Value appear once a company’s page has been read${customW() ? '; the score uses your own weights' : ''}. Tap a company for its full analysis. Not investment advice.</div>
   </div>`;
 }
 $('#views').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'scr') { history.pushState({ v: 'scr' }, '', keepLook({ v: 'scr' })); showScreener(); } else { showAnalysis(); } });
