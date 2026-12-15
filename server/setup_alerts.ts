@@ -20,6 +20,7 @@
 // These are observations, not advice; nothing here places or changes an order.
 import { computeBreakersAndGrabs, BL_DEFAULTS } from '../src/indicators/breakerLiquidity';
 import { detectSwapSweep } from '../src/lib/swapSweep';
+import { appNotices } from './signal_trader';
 
 type Deps = { db: any; getKiteClient: () => any; notify: (text: string) => any };
 const NIFTY = 256265;
@@ -134,6 +135,17 @@ export function registerSetupAlerts(app: any, D: Deps) {
   };
   setInterval(tick, 60000); setTimeout(tick, 15000);
   // The app's own list: what was sent since `since` (ms), newest last. Read-only.
+  // THE NOTIFICATIONS PAGE'S OWN FEED (16 Dec 2026). The page used to list a
+  // breaker / swap-sweep alert only if the app happened to be open on screen when
+  // it formed, then deleted it after 10 minutes or on the next reload — so Martin
+  // never saw one there. It now reads them, and the app's Telegram notices (System),
+  // straight from the server: the same list on every device, nothing lost. Plain
+  // read: unlike /api/setup-alerts?screen=1 it does not hold anything off Telegram.
+  app.get('/api/notifications/feed', (req: any, res: any) => {
+    const since = Math.max(Number(req.query.since) || 0, Date.now() - 7 * 86400000);
+    const alerts = D.db.prepare('SELECT id, at, tf, kind, dir, title, body FROM setup_alerts WHERE at > ? ORDER BY at DESC LIMIT 200').all(since);
+    res.json({ ok: true, alerts, notices: appNotices(since) });
+  });
   app.get('/api/setup-alerts', (req: any, res: any) => {
     const since = Number(req.query.since) || Date.now() - 6 * 3600000;
     if (String(req.query.screen || '') === '1') lastScreenAsk = Date.now();   // the app is on screen and about to show these

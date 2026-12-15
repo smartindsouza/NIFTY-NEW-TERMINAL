@@ -178,19 +178,23 @@ export default function Notifications() {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
         
         {/* Sidebar Controls */}
-        <div className="flex flex-row lg:flex-col overflow-x-auto lg:overflow-visible gap-1 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-card/60 p-1.5 rounded-xl border border-0">
+        {/* Four tabs that WRAP, never a sideways-scrolling row (Martin, 15 Dec 2026:
+            "Neumorphism design does not have horizontally scrollable options within a
+            card"). "OI Scanners" went with the 16 Dec fix: OI alerts are switched off
+            (only breaker and Swap-Sweep alerts are kept, 20 Nov), so it could never
+            hold anything. */}
+        <div className="flex flex-row flex-wrap lg:flex-col lg:flex-nowrap gap-1 pb-2 lg:pb-0 bg-card/60 p-1.5 rounded-xl border border-0">
           {[
-            { id: "all", label: "All Logs", count: stats.all },
-            { id: "oi_alert", label: "OI Scanners", count: stats.oi_alert },
-            { id: "divergence", label: "TA Divergences", count: stats.divergence },
-            { id: "order", label: "Executions", count: stats.order },
-            { id: "system", label: "System Diagnostic", count: stats.system }
+            { id: "all", label: "All", count: stats.all },
+            { id: "divergence", label: "Market alerts", count: stats.divergence },
+            { id: "order", label: "Orders", count: stats.order },
+            { id: "system", label: "System", count: stats.system }
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveFilter(tab.id as FilterType)}
               className={cn(
-                "flex items-center justify-between gap-3 px-3 py-2 text-xs rounded-lg transition-all font-mono text-left whitespace-nowrap min-w-max lg:min-w-0 w-full",
+                "flex items-center justify-between gap-2 px-3 py-1.5 text-xs rounded-full transition-all font-mono text-left whitespace-nowrap lg:w-full",
                 activeFilter === tab.id
                   ? "bg-primary/10 text-primary border border-primary/20 font-bold"
                   : "text-muted-foreground hover:text-foreground/90 hover:bg-accent hover:text-accent-foreground border border-transparent"
@@ -198,7 +202,7 @@ export default function Notifications() {
             >
               <span>{tab.label}</span>
               <span className={cn(
-                "px-1.5 py-0.5 rounded text-[10px] font-bold font-mono transition-colors",
+                "px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono transition-colors",
                 activeFilter === tab.id
                   ? "bg-primary/20 text-primary"
                   : "bg-muted text-muted-foreground"
@@ -250,7 +254,7 @@ export default function Notifications() {
               <h3 className="text-sm font-semibold text-foreground/90 mb-1">No matching logs found</h3>
               <p className="text-xs text-muted-foreground max-w-sm">
                 {activeFilter === "all" 
-                  ? "When real-time alerts or signals are computed, they will pop up and be archived here."
+                  ? "Breaker block and Swap-Sweep alerts, your orders, and the messages the app sends you on Telegram appear here (last 7 days)."
                   : `There are currently no saved notices under the "${activeFilter.replace('_', ' ')}" category.`
                 }
               </p>
@@ -292,10 +296,12 @@ export default function Notifications() {
                       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                         <div className="flex items-center gap-2">
                           <span className={cn(
-                            "px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider font-mono border",
+                            "px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider font-mono border whitespace-nowrap",
                             getNotificationBadgeColor(notif.type)
                           )}>
-                            {getNotificationLabel(notif.type)}
+                            {notif.metadata?.source === 'setup-alert'
+                              ? (notif.metadata?.kind === 'breaker' || /breaker/i.test(notif.title) ? 'BREAKER' : 'SWAP-SWEEP')
+                              : getNotificationLabel(notif.type)}
                           </span>
                           <h4 className="font-semibold text-sm text-foreground">
                             {notif.title}
@@ -307,12 +313,12 @@ export default function Notifications() {
                         </div>
                       </div>
 
-                      <p className="text-xs text-foreground/80 leading-relaxed font-mono">
+                      <p className="text-xs text-foreground/80 leading-relaxed font-mono whitespace-pre-line">
                         {notif.body}
                       </p>
 
                       {/* Display structured metadata if it exists (for maximum professional layout granularity) */}
-                      {notif.metadata && (
+                      {notif.metadata && notif.metadata.source !== 'setup-alert' && (
                         <div className="mt-3 p-2.5 rounded-lg bg-muted border border-0 font-mono text-[11px] text-muted-foreground space-y-1 w-full max-w-full overflow-x-auto">
                           {notif.type === "oi_alert" && (
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-1 text-left">
