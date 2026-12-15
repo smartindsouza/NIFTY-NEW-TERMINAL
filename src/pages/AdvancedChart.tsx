@@ -11374,9 +11374,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // the index on the spot tab (read off each contract's name), plus the one on
   // screen whatever it is, and anything that is not one of the three indices'.
   // A reference chart (GIFT NIFTY, US30) has none of its own and lists all.
-  // And on the single-chart page, an option of another index put on screen (from
-  // search, the chain, a card) brings its index to the spot tab with it, so the
-  // two tabs are never about different indices.
+  // (Until 15 Dec 2026 an option of another index put on screen also brought
+  // its index to the spot tab; see THE SPOT TAB KEEPS ITS INDEX, below.)
   const rootOfOption = (ts: any): 'NIFTY' | 'BANKNIFTY' | 'SENSEX' | null => {
     const m = /^(BANKNIFTY|NIFTY|SENSEX)\d/.exec(String(ts || '').toUpperCase());
     return m ? (m[1] as any) : null;
@@ -11387,15 +11386,22 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // chart selected in the left tab. Pls remove it. Let it show all option charts
   // available no matter the spot chart selected (Nifty, Sensex or Bank Nifty)".
   // The filter by index is gone; the list is every option chart opened, once
-  // each. Opening one of another index still brings that index to the spot tab
-  // (the effect below), so the two tabs on screen stay about the same index.
+  // each.
   const tabCharts = openCharts
     .filter((c, i, arr) => arr.findIndex(x => x.tradingsymbol === c.tradingsymbol) === i);
-  useEffect(() => {
-    if (isPane) return;
-    const r = rootOfOption(selectedInstrument?.tradingsymbol);
-    if (r && r !== underlying && (underlying === 'NIFTY' || underlying === 'BANKNIFTY' || underlying === 'SENSEX')) setUnderlying(r);
-  }, [selectedInstrument?.tradingsymbol]);
+  // THE SPOT TAB KEEPS ITS INDEX (15 Dec 2026). Martin: "when the spot is in
+  // Nifty and the option is sensex and when tap on the option tab, the spot
+  // automatically changes to sensex. I don't want that to happen. Fix it."
+  // An effect stood here that, on the single-chart page, set the spot tab to
+  // the index of whatever option came on screen (18 Nov, so the two tabs were
+  // "never about different indices"). So with NIFTY 50 on the spot tab and a
+  // SENSEX option on the other, each tap on the option tab threw NIFTY off
+  // the spot tab, and going back meant picking it from the list again. He had
+  // asked for the same on the desktop's two halves on 10 Dec, where the
+  // halves have been independent since; the phone's two tabs now are too.
+  // The spot tab changes when he changes it (its list, search), and once
+  // when a trade's position appears (THE SPOT CHART GOES TO THE TRADE'S
+  // INDEX, 18 Nov, which he asked for separately and is kept).
 
   // A SETTINGS BOX SAVES ON OK, AND ONLY ON OK (19 Nov 2026). Martin: "some of
   // the indicator settings like OI bars save the changes no matter I close the
