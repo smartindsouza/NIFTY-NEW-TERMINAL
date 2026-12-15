@@ -1,5 +1,12 @@
 // Reads public Screener.in pages and turns them into plain numbers.
 const cheerio = require('cheerio');
+const { ProxyAgent, fetch } = require('undici');
+
+// Screener does not answer Railway's own IP range, so on Railway the requests go
+// out through the same Bangalore proxy the terminal uses (HTTPS_PROXY,
+// referenced from the terminal service). Locally there is no proxy.
+const PROXY = process.env.SCREENER_PROXY || process.env.HTTPS_PROXY || '';
+const dispatcher = PROXY ? new ProxyAgent(PROXY) : undefined;
 
 const BASE = 'https://www.screener.in';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
@@ -10,7 +17,7 @@ const TTL = 6 * 60 * 60 * 1000;
 async function get(url) {
   const hit = cache.get(url);
   if (hit && Date.now() - hit.t < TTL) return hit.v;
-  const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'text/html,application/json' } });
+  const r = await fetch(url, { dispatcher, signal: AbortSignal.timeout(20000), headers: { 'User-Agent': UA, Accept: 'text/html,application/json' } });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`Screener returned ${r.status}`);
   const v = await r.text();
