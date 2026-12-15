@@ -129,6 +129,18 @@ function initTables() {
     try { D.db.exec(`ALTER TABLE signal_trades ADD COLUMN ${col}`); } catch { /* exists */ }
   D.db.exec(`CREATE TABLE IF NOT EXISTS signal_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, day TEXT, text TEXT)`);
+  // APP NOTICES (16 Dec 2026): every message the app sends Martin on Telegram,
+  // kept so the Notifications page can list them as System messages. Martin: "I
+  // don't find any breaker blocks or SS reversal notifications as well as system
+  // messages. There is only order confirmation." signal_events holds these too,
+  // but mixed with the trader's own working notes, which are not for him.
+  D.db.exec(`CREATE TABLE IF NOT EXISTS app_notices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, text TEXT)`);
+}
+/** App notices since a time, newest first (the Notifications page). */
+export function appNotices(since: number, limit = 200): { id: number; at: number; text: string }[] {
+  try { return D.db.prepare('SELECT id, at, text FROM app_notices WHERE at > ? ORDER BY at DESC LIMIT ?').all(since, limit); }
+  catch { return []; }
 }
 const getKV = (k: string): any => {
   try { const r = D.db.prepare('SELECT value FROM app_settings WHERE key = ?').get(k); return r ? JSON.parse(r.value) : null; }
@@ -181,6 +193,10 @@ async function botCall(method: string, body: any): Promise<any> {
 type Btn = { text: string; data?: string; url?: string };
 async function notify(text: string, buttons?: Btn[]) {
   logEvent(text.replace(/\n/g, ' · '));
+  try {
+    D.db.prepare('INSERT INTO app_notices (at, text) VALUES (?, ?)').run(Date.now(), text);
+    D.db.prepare('DELETE FROM app_notices WHERE at < ?').run(Date.now() - 30 * 86400000);   // a month is plenty
+  } catch { }
   const chat = getKV('signals_bot_chat');
   if (BOT() && chat) {
     const r = await botCall('sendMessage', {
