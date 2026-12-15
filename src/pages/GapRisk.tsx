@@ -93,7 +93,12 @@ export default function GapRisk() {
       <FolderCard icon={<ShieldAlert className="w-4 h-4" />} title="Overnight Risk" chip={level} chipTone={level === 'LOW' ? 'up' : level === 'HIGH' ? 'down' : level === 'UNKNOWN' ? 'muted' : 'accent'} className="px-5 pb-5 mb-4">
         
         <div className={cn('text-3xl md:text-4xl font-bold tracking-tight mb-2', s.text)}>{level}</div>
-        <p className="text-sm text-muted-foreground">{s.blurb}</p>
+        {/* Two lines held whatever the level (15 Dec 2026; Martin: "the red card
+            moves down when it's on and up when off"). HIGH's sentence wraps to
+            two lines on a phone and MEDIUM's fits on one, so the event switch,
+            which can raise the level, moved everything under this card by a
+            line each time it was flipped. */}
+        <p className="text-sm text-muted-foreground min-h-[2.5rem]">{s.blurb}</p>
 
         {/* 3-segment bar */}
         <div className="flex items-center gap-1.5 mt-4">
@@ -124,11 +129,20 @@ export default function GapRisk() {
         />
       </div>
 
-      {/* Event toggle */}
+      {/* Event toggle. A RAISED CARD WITH A NEUMORPHIC SWITCH (15 Dec 2026;
+          Martin: "Fix the switch design when it's on"). Off, the card was a
+          bare bg-card button with no outline or shade, and the switch track
+          (bg-muted) was the card's own colour, so only a loose white dot
+          showed. On, the whole card turned rose with a flat red pill. It is
+          now always a raised card (fcard-plain) that takes a faint rose wash
+          when on, with a switch pressed into it: a groove holding a raised
+          knob, filled rose when on (index.css, [data-gap-switch]). The card
+          is a rectangle (no-pill): it holds two lines of text. */}
       <button
+        type="button" role="switch" aria-checked={eventTonight} data-gap-event=""
         onClick={() => setEventTonight((v) => !v)}
-        className={cn('w-full flex items-center justify-between gap-3 rounded-xl p-4 border transition-colors mb-4',
-          eventTonight ? 'bg-rose-500/10 border-rose-500/30' : 'bg-card border-transparent')}
+        className={cn('no-pill fcard-plain w-full flex items-center justify-between gap-3 rounded-2xl p-4 bg-card transition-colors mb-4',
+          eventTonight && 'bg-rose-500/10')}
       >
         <span className="flex items-center gap-2.5 text-left">
           <AlertTriangle className={cn('w-4 h-4 shrink-0', eventTonight ? 'text-rose-400' : 'text-muted-foreground')} />
@@ -137,8 +151,8 @@ export default function GapRisk() {
             <span className="block text-[11px] text-muted-foreground">FOMC · RBI · US CPI/jobs · Budget · big results · election results</span>
           </span>
         </span>
-        <span className={cn('relative w-10 h-6 rounded-full transition-colors shrink-0', eventTonight ? 'bg-rose-500' : 'bg-muted')}>
-          <span className={cn('absolute top-0.5 w-5 h-5 rounded-full bg-white transition-all', eventTonight ? 'left-[18px]' : 'left-0.5')} />
+        <span data-gap-switch={eventTonight ? 'on' : 'off'} className={cn('relative w-11 h-6 rounded-full transition-colors shrink-0', eventTonight ? 'bg-rose-500' : 'bg-foreground/15')}>
+          <span className={cn('absolute top-[3px] w-[18px] h-[18px] rounded-full transition-all', eventTonight ? 'left-[23px] bg-white' : 'left-[3px] bg-foreground/80')} />
         </span>
       </button>
 
@@ -152,7 +166,9 @@ export default function GapRisk() {
         </p>
         <p className="mb-2 flex items-start gap-1.5">
           <ArrowLeftRight className="w-3.5 h-3.5 mt-0.5 shrink-0 text-primary" />
-          This tells you <span className="text-foreground">how big</span> a gap is likely, never <span className="text-foreground">which way</span>. For direction, watch GIFT Nifty in the morning before 9:15.
+          {/* One span, so the flex row holds the icon and ONE block of text;
+              bare text and spans were each a flex item, laid out as columns. */}
+          <span>This tells you <span className="text-foreground">how big</span> a gap is likely, never <span className="text-foreground">which way</span>. For direction, watch GIFT Nifty in the morning before 9:15.</span>
         </p>
         {!sameDayExpiry && data?.expiry && (
           <p className="text-primary/80">Note: nearest expiry isn't today, so the straddle covers more than just the overnight gap — treat it as an upper-bound on overnight magnitude.</p>

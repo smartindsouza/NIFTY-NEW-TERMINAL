@@ -3842,3 +3842,31 @@ html.neu [data-hlevels-card] .flex.border.rounded.overflow-hidden > div.bg-prima
     background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 82%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 85%, black)) !important;
     box-shadow: 2px 2px 5px var(--neu-shade), inset 0 1px 0 color-mix(in srgb, white 40%, transparent) !important;
 }
+
+/* THE GAP RISK EVENT SWITCH (15 Dec 2026; Martin: "Fix the switch design
+   when it's on"). A groove pressed into the card holding a raised knob, as
+   the theme's other controls are: off, the groove in the card's colour and a
+   grey knob standing out of it; on, the groove filled rose with the coloured
+   buttons' rims (light along the top, shade along the bottom) and a white
+   knob. The knob keeps its own small shade in both. */
+html.neu [data-gap-switch] {
+    background: var(--card) !important;
+    box-shadow:
+        inset 2px 2px 4px var(--neu-shade),
+        inset -2px -2px 4px var(--neu-glow) !important;
+}
+html.neu [data-gap-switch='on'] {
+    background: linear-gradient(145deg, color-mix(in srgb, #f43f5e 82%, white), #f43f5e 55%, color-mix(in srgb, #f43f5e 85%, black)) !important;
+    box-shadow:
+        inset 0 3px 3px -2px color-mix(in srgb, white 35%, transparent),
+        inset 0 -3px 3px -2px color-mix(in srgb, black 35%, transparent) !important;
+}
+html.neu [data-gap-switch] > span {
+    box-shadow: 1px 2px 3px color-mix(in srgb, black 35%, transparent);
+}
+html.neu [data-gap-switch='off'] > span {
+    background: var(--card) !important;
+    box-shadow:
+        1.5px 1.5px 3px var(--neu-shade),
+        -1px -1px 2px var(--neu-glow) !important;
+}
