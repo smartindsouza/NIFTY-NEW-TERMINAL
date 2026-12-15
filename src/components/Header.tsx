@@ -573,7 +573,7 @@ export function Header() {
 //     own height. The panel's edge stands over it: bright all the way round
 //     (brightest over its top, a wide glow down its left), its shadow lying
 //     on the floor under the top and beside the left wall. The right wall
-//     faces the light, so it shows, a lit band 5.5pt wide, and just beyond
+//     faces the light, so it shows, a lit band 5pt wide, and just beyond
 //     it the panel dips a shade (a crease) before it levels out. Low on
 //     each side the panel's corner at the pocket's foot catches the light.
 // Everything was read off his picture, which is his own screen redrawn at
@@ -585,9 +585,9 @@ export function Header() {
 // across for each pt down) and are as far apart at mid-height as the tab is
 // wide; the top corners are big and round. At the foot each side turns out
 // in a round corner, which is the panel's own corner there (17pt along by 15
-// up on the left, 19 by 19 on the right), onto the panel's bottom edge. That
-// edge is 3.1pt above the bar's: under it, all along the bar, a strip of the
-// floor shows, shaded, and darkest beside each foot. The feet were first
+// up, the one corner mirrored at the two feet), onto the panel's bottom
+// edge. That edge is 3.1pt above the bar's: under it, all along the bar, a
+// strip of the floor shows, shaded, and darkest beside each foot. The feet were first
 // drawn sweeping right out through the bar's bottom edge, which is how the
 // picture reads at a glance; enlarged, each is a tight corner with that
 // strip running on under it, and the long sweep left a pale streak there.
@@ -628,17 +628,18 @@ type Relief = {
   edge: number; glint: number;     // the fine bright line on the pocket's very edge; the extra at its upper left
   crease: number; corner: number;  // the dip beyond the right wall; the light on the panel's corners at the pocket's feet
   strip: number; lipIn: number;    // the shade on the strip under the panel; the panel's own shade towards it
-  stripFoot: number;               // the strip's extra shade beside the pocket's feet
-  rimNear: number; creaseFoot: number; // the glow tight against the pocket's edge; the dark line round its right foot
+  stripFoot: number;               // the strip's extra shade beside the last tab's one foot, as it was drawn before the two feet were made alike
+  footShade: number;               // the strip's shade beside each foot: as dark as the panel's shadow on the wall's band where it lies down into the strip
+  pool: number;                    // the page under the bar, darkest under each foot
+  rimNear: number;                 // the glow tight against the pocket's edge
   hiLeft: number;                  // more of the bright edge where the bar faces the light, at its left end
-  wall: number;                    // the lit right wall
+  wall: number; wallLit: number;   // the lit right wall; and how much light is on it, on a tab's pocket
   under: number; beside: number; far: number; // the shadow on the floor: under the top, beside the left wall, and its long faint end
   band: number; bandShade: number; // the wall in shade (top and left): the light at its foot, and the dark up against the edge
-  ringLit: number; ringCrease: number; ringEdge: number; // the ring under the panel: its light low down, the dark line under the panel, the bar's crisp bottom
 };
 const RELIEF: { dark: Relief; light: Relief } = {
-  dark: { shade: '0,0,0', lit: '255,255,255', glow: 0.08, drop: 0.34, dropPanel: 0.2, tint: 0.02, hi: 0.14, hiWide: 0.14, lip: 0.3, rim: 0.11, edge: 0.03, glint: 0.05, crease: 0.45, corner: 0.09, strip: 0.1, lipIn: 0.25, stripFoot: 0.4, rimNear: 0.06, creaseFoot: 0.3, hiLeft: 0.05, wall: 1, under: 0.27, beside: 0.3, far: 0.08, band: 0.045, bandShade: 1, ringLit: 0.03, ringCrease: 0.2, ringEdge: 0.35 },
-  light: { shade: '120,135,160', lit: '255,255,255', glow: 0.8, drop: 0.5, dropPanel: 0.3, tint: 0.35, hi: 0.6, hiWide: 0.6, lip: 0.3, rim: 0.6, edge: 0.6, glint: 0.4, crease: 0.25, corner: 0.4, strip: 0.15, lipIn: 0.2, stripFoot: 0.36, rimNear: 0.4, creaseFoot: 0.3, hiLeft: 0.3, wall: 6, under: 0.32, beside: 0.32, far: 0.1, band: 0.3, bandShade: 0.6, ringLit: 0.3, ringCrease: 0.25, ringEdge: 0.3 },
+  dark: { shade: '0,0,0', lit: '255,255,255', glow: 0.08, drop: 0.34, dropPanel: 0.2, tint: 0.02, hi: 0.14, hiWide: 0.14, lip: 0.3, rim: 0.11, edge: 0.03, glint: 0.05, crease: 0.45, corner: 0.09, strip: 0.1, lipIn: 0.25, stripFoot: 0.4, rimNear: 0.06, footShade: 0.47, pool: 0.33, hiLeft: 0.05, wall: 1, wallLit: 0.08, under: 0.27, beside: 0.3, far: 0.08, band: 0.045, bandShade: 1 },
+  light: { shade: '120,135,160', lit: '255,255,255', glow: 0.8, drop: 0.5, dropPanel: 0.3, tint: 0.35, hi: 0.6, hiWide: 0.6, lip: 0.3, rim: 0.6, edge: 0.6, glint: 0.4, crease: 0.25, corner: 0.4, strip: 0.15, lipIn: 0.2, stripFoot: 0.36, rimNear: 0.4, footShade: 0.5, pool: 0.22, hiLeft: 0.3, wall: 6, wallLit: 0.065, under: 0.32, beside: 0.32, far: 0.1, band: 0.3, bandShade: 0.6 },
 };
 function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivElement | null>; activeKey: string | null }) {
   // The bar's size, and the room round it the canvas may draw in: the bar's
@@ -652,6 +653,8 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
   // tab's own shape (see ONE SHAPE ALL THE WAY, below).
   const [lastSpan, setLastSpan] = useState<{ a: number; b: number; w: number } | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
+  // a second canvas, never shown, that the lit wall's shade is drawn on first (see THE LIT WALL)
+  const aside = useRef<HTMLCanvasElement | null>(null);
   // Which theme's strengths. The theme is a class on <html>, changed from
   // Settings without this component hearing of it any other way.
   const [light, setLight] = useState(() => typeof document !== 'undefined' && document.documentElement.classList.contains('light'));
@@ -706,13 +709,13 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
   //   dome    the pocket alone, closed off under the bar
   //   edge    the pocket's edge, the line itself, from foot to foot
   //   right   the pocket's right-hand half, closed off under the bar
-  let low = '', dome = '', edge = '', right = '';
+  let low = '', dome = '', edge = '', right = '', mouth = '';
   // where the right foot lands (the panel's corner beside it catches the
   // light), the upper left corner (the brightest of the edge), the pocket's
   // middle, and how far it has turned into the last tab's shape
   let footR = [0, 0], glintAt = [0, 0], centre = 0, turned = 0;
-  // ...the middle of the right foot's bend, where the panel's corner turns from the light...
-  let bendR = [0, 0];
+  // ...where the right wall stops standing straight and begins to bend round the foot...
+  let wallR = [0, 0];
   // ...and where the pocket begins and ends along the bar's bottom
   let endL = 0, endR = 0;
   if (w && h) {
@@ -770,32 +773,35 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
       // THE DOME. As wide at mid-height as the tab (0.96 of it: his
       // picture's 62pt on a 64.5pt tab), each side one straight lean (0.18pt
       // across for each pt down) between a big round top corner and the
-      // foot, where the panel ends in a round corner of its own. The feet
-      // are not alike in his picture and are drawn as they are there: the
-      // left one leaves the side 15pt up and meets the panel's bottom edge
-      // 17pt along, the right one a round 19 by 19 (see THE RIGHT FOOT).
+      // foot, where the panel ends in a round corner of its own: it leaves
+      // the side 15pt up and meets the panel's bottom edge 17pt along, and
+      // the two feet are that one corner, mirrored (see THE TWO FEET).
       const c = (shape.a + shape.b) / 2, tabW = shape.b - shape.a, half = tabW * 0.48;
       const LEAN = 0.182;
-      // THE RIGHT FOOT IS A BIG ROUND CORNER (15 Dec 2026). Martin, with his
-      // picture and his screen side by side, the right foot circled on each:
-      // "The marked area does not match exactly with the first image." It
-      // was drawn as a tight corner (9pt up the wall, 13pt along), read off
-      // the picture enlarged, where the dark line beyond the wall seems to
-      // run straight nearly to the bottom. At the size his phone shows it,
-      // the Home panel's corner there is plainly round: the wall stands
-      // straight to about the level of the tab's label and then sweeps round
-      // into the panel's bottom edge, and the tight corner read as the wall
-      // dropping straight down with a small hook at its foot. Drawn at 13,
-      // 15, 17, 19 and 21pt and set beside his picture at his phone's size,
-      // 19 is the one that matches.
-      const RFOOT = 19;
+      // THE TWO FEET ARE ONE CORNER, MIRRORED (15 Dec 2026). Martin, with
+      // both feet circled on his screen: "Why can't you match the left curve
+      // with the right one. The right curve below still does not look good
+      // to me." They had been drawn as two different corners, on the reading
+      // that they are not alike in his picture: the left 17 along by 15 up,
+      // and the right first a tight 13 by 9 and then (when he marked it as
+      // not matching) a round 19 by 19, picked by eye at his phone's size.
+      // That reading was wrong. Traced on his picture at 6 dots to the
+      // point, the right foot laid over the left one mirrored about the
+      // pocket's middle lies within a dot of it all the way round: the
+      // panel's edge, the wall's far line 5pt outside it, and the strip
+      // under the panel. Only the light differs (the left wall is in shade,
+      // the right one lit). Our left foot already lay within 0.6pt of his;
+      // the right one, at 19 by 19, left the wall 4pt higher and landed 2pt
+      // further out, and what made it look wrong low down was less the
+      // corner than what was drawn round it (see THE LIT WALL, below). So
+      // the right foot is now the left one's mirror, by construction.
       const dTop = half - LEAN * (mid - top), dFoot = half + LEAN * (bot - mid);
       const Ltop = [c - dTop, top], Lfoot = [c - dFoot, bot], Rtop = [c + dTop, top], Rfoot = [c + dFoot, bot];
       const rT = Math.min(16.6 * u, dTop * 0.98);
       // (the first tab's left foot has the More button beside it, and no
       // room to sweep as far: it stops short of the bar's round end)
       const k1 = corner([Lfoot[0] - 99, bot], Lfoot, Ltop, Math.max(6 * u, Math.min(17 * u, Lfoot[0] - startX)), 15 * u), k2 = corner(Lfoot, Ltop, Rtop, rT);
-      const k3 = corner(Ltop, Rtop, Rfoot, rT), k4 = corner(Rtop, Rfoot, [Rfoot[0] + 99, bot], RFOOT * u, RFOOT * u);
+      const k3 = corner(Ltop, Rtop, Rfoot, rT), k4 = corner(Rtop, Rfoot, [Rfoot[0] + 99, bot], 15 * u, 17 * u);
       // THE LAST TAB (12 Dec 2026; "Modify the design to this when the flow
       // icon is indicated. Match it exactly with this image"): one smooth S
       // from the bottom to the top, its middle standing at the tab's left
@@ -847,7 +853,28 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
       centre = c; turned = q;
       const g1 = at(k2, 0.5), g2 = at(sCurve, 0.82);
       glintAt = [g1[0] + (g2[0] - g1[0]) * q, g1[1] + (g2[1] - g1[1]) * q];
-      footR = [k4.p2[0], bot]; bendR = at(k4, 0.6);
+      footR = [k4.p2[0], bot]; wallR = k4.p1;
+      // THE DIP BEYOND THE RIGHT WALL IS CAST BY THE WALL WHERE IT STANDS
+      // UPRIGHT, NOT BY THE FOOT. In his picture the Home panel dips a shade
+      // against the wall and the dip is gone by four fifths of the way
+      // down: round the foot the panel's corner is plain, lit face. Cast by
+      // the whole right half of the pocket it followed the foot round as a
+      // dark crescent on the panel's corner, 2pt wide, which his picture
+      // does not have. So what casts it stops at 0.7 of the bar's height
+      // and its shadow dies away below that (all of the side again for the
+      // last tab's rim, which has no foot: `cut` moves down as it turns).
+      const cutY = h * 0.75 + (below - h * 0.75) * q;
+      // THE PAGE UNDER THE BAR IS LIGHTER UNDER THE POCKET'S MOUTH ONLY.
+      // The panel casts a share of the bar's shadow on the page and the
+      // pocket does not, so that share is taken away under the pocket. It
+      // was taken away under the whole pocket, feet and all, 108pt wide at
+      // the bar's bottom: in his picture the lighter stretch is 66pt wide,
+      // the width between the walls, and the page under each foot is the
+      // darkest of all. So what it is taken away under is the pocket with
+      // its walls carried straight down to the panel's bottom edge, no
+      // feet, drawn nine tenths as wide.
+      const sq = (p: Pt): Pt => [c + (p[0] - c) * 0.9, p[1]];
+      mouth = `M ${f(sq(Lfoot)[0])} ${f(below)} L ${P(sq(Lfoot))} L ${P(sq(k2.p1))} C ${P(sq(k2.c1))} ${P(sq(k2.c2))} ${P(sq(k2.p2))} L ${P(sq(k3.p1))} C ${P(sq(k3.c1))} ${P(sq(k3.c2))} ${P(sq(k3.p2))} L ${P(sq(Rfoot))} L ${f(sq(Rfoot)[0])} ${f(below)} Z`;
       if (q < 0.001) {
         const first = k1.p1, last = k4.p2;
         const body = ` C ${P(k1.c1)} ${P(k1.c2)} ${P(k1.p2)}` + seg(k2) + seg(k3) + seg(k4);
@@ -856,7 +883,7 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
         edge = `M ${P(first)}` + body;
         dome = edge + close(first, last);
         endL = first[0]; endR = last[0];
-        right = `M ${f(k3.p1[0])} ${f(below)} L ${P(k3.p1)} C ${P(k3.c1)} ${P(k3.c2)} ${P(k3.p2)}` + seg(k4) + ` L ${f(last[0])} ${f(below)} Z`;
+        right = `M ${f(k3.p1[0])} ${f(cutY)} L ${P(k3.p1)} C ${P(k3.c1)} ${P(k3.c2)} ${P(k3.p2)} L ${f(Rtop[0] + LEAN * (cutY - top))} ${f(cutY)} Z`;
       } else {
         // the left side: the dome's two bends, the S, or between them
         const side = q > 0.999 ? sample([sCurve]) : mix(along([k1, k2]), along([sCurve]));
@@ -917,7 +944,14 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
         edge = `M ${P(first)}` + Ls(side.slice(1)) + ` L ${P(j)}` + Ls(all);
         dome = `M ${P(first)}` + Ls(side.slice(1)) + ` L ${P(j)}` + Ls(part) + close(first, last);
         endL = first[0]; endR = last[0];
-        right = `M ${f(j[0])} ${f(below)} L ${P(j)}` + Ls(part) + ` L ${f(last[0])} ${f(below)} Z`;
+        const upper: Pt[] = [];
+        for (let i = 0; i < part.length; i++) {
+          const p = part[i];
+          if (p[1] > cutY) { if (i > 0) { const o = part[i - 1], r = (cutY - o[1]) / ((p[1] - o[1]) || 1); upper.push([o[0] + (p[0] - o[0]) * r, cutY]); } break; }
+          upper.push(p);
+        }
+        const lastU = upper.length ? upper[upper.length - 1] : j;
+        right = `M ${f(j[0])} ${f(cutY)} L ${P(j)}` + Ls(upper) + ` L ${f(lastU[0])} ${f(cutY)} Z`;
       }
     }
   }
@@ -940,7 +974,7 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
     const pill = new Path2D(pillD), outside = new Path2D(allD + pillD);
     const lowP = new Path2D(low), notLow = new Path2D(allD + low);
     const domeP = dome ? new Path2D(dome) : null, notDome = new Path2D(allD + dome);
-    const edgeP = edge ? new Path2D(edge) : null, rightP = right ? new Path2D(right) : null;
+    const edgeP = edge ? new Path2D(edge) : null, rightP = right ? new Path2D(right) : null, mouthP = mouth ? new Path2D(mouth) : null;
     // everything from the panel's bottom edge down, which its lower edge is shaded against
     const bot = h * 0.957, under = new Path2D(`M -200 ${bot} H ${w + 200} V ${h + 200} H -200 Z`);
     const FAR = 4096;
@@ -964,8 +998,8 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
       g.strokeStyle = paint; g.stroke(edgeP); g.restore();
     };
     // a paint that fades along a line from one strength to another
-    const fade = (rgb: string, x1: number, y1: number, x2: number, y2: number, stops: [number, number][]) => {
-      const gr = g.createLinearGradient(x1, y1, x2, y2);
+    const fade = (rgb: string, x1: number, y1: number, x2: number, y2: number, stops: [number, number][], on: CanvasRenderingContext2D = g) => {
+      const gr = on.createLinearGradient(x1, y1, x2, y2);
       for (const [o, a] of stops) gr.addColorStop(o, rgba(rgb, a));
       return gr;
     };
@@ -985,7 +1019,29 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
     cast(pill, 'nonzero', pal.lit, pal.glow, -5, -5, 10);
     cast(pill, 'nonzero', pal.shade, pal.drop, 3, 6, 12);
     cast(pill, 'nonzero', pal.shade, pal.dropPanel, 4, 8, 12);
-    if (domeP) cast(domeP, 'nonzero', '0,0,0', pal.dropPanel / (pal.drop + pal.dropPanel - pal.drop * pal.dropPanel), 4, 8, 12, 'destination-out');
+    // (under the pocket's mouth for a tab; under the whole of the last tab's pocket, as it was drawn)
+    const lift = pal.dropPanel / (pal.drop + pal.dropPanel - pal.drop * pal.dropPanel);
+    if (domeP && turned > 0.001) cast(domeP, 'nonzero', '0,0,0', lift * turned, 4, 8, 12, 'destination-out');
+    if (mouthP && turned < 0.999) cast(mouthP, 'nonzero', '0,0,0', lift * (1 - turned), 3.4, 8, 12, 'destination-out');
+    // THE PAGE IS DARKEST UNDER EACH FOOT (15 Dec 2026). In his picture the
+    // bar's bottom is one crisp edge from end to end, and it stays one past
+    // the pocket's feet because the bar's shadow on the page pools under
+    // each of them: about a third darker over 20pt, right against the bar,
+    // and gone 9pt down. Here the page under a foot was as light as the
+    // strip above it or lighter, so the bar's bottom edge went out at both
+    // feet and the dark floor beside each read as a hole open at the
+    // bottom. (Each pool sits a point or two right of its foot's end: the
+    // light is from the left. None for the last tab, as its rim was drawn.)
+    if (domeP && turned < 0.999) {
+      for (const x of [endL + 2.3 * u, endR + 1 * u]) {
+        const r = 22 * u, a = pal.pool * (1 - turned);
+        g.save(); g.translate(x, h + 1 * u); g.scale(1, 0.6);
+        const gr = g.createRadialGradient(0, 0, 0, 0, 0, r);
+        gr.addColorStop(0, rgba(pal.shade, a)); gr.addColorStop(0.35, rgba(pal.shade, a * 0.85)); gr.addColorStop(0.7, rgba(pal.shade, a * 0.3)); gr.addColorStop(1, rgba(pal.shade, 0));
+        g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+        g.restore();
+      }
+    }
     g.restore();
     // ON THE PANEL. A shade lighter than the floor. Its top and left edge
     // bright: a crisp line right on the edge and a glow that dies away over
@@ -1005,40 +1061,38 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
       cast(domeP, 'nonzero', pal.lit, pal.rim, -3, -3, 9);
       cast(domeP, 'nonzero', pal.lit, pal.rimNear, -2.5, -2.5, 7);
       // ...beyond the right wall the panel dips a shade, darkest against the
-      // wall and level again 10pt on (the shadow of the pocket's right half
-      // alone, moved right: of the whole pocket it would dull the bright
-      // edge over the top as well)...
+      // wall and level again 10pt on (the shadow of the upright part of the
+      // pocket's right side alone, moved right: of the whole pocket it
+      // would dull the bright edge over the top as well, and of the foot
+      // too it would lie on the panel's corner as a dark crescent)...
       if (rightP) cast(rightP, 'nonzero', pal.shade, pal.crease, 5, 0.5, 9);
-      // ...and past the dip, the next tab's corner at the pocket's right
+      // ...and below the dip, the next tab's corner at the pocket's right
       // foot catches the light again: brightest right on the panel's bottom
-      // edge, 6pt beyond where the foot lands, and wide (less of it as the
-      // pocket turns into the last tab's, which has no right foot).
-      patch(pal.lit, pal.corner * (1 - turned), footR[0] + 3 * u, footR[1] - 1.5 * u, 20 * u, 0.4);
-      // (a little of it higher up, against the wall, where the dip narrows
-      // as it comes down to the foot; and the same glow on the other side,
-      // round the left foot's bend and out along the panel's bottom edge:
-      // the rim is brighter there than half way up the wall)
-      patch(pal.lit, pal.corner * 0.4 * (1 - turned), footR[0] - 7 * u, footR[1] - 9 * u, 9 * u, 1);
+      // edge just past where the foot lands, and half as strong as it was
+      // drawn: in his picture it is a stripe 8 of 255 over the panel's
+      // face, where the left foot's corner is the bar's brightest thing
+      // (less of it as the pocket turns into the last tab's, which has no
+      // right foot).
+      patch(pal.lit, pal.corner * 0.5 * (1 - turned), footR[0] + 4 * u, footR[1] - 1.5 * u, 18 * u, 0.4);
+      // (and the same glow on the other side, round the left foot's bend
+      // and out along the panel's bottom edge: the rim is brighter there
+      // than half way up the wall)
       patch(pal.lit, pal.corner * 0.5, endL + 9 * u, bot - 6 * u, 24 * u, 0.55);
       // The pocket's very edge is a fine bright line, at its brightest on
       // the upper left corner, which faces the light. Down the left it dies
       // out where the foot meets the panel's bottom edge. Down the right it
-      // is gone three quarters of the way down, and round that foot's bend
-      // the edge is a fine DARK line instead: the dip, drawn tight where
-      // the panel's corner turns away from the light, and gone again where
-      // the foot has landed.
+      // is gone three quarters of the way down. (Round the right foot's
+      // bend a dark line was once drawn on the panel as well, for the dark
+      // that shows there in his picture. That dark is not on the panel: it
+      // is the foot of the wall's band, on the pocket's side of the edge,
+      // the same at both feet, and the band below draws it.)
       const half = (leftSide: boolean, draw: () => void) => {
         g.save(); g.beginPath(); g.rect(leftSide ? -10 : centre, -10, leftSide ? centre + 10 : w + 20 - centre, h + 20); g.clip(); draw(); g.restore();
       };
       const fadeL = fade(pal.lit, 0, h * 0.84, 0, h * 0.955, [[0, 1], [1, 0]]);
       const fadeR = fade(pal.lit, 0, h * 0.68, 0, h * 0.86, [[0, 1], [1, 0]]);
-      const darkR = g.createRadialGradient(bendR[0], bendR[1], 0, bendR[0], bendR[1], 13 * u);
-      darkR.addColorStop(0, rgba(pal.shade, 1)); darkR.addColorStop(0.35, rgba(pal.shade, 1)); darkR.addColorStop(1, rgba(pal.shade, 0));
       half(true, () => { line(1.3, fadeL, pal.edge * 0.6); line(0.7, fadeL, pal.edge * 0.4); });
-      half(false, () => {
-        line(1.3, fadeR, pal.edge * 0.6); line(0.7, fadeR, pal.edge * 0.4);
-        line(2, darkR, pal.creaseFoot * 0.5 * (1 - turned)); line(1, darkR, pal.creaseFoot * 0.5 * (1 - turned));
-      });
+      half(false, () => { line(1.3, fadeR, pal.edge * 0.6); line(0.7, fadeR, pal.edge * 0.4); });
       const glint = g.createRadialGradient(glintAt[0], glintAt[1], 0, glintAt[0], glintAt[1], 30 * u);
       glint.addColorStop(0, rgba(pal.lit, 1)); glint.addColorStop(1, rgba(pal.lit, 0));
       line(2.6, glint, pal.glint * 0.5); line(1.2, glint, pal.glint * 0.5);
@@ -1047,105 +1101,211 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
     // BELOW THE PANEL. The strip along the bar's bottom is the floor, a
     // little shaded by the panel over it. On the pocket's floor, the
     // panel's shadow: long under the top, shorter beside the left wall, and
-    // a faint last of it most of the way down. The right wall faces the
-    // light, so it shows: a band 5.5pt across, dim near the pocket's top
-    // corner and dying out round the foot. And the wall that is in shade, over the top and down the left, is a band of its own 5pt
-    // across against the edge: lighter than the shadow beyond it at its
-    // foot and darkening up to the edge, as a curved wall would.
+    // a faint last of it most of the way down. Against the pocket's edge,
+    // all the way round, the wall shows as a band 5pt across: in shade over
+    // the top and down the left (lighter than the shadow beyond it at its
+    // foot and darkening up to the edge, as a curved wall would), lit down
+    // the right, which faces the light.
+    //
+    // THE TWO FEET ARE DRAWN THE SAME WAY (15 Dec 2026; Martin, both feet
+    // circled on his screen: "Why can't you match the left curve with the
+    // right one. The right curve below still does not look good to me.").
+    // In his picture each foot is the same thing, mirrored: the wall's band
+    // keeps its 5pt all the way round the panel's corner, its far line
+    // parallel to the panel's edge, until the bar's bottom cuts it off 10pt
+    // short of where the corner ends; from there the band IS the strip
+    // under the panel, dark against the panel and a shade lighter down to
+    // the bar's bottom, and that fades into the plain strip over the next
+    // 22pt. The left foot was drawn nearly so. The right was not, in three
+    // ways, and each showed on his screen:
+    //   - its lit wall was cut to "what lies within 5.5pt SIDEWAYS of the
+    //     edge", so it thinned as the edge turned level (5.4pt, 3 at the
+    //     bend, nothing at the landing) and was faded out by the panel's
+    //     bottom edge: a band fanning out and dying in mid-air, its far
+    //     line running into the panel's edge instead of beside it;
+    //   - a dark line and a dark dip were drawn on the PANEL round the
+    //     bend, where his picture has the dark on the pocket's side;
+    //   - under the Home panel three straight lines were laid from inside
+    //     the foot to the bar's end (dark, light, dark: v691, on the
+    //     reading that his picture has such lines on the right only). They
+    //     began where the panel's edge was still 2.5pt above them, so two
+    //     dark lines forked there, and the light between them was faded in
+    //     as sixteen slices whose joins showed as ticks on his phone.
+    // Now both feet are one construction. The band is the pocket's edge
+    // stroked 5pt wide and cut to the pocket, so it cannot thin. The right
+    // one is the left one with the light on it: where the wall stands
+    // upright the panel's shadow is taken off it and it is lit; round the
+    // bend that light goes, evenly, and by the landing the band is the
+    // same shaded band as the left foot's. Past each foot's end the same
+    // strip runs on under the panel, mirrored.
     g.save(); g.clip(pill); g.clip(lowP);
-    g.fillStyle = fade(pal.shade, 0, bot - 1.2 * u, 0, bot + 1.2 * u, [[0, 0], [1, pal.strip]]); g.fillRect(-10, bot - 1.2 * u, w + 20, h);
-    if (domeP) {
-      // beside each foot the strip is darker, the pocket's own shadow
-      // running out along it: over 34pt to the left, 30 to the right
-      g.save(); g.clip(notDome, 'evenodd');
-      g.fillStyle = fade(pal.shade, endL - 34 * u, 0, endL, 0, [[0, 0], [0.5, pal.stripFoot * 0.4], [0.85, pal.stripFoot * 0.85], [1, pal.stripFoot]]); g.fillRect(endL - 34 * u, bot - 2 * u, 34 * u, h);
-      g.fillStyle = fade(pal.shade, endR, 0, endR + 30 * u, 0, [[0, pal.stripFoot * 0.8 * (1 - turned)], [1, 0]]); g.fillRect(endR, bot - 2 * u, 30 * u, h);
+    const BAND = [4.3, 3.6, 2.9, 2.2, 1.5, 0.8];          // the band's shade, laid on in layers that narrow towards the edge
+    const nu = 1 - turned;                                // how much of a foot there is: none of the right one for the last tab
+    {
+      // The strip's shade belongs under the PANEL. It lay across the
+      // pocket's mouth as well, where in his picture the floor is one
+      // shade right down to the bar's bottom (kept there for the last tab,
+      // whose pocket was drawn with it).
+      const stripPaint = fade(pal.shade, 0, bot - 1.2 * u, 0, bot + 1.2 * u, [[0, 0], [1, pal.strip]]);
+      g.save(); if (domeP) g.clip(notDome, 'evenodd');
+      g.fillStyle = stripPaint; g.fillRect(-10, bot - 1.2 * u, w + 20, h);
+      if (domeP) {
+        // (the last tab's one foot, as it was: darker over 34pt)
+        if (turned > 0.001) { g.fillStyle = fade(pal.shade, endL - 34 * u, 0, endL, 0, [[0, 0], [0.5, pal.stripFoot * 0.4 * turned], [0.85, pal.stripFoot * 0.85 * turned], [1, pal.stripFoot * turned]]); g.fillRect(endL - 34 * u, bot - 2 * u, 34 * u, h); }
+        // Past each foot's end the wall's band runs on as the strip under
+        // the panel: the panel's shadow on it (`footShade`, which is what
+        // the three shadows on the pocket's floor come to where the band
+        // lies down, so there is no step where the pocket ends), the
+        // band's own light, and its shade against the panel's edge. All of
+        // it comes in over 22pt, slowly and then quickly, as his picture's
+        // strip darkens towards a foot: 36, 35, 34, 31, 29 of 255 at 21,
+        // 14, 8, 4 and 1pt from it.
+        // (Each row of the strip is laid on as ONE layer, the colour and
+        // strength those three come to together there, and the rows meet
+        // on the screen's own dots. Laid on one over another, each fading
+        // along the strip at a strength of a few parts in 255, the canvas
+        // rounded every one of them to its own steps, in a slightly
+        // different colour: the strip came out in blocks.)
+        if (nu > 0.001) {
+          const run = 22 * u;
+          const over = (layers: [string, number][]): [string, number] => {
+            let A = 0; const C = [0, 0, 0];
+            for (const [rgb, a] of layers) { const c = rgb.split(',').map(Number); for (let i = 0; i < 3; i++) C[i] = c[i] * a + C[i] * (1 - a); A = a + A * (1 - a); }
+            return [C.map((v) => Math.round(v / (A || 1))).join(','), A];
+          };
+          const snap = (y: number) => Math.round((y + MT) * dpr) / dpr - MT;
+          // from and to, in points under the panel's bottom edge, and how many of the band's layers of shade lie there
+          const rows: [number, number, number][] = [[-2, 0.8, 6], [0.8, 1.5, 5], [1.5, 2.2, 4], [2.2, 2.9, 3], [2.9, 9, 2]];
+          for (const [far, near] of [[endL - run, endL], [endR + run, endR]]) {
+            for (const [d0, d1, n] of rows) {
+              const layers: [string, number][] = [[pal.shade, pal.footShade], [pal.lit, pal.band]];
+              for (let i = 0; i < n; i++) layers.push([pal.shade, 0.05 * pal.bandShade]);
+              const [rgb, A] = over(layers), y0 = snap(bot + d0 * u), y1 = snap(bot + d1 * u);
+              g.fillStyle = fade(rgb, far, 0, near, 0, [[0, 0], [0.35, 0.27 * A * nu], [0.65, 0.67 * A * nu], [0.8, 0.93 * A * nu], [0.95, A * nu], [1, A * nu]]);
+              g.fillRect(Math.min(far, near), y0, run, y1 - y0);
+            }
+          }
+        }
+      }
       g.restore();
+      if (domeP && turned > 0.001) { g.save(); g.clip(domeP); g.globalAlpha = turned; g.fillStyle = stripPaint; g.fillRect(-10, bot - 1.2 * u, w + 20, h); g.restore(); }
     }
     if (domeP) {
       g.clip(domeP);
-      // (the right foot's flare, low on the right, is in shadow too,
-      // darkest at its tip, but a lighter one, as in his picture)
-      const flareD = `M ${centre} ${h * 0.86} H ${w + 200} V ${h + 200} H ${centre} Z`;
-      const shadows = (where: Path2D, rule: CanvasFillRule, k: number) => {
-        g.save(); g.clip(where, rule);
+      // The panel's shadow on the pocket's floor. (For the last tab the
+      // low right of its pocket has a lighter one, as it was drawn. A
+      // tab's right foot had the same lighter patch, cut off level at 0.86
+      // of the bar's height: the cut showed as a step across the floor on
+      // his screen, and his picture's floor there is as dark as on the
+      // left. With the lit wall now taking the shadow off itself only as
+      // far round the bend as it is lit, there is nothing to lighten.)
+      const shadows = (k: number) => {
         cast(notLow, 'evenodd', pal.shade, pal.under * k, 0, 12, 10);
         cast(notLow, 'evenodd', pal.shade, pal.beside * k, 9, 9, 6);
         cast(notLow, 'evenodd', pal.shade, pal.far * k, 0, 22, 22);
-        g.restore();
       };
-      shadows(new Path2D(allD + flareD), 'evenodd', 1);
-      shadows(new Path2D(flareD), 'nonzero', 0.6);
-      // THE LIT WALL is 5.5pt across where it stands upright and narrows
-      // round the foot, as in his picture (3pt at the bend, and on into the
-      // strip): what lies both within 5.5pt of the edge and within the
-      // panel's outline moved 5.5pt left, right of the pocket's middle. It
-      // is at its
-      // full strength from under the top corner to three quarters of the
-      // way down and then dies away round the foot, the last of it running
-      // into the strip; and by as much as it is
-      // there, the shadow under it is taken away first, so no shadow lies
-      // on the lit wall and none is cut off square where the wall ends.
-      const wallFade = (rgb: string, foot: number[]) => fade(rgb, 0, 0, 0, h, [[0.2, 0], [0.27, 0.1], [0.34, 0.45], [0.43, 1], [0.72, 1], [0.8, foot[0]], [0.88, foot[1]], [0.93, foot[2]], [0.957, 0]]);
-      g.save(); g.beginPath(); g.rect(centre, -10, w + 20 - centre, h + 20); g.clip();
-      g.translate(-5.5 * u, 0); g.clip(notDome, 'evenodd'); g.translate(5.5 * u, 0);
-      g.globalCompositeOperation = 'destination-out'; line(5.5, wallFade('0,0,0', [1, 0.9, 0.6]), 1);
-      g.globalCompositeOperation = 'source-over'; line(5.5, wallFade(pal.lit, [0.9, 0.7, 0.4]), 0.065 * pal.wall * (1 - 0.5 * turned));   // (half of it on the last tab's thin rim)
-      line(1.2, wallFade(pal.lit, [0.9, 0.7, 0.4]), 0.03 * pal.wall);   // and the wall's own top edge, a shade brighter
-      g.restore();
-      // (the band stops short of the right wall, which is lit: all of it
-      // only for the last tab's pocket, whose top runs on to the bar's end)
+      if (turned < 0.001) shadows(1);
+      else {
+        const flareD = `M ${centre} ${h * 0.86} H ${w + 200} V ${h + 200} H ${centre} Z`;
+        g.save(); g.clip(new Path2D(allD + flareD), 'evenodd'); shadows(1); g.restore();
+        g.save(); g.clip(new Path2D(flareD)); shadows(1 - 0.4 * turned); g.restore();
+      }
+      // THE LIT WALL. Right of the pocket's middle the band faces the
+      // light: by as much as it is lit, the shadow under it is taken away
+      // first (so no shadow lies on the lit wall), then the light is laid
+      // on, with a finer line on the wall's own top edge. It comes in
+      // under the top corner, by height, as it always did. Round the foot
+      // it goes out along the bend, measured from where the wall leaves
+      // the straight to where the foot lands (so along the band, not down
+      // the bar: a fade by height dims the band's far edge before its
+      // near one and the band looks as if it narrows). In his picture the
+      // band's far edge is 22 of 255 brighter than the left foot's on the
+      // upright wall, then 16, 10 and 4 brighter at 25, 45 and 65 degrees
+      // round the bend, and the same where it has landed: an even fall.
+      // The two are drawn as an upper and a lower part that meet at a row
+      // of the screen's own dots, where both are at full strength, so no
+      // join shows.
+      // (As the pocket turns into the last tab's, whose side is a rim
+      // round the bar's end with no foot, all of this turns back into what
+      // that rim was drawn with: 5.5pt, cut to within 5.5pt sideways of
+      // the edge, fading by height.)
+      const ySplit = Math.round((h * 0.6 + MT) * dpr) / dpr - MT;
+      const mixv = (a: number, b: number) => a + (b - a) * turned;
+      const upperFade = (rgb: string, k = 1, on: CanvasRenderingContext2D = g) => fade(rgb, 0, 0, 0, h, [[0.2, 0], [0.27, 0.1 * k], [0.34, 0.45 * k], [0.43, k], [1, k]], on);
+      // Round the bend each strength is a smooth curve along the foot (many
+      // stops: a fade that starts or ends at a corner shows there as a
+      // line across the band), turning into the old fade's four steps by
+      // height as the pocket turns into the last tab's.
+      const ax = wallR[0], ay = mixv(wallR[1], h * 0.72), bx = mixv(footR[0], wallR[0]), by = mixv(bot, h * 0.957);
+      const OFFS = [0, 0.05, 0.12, 0.2, 0.28, 0.3376, 0.42, 0.5, 0.58, 0.6751, 0.74, 0.82, 0.8861, 0.94, 1];
+      const stepsOf = (was: number[], o: number) => {
+        const at = [0, 0.3376, 0.6751, 0.8861, 1];
+        for (let i = 1; i < at.length; i++) if (o <= at[i]) return was[i - 1] + (was[i] - was[i - 1]) * ((o - at[i - 1]) / (at[i] - at[i - 1]));
+        return was[was.length - 1];
+      };
+      const lowerFade = (rgb: string, now: (o: number) => number, was: number[] | null, on: CanvasRenderingContext2D = g) =>
+        fade(rgb, ax, ay, bx, by, OFFS.map((o): [number, number] => [o, was ? mixv(now(o), stepsOf(was, o)) : now(o)]), on);
+      const smooth = (t: number) => { const v = Math.max(0, Math.min(1, t)); return v * v * (3 - 2 * v); };
+      const goes = (o: number) => 1 - smooth(o);           // the light going out round the bend
+      const wide = 5 + 0.5 * turned, litA = mixv(pal.wallLit, 0.065) * pal.wall * (1 - 0.5 * turned);   // (half of it on the last tab's thin rim)
+      const partOf = (upper: boolean, draw: () => void, on: CanvasRenderingContext2D = g) => {
+        on.save(); on.beginPath();
+        if (upper) on.rect(centre, -10, w + 20 - centre, ySplit + 10); else on.rect(centre, ySplit, w + 20 - centre, h + 20 - ySplit);
+        on.clip();
+        if (turned > 0.001) { const shift = (5.5 + 40 * nu) * u; on.translate(-shift, 0); on.clip(notDome, 'evenodd'); on.translate(shift, 0); }
+        draw(); on.restore();
+      };
+      partOf(true, () => {
+        g.globalCompositeOperation = 'destination-out'; line(wide, upperFade('0,0,0'), 1);
+        g.globalCompositeOperation = 'source-over'; line(wide, upperFade(pal.lit), litA);
+        line(1.2, upperFade(pal.lit), 0.03 * pal.wall);   // and the wall's own top edge, a shade brighter
+      });
+      partOf(false, () => {
+        g.globalCompositeOperation = 'destination-out'; line(wide, lowerFade('0,0,0', goes, [1, 1, 0.9, 0.6, 0]), 1);
+        g.globalCompositeOperation = 'source-over'; line(wide, lowerFade(pal.lit, goes, [1, 0.9, 0.7, 0.4, 0]), litA);
+        line(1.2, lowerFade(pal.lit, (o) => 1 - smooth(o / 0.4), [1, 0.9, 0.7, 0.4, 0]), 0.03 * pal.wall);
+        // ...and as the light goes, the band in shade comes in under it: its light at the foot
+        if (nu > 0.001) line(5, lowerFade(pal.lit, (o) => smooth(o), null), pal.band * nu);
+      });
+      // ...and its shade against the edge: under half of what the band in
+      // shade has where the wall stands lit, all of it by half way round
+      // the bend. That shade is six thin layers of a few parts in 255
+      // each, and a strength that small cannot also be faded: the canvas
+      // rounds each layer to whole steps of its own, and on the lit wall
+      // they came out as a dotted line down the edge and as blocks of
+      // odd colour round the bend. So the layers are drawn at full
+      // strength on a canvas of their own, that whole drawing is let
+      // through by as much as is wanted at each place, and the result is
+      // laid on here.
+      if (nu > 0.001 && edgeP) {
+        const off = aside.current ?? (aside.current = document.createElement('canvas'));
+        if (off.width !== W || off.height !== H) { off.width = W; off.height = H; }
+        const o = off.getContext('2d');
+        if (o) {
+          o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, W, H);
+          o.setTransform(dpr, 0, 0, dpr, mx * dpr, MT * dpr);
+          o.save(); o.clip(pill); o.clip(lowP); o.clip(domeP);
+          o.beginPath(); o.rect(centre, -10, w + 20 - centre, h + 20); o.clip();
+          o.lineJoin = 'round'; o.lineCap = 'butt'; o.strokeStyle = rgba(pal.shade, 0.05 * pal.bandShade);
+          for (const wd of BAND) { o.lineWidth = 2 * wd * u; o.stroke(edgeP); }
+          o.globalCompositeOperation = 'destination-in';
+          partOf(true, () => { o.fillStyle = upperFade('0,0,0', 0.45, o); o.fillRect(-10, -10, w + 20, h + 20); }, o);
+          partOf(false, () => { o.fillStyle = lowerFade('0,0,0', (t) => 0.45 + 0.55 * smooth(t / 0.5), null, o); o.fillRect(-10, -10, w + 20, h + 20); }, o);
+          o.restore();
+          g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = nu; g.drawImage(off, 0, 0); g.restore();
+        }
+      }
+      // The band in shade, over the top and down the left (it stops short
+      // of the right wall, which is lit: all of it only for the last tab's
+      // pocket, whose top runs on to the bar's end).
       const reach = footR[0] - centre;
       const bandLit = fade(pal.lit, centre + reach * 0.2, 0, centre + reach * 0.55, 0, [[0, 1], [1, turned]]);
       const bandDark = fade(pal.shade, centre + reach * 0.2, 0, centre + reach * 0.55, 0, [[0, 1], [1, turned]]);
       line(5, bandLit, pal.band);
-      for (const wide of [4.3, 3.6, 2.9, 2.2, 1.5, 0.8]) line(wide, bandDark, 0.05 * pal.bandShade);
+      for (const wd of BAND) line(wd, bandDark, 0.05 * pal.bandShade);
     }
     g.restore();
-    // THE TWO LINES RUN ON UNDER THE PANEL (15 Dec 2026; Martin, marking the
-    // strip under the Home tab's panel in his picture: "The double lines run
-    // even below the bottom side of the bar ... Can't you replicate the
-    // exact thing from my image"). In his picture the pocket's right wall
-    // comes down as two lines, the lit wall and a dark crease against the
-    // next tab's panel, and they do not stop at the foot: they turn the
-    // panel's bottom corner and run on along under it, between the panel's
-    // bottom edge and the bar's own, until the bar's round end lifts them
-    // away. Measured on his picture at 6 dots to the point: a dark crease
-    // right under the panel, the strip lightening below it to about a fifth
-    // brighter than the crease, and then the bar's bottom as a crisp edge
-    // onto a floor darker than the strip. Here the strip right of the foot
-    // was one flat shade, as dark as the floor under the bar, so there was
-    // no line at the panel's bottom, none at the bar's, and the wall's two
-    // lines simply ended at the foot. This draws their run: the crease
-    // along the panel's bottom, the light growing down the strip, and the
-    // dark edge at the bar's bottom, faded in round the right foot. (Not
-    // left of the pocket: his picture has no such lines there, the panels
-    // standing straight on the bar's bottom. Nor for the last tab, whose
-    // pocket runs on to the bar's end with no panel right of it.)
-    if (domeP && turned < 0.999) {
-      g.save(); g.clip(pill);
-      // from inside the right foot's round corner, where the wall's lines
-      // come down into it, fully there at the foot's end, and on to the
-      // bar's end
-      const x0 = endR - 10 * u, x1 = endR + 2 * u, L = w + 10 - x0, inAt = (x1 - x0) / L;
-      const across = (rgb: string, a: number) => fade(rgb, x0, 0, w + 10, 0, [[0, 0], [inAt, a], [1, a]]);
-      // the light, from nothing at the crease to its most a point above
-      // the bar's bottom. (Faded in across the foot in thin slices: a
-      // 'destination-in' mask would fade out the bar already drawn under
-      // it too, and leave a pale cut where the page showed through.)
-      const down = g.createLinearGradient(0, bot, 0, h);
-      down.addColorStop(0, rgba(pal.lit, 0)); down.addColorStop(0.25, rgba(pal.lit, 0.2)); down.addColorStop(0.78, rgba(pal.lit, 1)); down.addColorStop(0.86, rgba(pal.lit, 0.8)); down.addColorStop(1, rgba(pal.lit, 0));
-      g.fillStyle = down;
-      for (let i = 0; i < 16; i++) { const t = (i + 0.5) / 16; g.globalAlpha = pal.ringLit * t * t * (3 - 2 * t); g.fillRect(x0 + (i * (x1 - x0)) / 16, bot, (x1 - x0) / 16 + 0.05, h - bot); }
-      g.globalAlpha = pal.ringLit; g.fillRect(x1, bot, w + 10 - x1, h - bot);
-      g.globalAlpha = 1;
-      // the crease under the panel, and the bar's crisp bottom
-      g.fillStyle = across(pal.shade, pal.ringCrease); g.fillRect(x0, bot - 0.05 * u, L, 1.1 * u);
-      g.fillStyle = across(pal.shade, pal.ringCrease * 0.6); g.fillRect(x0, bot + 0.25 * u, L, 0.5 * u);
-      g.fillStyle = across(pal.shade, pal.ringEdge); g.fillRect(x0, h - 0.7 * u, L, 0.7 * u);
-      g.restore();
-    }
-  }, [w, h, mx, mb, low, dome, edge, right, endL, endR, bendR[0], bendR[1], pal, glintAt[0], glintAt[1], footR[0], footR[1], centre, turned]);
+  }, [w, h, mx, mb, low, dome, edge, right, mouth, endL, endR, wallR[0], wallR[1], pal, glintAt[0], glintAt[1], footR[0], footR[1], centre, turned]);
   if (!w || !h) return null;
   return (
     <canvas ref={canvas} aria-hidden="true" data-bottom-relief="" className="absolute pointer-events-none"
