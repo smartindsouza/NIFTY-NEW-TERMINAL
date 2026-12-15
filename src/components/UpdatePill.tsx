@@ -11,6 +11,9 @@ import { useUpdateAvailable, forceUpdate } from "../lib/appUpdate";
  * dist/version.json against the build ID baked into this bundle, asked once a
  * minute) and the same Force update, as a small pill in the empty space to the
  * right of Today's bias's tab. It is drawn only while a newer build is out.
+ * (Since 15 Dec 2026 it stands on a line of its own above Today's bias, at the
+ * right: the card now has its BULLISH / BEARISH tab in that space; see
+ * TodaysBiasCard.)
  */
 export function UpdatePill() {
   const { available, version } = useUpdateAvailable();

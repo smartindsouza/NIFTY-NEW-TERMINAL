@@ -221,17 +221,30 @@ export function TodaysBiasCard() {
 
   const ToneIcon = tone?.Icon;
   return (
-    // A FOLDER CARD (11 Dec 2026), like every card now: "Today's bias" on the
-    // tab, the call (BULLISH / BEARISH / NEUTRAL) on the glowing chip behind
-    // the corner, green / red / the accent. The coloured left edge and the tint
-    // it used to have are gone with the old shape.
+    <>
+    {/* THE UPDATE PILL STANDS ABOVE THE CARD, AT THE RIGHT (15 Dec 2026).
+        Martin, with Home's cards: "The today's bias tab is too wide compared
+        to other cards tabs ... Also there's no space for the update button to
+        sit at the top right corner." The pill was the card's topRight, in the
+        row with its two tabs. When it was put there (12 Dec) the card had no
+        accent tab and the row had room; since the card carries BULLISH /
+        BEARISH there, the pill took its width from the title tab ("Today's
+        bias" cut to "Tod...") and, even while hidden, its empty slot pushed
+        the accent tab out to the card's edge. Now it is a line of its own
+        above the card, at the top right of the screen, drawn only while a
+        newer build is out (empty:hidden: with no pill the line takes no room
+        and no gap), and the card's tabs are the same as every other card's. */}
+    <div data-update-row="" className="flex justify-end -mb-1 empty:hidden"><UpdatePill /></div>
+    {/* A FOLDER CARD (11 Dec 2026), like every card now: "Today's bias" on the
+        tab, the call (BULLISH / BEARISH / NEUTRAL) on the glowing chip behind
+        the corner, green / red / the accent. The coloured left edge and the tint
+        it used to have are gone with the old shape. */}
     <FolderCard
       data-testid="todays-bias"
       title="Today's bias"
       icon={<Compass size={15} />}
       chip={live && ToneIcon ? <span className="inline-flex items-center gap-1"><ToneIcon size={12} /> {tone!.word}</span> : rev ? 'Reversed' : stale ? 'Stale' : warn ? (rec!.status === 'no_session' ? 'No session' : 'Error') : null}
       chipTone={live ? (rec!.bias === 'bullish' ? 'up' : rec!.bias === 'bearish' ? 'down' : 'accent') : 'muted'}
-      topRight={<UpdatePill />}
       className="pb-1">
       <button
         onClick={() => setCollapsed((c) => !c)}
@@ -342,6 +355,7 @@ export function TodaysBiasCard() {
         </div>
       )}
     </FolderCard>
+    </>
   );
 }
 
