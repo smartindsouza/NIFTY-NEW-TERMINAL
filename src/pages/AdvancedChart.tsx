@@ -1861,7 +1861,17 @@ const IstSessionClock = () => {
     >
       <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
       {clock}
-      <span className="text-muted-foreground/80 font-normal text-xs md:text-sm">IST</span>
+      {/* NO "IST" AFTER THE TIME (15 Dec 2026). Martin, with a picture of the
+          phone's price line where the clock's dot sat on the closing bracket
+          of "0.20% (-50.75)": "Remove the IST text to prevent the time from
+          overlapping with spot price text". The price and its change do not
+          shrink (whitespace-nowrap) and nor does the clock, so with a
+          five-figure price and a two-figure change the line was some 10pt
+          wider than the phone and the two ran into each other. The label was
+          the one part of the line that told him nothing: the clock only shows
+          during the NSE session, and the app has no other time zone on screen.
+          Dropping it gives the line back about 28pt. The hover title still
+          says IST. */}
     </span>
   );
 };
