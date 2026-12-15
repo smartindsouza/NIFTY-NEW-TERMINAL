@@ -4,25 +4,16 @@ import { useNotifications } from "../hooks/useNotifications";
 import { notificationService } from "../lib/notificationService";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-function renderMarkdownFallback(text: string) {
-  // basic fallback, replace bold and newlines
-  return text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>');
-}
 import { 
   Bell, 
   BellOff, 
   Trash2, 
   CheckCheck, 
-  TrendingUp, 
-  Activity, 
   Inbox, 
-  Terminal, 
-  Layers, 
   ArrowRight,
   TrendingDown,
   Clock,
-  ExternalLink,
-  Bot
+  ExternalLink
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -39,47 +30,10 @@ export default function Notifications() {
     notificationService.setPopupsEnabled(next);
     setPopupsOn(next);
   };
-  const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
-  const [gamePlan, setGamePlan] = useState<string | null>(null);
-
-  const generateGamePlan = async () => {
-    setIsGeneratingPlan(true);
-    setGamePlan(null);
-    try {
-      const relevantNotifs = notifications.filter(n => n.type === 'oi_alert' || n.type === 'divergence').slice(0, 20);
-      const res = await fetch('/api/generate-game-plan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ alerts: relevantNotifs })
-      });
-      const data = await res.json();
-      if(data.gamePlan) {
-        setGamePlan(data.gamePlan);
-      } else {
-        alert("Failed to generate Game Plan");
-      }
-    } catch(e) {
-      console.error(e);
-      alert("Error generating Game Plan");
-    } finally {
-      setIsGeneratingPlan(false);
-    }
-  };
-
   const filteredNotifications = useMemo(() => {
     if (activeFilter === "all") return notifications;
     return notifications.filter((n) => n.type === activeFilter);
   }, [notifications, activeFilter]);
-
-  const stats = useMemo(() => {
-    return {
-      all: notifications.length,
-      oi_alert: notifications.filter((n) => n.type === "oi_alert").length,
-      divergence: notifications.filter((n) => n.type === "divergence").length,
-      order: notifications.filter((n) => n.type === "order").length,
-      system: notifications.filter((n) => n.type === "system").length,
-    };
-  }, [notifications]);
 
   const formatDistanceToNow = (timestamp: string) => {
     try {
@@ -92,19 +46,6 @@ export default function Notifications() {
       return new Date(timestamp).toLocaleDateString();
     } catch {
       return "Recently";
-    }
-  };
-
-  const getNotificationIcon = (type: string) => {
-    switch (type) {
-      case "oi_alert":
-        return <Layers className="w-5 h-5 text-primary animate-pulse" />;
-      case "divergence":
-        return <TrendingUp className="w-5 h-5 text-primary" />;
-      case "order":
-        return <Activity className="w-5 h-5 text-emerald-400" />;
-      default:
-        return <Terminal className="w-5 h-5 text-primary" />;
     }
   };
 
@@ -183,69 +124,39 @@ export default function Notifications() {
             card"). "OI Scanners" went with the 16 Dec fix: OI alerts are switched off
             (only breaker and Swap-Sweep alerts are kept, 20 Nov), so it could never
             hold anything. */}
-        <div className="flex flex-row flex-wrap lg:flex-col lg:flex-nowrap gap-1 pb-2 lg:pb-0 bg-card/60 p-1.5 rounded-xl border border-0">
+        {/* ONE LINE, NO COUNTS, NO GAME PLAN (Martin, 16 Dec 2026, with the four
+            pills on two rows: "Show the notification categories in one single line
+            and remove the counts from their buttons", and "Remove ... the AI game
+            plan button"). Four names without their counts fit a phone's width on
+            one row, so nothing wraps and nothing scrolls sideways. The round icon
+            at the left of every notice went with the same message: its label
+            (SWAP-SWEEP, ORDER EXEC) already says what kind it is. */}
+        <div className="flex flex-row flex-nowrap lg:flex-col gap-1 pb-2 lg:pb-0 bg-card/60 p-1.5 rounded-xl border border-0">
           {[
-            { id: "all", label: "All", count: stats.all },
-            { id: "divergence", label: "Market alerts", count: stats.divergence },
-            { id: "order", label: "Orders", count: stats.order },
-            { id: "system", label: "System", count: stats.system }
+            { id: "all", label: "All" },
+            { id: "divergence", label: "Market alerts" },
+            { id: "order", label: "Orders" },
+            { id: "system", label: "System" }
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveFilter(tab.id as FilterType)}
               className={cn(
-                "flex items-center justify-between gap-2 px-3 py-1.5 text-xs rounded-full transition-all font-mono text-left whitespace-nowrap lg:w-full",
+                "flex items-center justify-center lg:justify-start px-3 py-1.5 text-xs rounded-full transition-all font-mono whitespace-nowrap max-lg:flex-1 lg:w-full",
                 activeFilter === tab.id
                   ? "bg-primary/10 text-primary border border-primary/20 font-bold"
                   : "text-muted-foreground hover:text-foreground/90 hover:bg-accent hover:text-accent-foreground border border-transparent"
               )}
             >
               <span>{tab.label}</span>
-              <span className={cn(
-                "px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono transition-colors",
-                activeFilter === tab.id
-                  ? "bg-primary/20 text-primary"
-                  : "bg-muted text-muted-foreground"
-              )}>
-                {tab.count}
-              </span>
             </button>
           ))}
 
-          {/* AI Game Plan Button */}
-          <div className="mt-4 pt-4 border-t border-0 mx-2 hidden lg:block" />
-          <button
-            onClick={generateGamePlan}
-            disabled={isGeneratingPlan || notifications.length === 0}
-            className="flex items-center gap-2 justify-center lg:justify-start px-3 py-2 text-xs bg-primary/20 hover:bg-primary/30 text-primary font-bold border border-primary/30 rounded-full transition-all whitespace-nowrap min-w-max w-full disabled:opacity-50"
-          >
-            <Bot className={cn("w-4 h-4", isGeneratingPlan && "animate-bounce")} />
-            {isGeneratingPlan ? "Thinking..." : "AI Game Plan"}
-          </button>
         </div>
 
         {/* Content Panel */}
         <div className="lg:col-span-3 space-y-4">
           
-          {/* Game Plan Display */}
-          {(isGeneratingPlan || gamePlan) && (
-            <FolderCard title="Intraday Strategy Analysis" icon={<Bot className="w-4 h-4" />} className="p-5 mb-6 animate-in slide-in-from-top-4 fade-in duration-300">
-               
-               {isGeneratingPlan ? (
-                 <div className="space-y-3">
-                   <div className="h-4 bg-primary/10 rounded w-3/4 animate-pulse"></div>
-                   <div className="h-4 bg-primary/10 rounded w-full animate-pulse"></div>
-                   <div className="h-4 bg-primary/10 rounded w-5/6 animate-pulse"></div>
-                 </div>
-               ) : (
-                 <div 
-                   className="markdown-body prose prose-invert prose-p:text-muted-foreground max-w-none text-sm text-foreground/80 prose-headings:text-foreground prose-h3:mt-4 prose-h3:mb-2 prose-h3:text-primary prose-strong:text-foreground"
-                   dangerouslySetInnerHTML={{ __html: renderMarkdownFallback(gamePlan || '') }}
-                 />
-               )}
-            </FolderCard>
-          )}
-
           {filteredNotifications.length === 0 ? (
             <Card className="flex flex-col items-center justify-center p-12 text-center bg-card rounded-2xl">
               <div className="w-12 h-12 rounded-full bg-muted/40 flex items-center justify-center mb-4 text-muted-foreground">
@@ -283,14 +194,6 @@ export default function Notifications() {
                   )}
 
                   <div className="flex items-start gap-3.5">
-                    {/* Visual Badge Icon */}
-                    <div className={cn(
-                      "p-2 rounded-xl border flex items-center justify-center shrink-0",
-                      getNotificationBadgeColor(notif.type)
-                    )}>
-                      {getNotificationIcon(notif.type)}
-                    </div>
-
                     {/* Meta and Body content */}
                     <div className="flex-1 space-y-1">
                       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
