@@ -17,6 +17,12 @@ Rules Martin has asked to be followed on every change, not only the one where he
 - **Cards are folder cards** (`FolderCard`, or `Card` with a `CardHeader`): the
   title on the tab, a chip on the right, the body in front. Card titles are at
   most three words.
+- **No sideways-scrolling options inside a card.** Martin, 15 Dec 2026, with
+  the Screener's preset pills running off the card's edge: "Add these options
+  as a dropdown list instead of horizontally scrollable items. Remember this in
+  future. Neumorphism design does not have horizontally scrollable options
+  within a card." A set of choices too long for one row is a dropdown (or wraps
+  when short), never an `overflow-x` row.
 - **One tab per card, never a card inside a card.** Martin, 15 Dec 2026, with
   an "Activity" folder card nested in "Latest channel messages": "Every card
   should have only one tab at the top. Pls remember this". A section inside a
