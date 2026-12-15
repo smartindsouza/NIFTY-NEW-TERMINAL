@@ -68,11 +68,12 @@ app.post('/api/verdict', wrap(async (req, res) => {
   };
   const msg = await client.messages.create({
     model: MODEL,
-    max_tokens: 1500,
+    max_tokens: 4000,
     system: 'You are a careful equity research analyst for Indian listed companies. All money figures are in Rs crore unless noted. Use only the data given; do not invent numbers or news. Write for a smart non-specialist in plain English, short sentences, no jargon without a quick explanation. Do not tell the reader to buy or sell. Reply with JSON only, no code fences.',
     messages: [{
       role: 'user',
       content: `Fundamental data:\n${JSON.stringify(facts)}\n\nReturn JSON with exactly these keys:\n` +
+        'Keep every point under 25 words. Plain text inside the strings, no markdown.\n' +
         '{"summary": "2-3 sentence overall picture of the business and its numbers",\n' +
         '"strengths": ["3-5 short points, each citing a number"],\n' +
         '"risks": ["3-5 short points, each citing a number"],\n' +
@@ -83,7 +84,11 @@ app.post('/api/verdict', wrap(async (req, res) => {
   });
   const text = msg.content.map((b) => b.text || '').join('').trim().replace(/^```(json)?|```$/g, '');
   let v;
-  try { v = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch { v = { summary: text }; }
+  try { v = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch { v = null; }
+  if (!v || typeof v.summary !== 'string') {
+    console.error('verdict not JSON', msg.stop_reason, text.slice(0, 300));
+    return res.status(502).json({ error: 'The AI answer came back garbled. Tap the stock again to retry.' });
+  }
   v.model = MODEL;
   verdictCache.set(p, { t: Date.now(), v });
   res.json(v);
