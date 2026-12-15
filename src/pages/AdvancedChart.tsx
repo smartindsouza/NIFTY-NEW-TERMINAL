@@ -14241,7 +14241,16 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     // VWAP restarts each day, so it means nothing on daily and longer candles.
     const intradayTf = Number(timeframe) > 0 && Number(timeframe) < 1440;
     if (showVwap && intradayTf && chartData.candles?.length) {
-      const sr = mainChart.addSeries(LineSeries, lineOpts(vwapColor));
+      // VWAP IN THE ACCENT IN ACCENT MODE (15 Dec 2026). Martin: "The vwap
+      // line does not follow the accent color rule when the accent mode
+      // button is on." Accent mode recolours the chart by catching red and
+      // green as the canvas is painted (lib/accentMode.ts) and lets every
+      // other hue through, so the VWAP's amber (#f59e0b, or whatever he set
+      // in its settings) stayed amber among accent and neutral candles. In
+      // the mode it is drawn in the accent; out of it, in its own colour.
+      // The chart is redrawn when the mode or the accent changes (the
+      // effect's list below).
+      const sr = mainChart.addSeries(LineSeries, lineOpts(settings.accentMode ? settings.accentColor : vwapColor));
       sr.setData(calcSessionVwap(chartData.candles).map(d => ({ time: d.time as any, value: d.value })));
       vwapSeriesRef.current = sr;
     }
