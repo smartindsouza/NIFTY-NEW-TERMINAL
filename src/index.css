@@ -2312,14 +2312,26 @@ html.neu.light .fcard-top > :is(.fcard-tab, [data-slot='card-header'])::after {
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M0 0H2C17 0 22 7 27 19L36 46C40 57 46 64 56 64' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%,
         var(--card);
 }
+/* THE BODY'S LINE IS DRAWN ON THE BODY'S OWN BOX (15 Dec 2026). Martin, with
+   the top-right corner of Home's folded "Today's bias" card ringed: "There's
+   a double shadow effect in the bias card as well fix it", and then: "The
+   double shadow is only in the today's bias card". The line used to be drawn
+   on a box of its own, the top 34px of the body with 34px top corners. That
+   is the body's corner on every card but one: folded to a single line,
+   Today's bias has a body 50px tall, too short for two 34px corners on each
+   side, so the browser shrinks all four to 25px, and the card ends in a
+   tighter curve than the line was drawn on. The line then ran INSIDE the
+   corner, a white arc up to 5px in from the card's real edge with a sliver of
+   card outside it: two corners, one inside the other. Now the line's box is
+   the body's box, corners and all, so whatever the browser does to the
+   body's corners it does to the line's; an inset line from the top shows
+   along the top edge and round the top corners only, as before. On a card
+   tall enough for its corners nothing changes. */
 html.neu.light .fcard::after {
     content: '';
     position: absolute;
-    top: var(--fc-top);
-    left: 0;
-    right: 0;
-    height: 34px;
-    border-radius: 34px 34px 0 0;
+    inset: var(--fc-top) 0 0 0;
+    border-radius: 34px;
     box-shadow: inset 0 1px 0 #fff !important;
     pointer-events: none;
     z-index: -1;

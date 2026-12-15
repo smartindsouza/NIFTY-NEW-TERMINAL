@@ -736,6 +736,8 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
   let wallR = [0, 0];
   // ...and where the pocket begins and ends along the bar's bottom
   let endL = 0, endR = 0;
+  // where the left wall's line meets the panel's bottom edge (the left foot's corner sweeps out from here to endL)
+  let wallL = 0;
   if (w && h) {
     const f = (n: number) => n.toFixed(2);
     const u = h / 72;
@@ -902,7 +904,7 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
         low = head + ` L ${P(first)}` + body + ` L ${f(endX)} ${f(bot)}` + Ls(tail) + close(capL[0], tail[tail.length - 1]);
         edge = `M ${P(first)}` + body;
         dome = edge + close(first, last);
-        endL = first[0]; endR = last[0];
+        endL = first[0]; endR = last[0]; wallL = Lfoot[0];
         right = `M ${f(k3.p1[0])} ${f(cutY)} L ${P(k3.p1)} C ${P(k3.c1)} ${P(k3.c2)} ${P(k3.p2)} L ${f(Rtop[0] + LEAN * (cutY - top))} ${f(cutY)} Z`;
         glow = `M ${P(first)} C ${P(k1.c1)} ${P(k1.c2)} ${P(k1.p2)}` + seg(k2) + seg(k3) + ` L ${f(Rtop[0] + LEAN * (cutY - top))} ${f(cutY)} L ${f(c)} ${f(cutY)} L ${f(c)} ${f(below)} L ${f(first[0])} ${f(below)} Z`;
       } else {
@@ -971,7 +973,8 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
         // lies outside the pocket, where none of these lines is drawn.)
         edge = `M ${f(first[0] - 6 * u)} ${f(first[1])} L ${P(first)}` + Ls(side.slice(1)) + ` L ${P(j)}` + Ls(all);
         dome = `M ${P(first)}` + Ls(side.slice(1)) + ` L ${P(j)}` + Ls(part) + close(first, last);
-        endL = first[0]; endR = last[0];
+        // (as far from the foot's end as on a tab's pocket, so the glow keeps its place on the last tab's foot)
+        endL = first[0]; endR = last[0]; wallL = first[0] + (Lfoot[0] - k1.p1[0]);
         const upper: Pt[] = [];
         for (let i = 0; i < part.length; i++) {
           const p = part[i];
@@ -1126,10 +1129,29 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
       // turns into the last tab's, which has no right foot.)
       patch(pal.lit, pal.corner * 0.6 * (1 - turned), footR[0] - 2.3 * u, footR[1] - 1.5 * u, 21 * u, 0.44);
       patch(pal.lit, pal.corner * 0.35 * (1 - turned), footR[0] + 2 * u, footR[1] - 0.3 * u, 17 * u, 0.25);
-      // (and the same glow on the other side, round the left foot's bend
-      // and out along the panel's bottom edge: the rim is brighter there
-      // than half way up the wall)
-      patch(pal.lit, pal.corner * 0.5, endL + 9 * u, bot - 6 * u, 24 * u, 0.55);
+      // THE GLOW AT THE LEFT FOOT (15 Dec 2026; Martin, after the right
+      // foot's was moved: "Can you do the same way for the left curve as
+      // well", and of this corner: "The glow is slightly off compared to my
+      // image"). It was one wide soft patch centred in the bend (24pt
+      // across, 13pt tall). Measured against his picture along lines
+      // square to the edge, that lit the panel too far in from the bend
+      // (5 to 11 of 255 too bright 5 to 8pt in, most three quarters of the
+      // way round) and too little along the panel's bottom edge past the
+      // corner's end (4 to 7 too dark right against the edge, from 4pt to
+      // 12pt out). His glow hugs the bend: 30 brighter at the edge than
+      // 8pt in, where ours rose 24 from a higher start; and it runs on
+      // along the bottom edge for 14pt beyond the corner, brightest on the
+      // edge and gone 5pt up. So, as at the right foot, two patches, fitted
+      // to those measurements (what is left differs from his picture by 3
+      // of 255 or less at every point measured, from 19pt up the wall to
+      // 30pt out along the edge):
+      // - a round one centred INSIDE the pocket, 4pt in from the wall's
+      //   foot, so only its skirt falls on the panel: strongest on the
+      //   edge half way round the bend and gone 6pt in;
+      // - a low flat one lying on the panel's bottom edge, 9.5pt beyond
+      //   the corner's end.
+      patch(pal.lit, pal.corner * 1.25, wallL + 4 * u, bot, 17.4 * u, 0.97);
+      patch(pal.lit, pal.corner * 0.49, endL - 9.5 * u, bot - 1 * u, 14.2 * u, 0.38);
       // The pocket's very edge is a fine bright line, at its brightest on
       // the upper left corner, which faces the light. Down the left it dies
       // out where the foot meets the panel's bottom edge. Down the right it
@@ -1367,7 +1389,7 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
       for (const wd of BAND) line(wd, bandDark, 0.05 * pal.bandShade);
     }
     g.restore();
-  }, [w, h, mx, mb, low, dome, edge, right, mouth, glow, endL, endR, wallR[0], wallR[1], pal, glintAt[0], glintAt[1], footR[0], footR[1], centre, turned]);
+  }, [w, h, mx, mb, low, dome, edge, right, mouth, glow, endL, endR, wallL, wallR[0], wallR[1], pal, glintAt[0], glintAt[1], footR[0], footR[1], centre, turned]);
   if (!w || !h) return null;
   return (
     <canvas ref={canvas} aria-hidden="true" data-bottom-relief="" className="absolute pointer-events-none"
