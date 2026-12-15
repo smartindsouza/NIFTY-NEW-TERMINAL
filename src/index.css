@@ -1449,106 +1449,112 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
 @media (max-width: 767px) {
   html.chart-no-bounce, html.chart-no-bounce body { overscroll-behavior-y: none; }
 }
-/* THE OPTION CHAIN COMES UP FROM THE BOTTOM (18 Nov 2026). Martin: "add a smooth
-   animation so that the option chain slides up from the bottom of the screen."
-   It appeared at once. On a phone the sheet rises from below the screen, quick
-   at first and easing into place, and the dark layer (where there is one)
-   comes in with it. Not on the desktop, where it is a box in the middle. */
-@keyframes chain-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+/* THE OPTION CHAIN'S SHEET COMES AND GOES WHERE IT STANDS (15 Dec 2026).
+   From 18 Nov the sheet slid up from the foot of the screen and back down
+   (Martin then: "add a smooth animation so that the option chain slides up
+   from the bottom of the screen", and of the close, "Make it as smooth as it
+   slides up when it slide down as well"). Martin, 15 Dec, with a slowed
+   recording: it "closes with downwards movement. I don't want that. I want
+   the animation that was used in the journal screen". So the sheet itself
+   only fades, in and out, and what moves is what is on it (THE CHAIN COMES UP
+   FROM BELOW, next). In his recording the slide up was not there in any case:
+   the phone was still drawing the chain when it had ended. Going, the card
+   waits (0.12s) until what is on it has mostly shrunk away, then fades, so
+   the chart is not seen through a chain that is still half there; the sheet
+   is taken off the page when that has ended (`leave` in OptionChainSheet).
+   Phone only: on the desktop it is a box in the middle and simply appears. */
+@keyframes chain-sheet-in { from { opacity: 0; } }
 @keyframes chain-dim-in { from { background-color: rgb(0 0 0 / 0); } }
-@media (max-width: 767px) {
-  .chain-sheet-up { animation: chain-sheet-up 0.34s cubic-bezier(0.32, 0.72, 0, 1); will-change: transform; }
-  .chain-dim-in { animation: chain-dim-in 0.34s ease-out; }
-}
-/* ...AND GOES DOWN THE SAME WAY. Martin, the same evening: "The closing
-   animation for the option chain is not smooth enough. Make it as smooth as it
-   slides up when it slide down as well". It had none: the sheet vanished. It
-   leaves by the way it came, starting gently and gathering pace, and is taken
-   off the page when the slide has ended (see `leave` in OptionChainSheet).
-   Not the rise's curve run backwards: that waits for most of its time and then
-   drops, which reads as a delay. */
-@keyframes chain-sheet-down { from { transform: translateY(0); } to { transform: translateY(100%); } }
+@keyframes chain-sheet-out { to { opacity: 0; } }
 @keyframes chain-dim-out { to { background-color: rgb(0 0 0 / 0); } }
 @media (max-width: 767px) {
-  .chain-sheet-down { animation: chain-sheet-down 0.3s cubic-bezier(0.4, 0, 1, 1) forwards; will-change: transform; }
+  .chain-sheet-in { animation: chain-sheet-in 0.14s ease-out; }
+  .chain-dim-in { animation: chain-dim-in 0.14s ease-out; }
+  .chain-sheet-out { animation: chain-sheet-out 0.18s ease-in 0.12s forwards; }
   .chain-dim-out { animation: chain-dim-out 0.3s ease-in forwards; }
 }
-@media (prefers-reduced-motion: reduce) { .chain-sheet-up, .chain-dim-in, .chain-sheet-down, .chain-dim-out { animation: none; } }
-/* THE CHAIN BUILDS ITSELF AS IT OPENS (Martin, 14 Dec 2026, a video of another
-   app's chain: "Add this animation to the option chain screen"; startIntro in
-   OptionChainSheet sets data-chain-intro, --i0 and --n). Traced frame by frame
-   from his video, the rows on screen come in from the top down, one after another:
-   - the strike's pill starts as a small dot and stretches to its width (the neumorphic pill only: elsewhere the
-     strike is bare text, and there is no pill to grow);
-   - its number is written in from the left as the pill finishes, a soft edge
-     running across it (a mask three times its width, slid from its
-     transparent third to its opaque one);
-   - the change under each price rises in, and the OI bars grow out from the
-     strike's side;
-   - then, after the last row on screen, the index's pill, the strike labels
-     and the cross pop in, the cross a beat after the rest.
-   The prices themselves are there from the start, as in his video. Each row's
-   delay is its place counted from the first row on screen (--i minus --i0),
-   at most 14. Timings and curves: SMOOTHER, below. */
-/* SMOOTHER (Martin, 14 Dec 2026, the same evening: "the option chain and
-   chart icon animations are not smooth. Make them much smoother as
-   possible"). Three things made them stutter on the phone:
-   - the strike's pill grew by its width and height, so every frame laid the
-     strike column out again, for every row at once; it now grows by a
-     transform (scale), which the phone's compositor draws without touching
-     the page, as every other move here now does (scale and opacity only);
-   - it began while the sheet was still sliding up, so the slide and the rows
-     fought for the same frames; the rows now wait for the sheet (360ms);
-   - the curves overshot and sprang back (a bounce at 1.3 to 1.45), read as
-     a judder at this size; every move now eases out on one soft curve with
-     no overshoot (--chain-ease, an ease-out-quint), a little longer, with
-     the rows 40ms apart.
-   transform: scale() composes with the pills' own centring translate (the
-   separate property), so nothing is moved off its place. */
-@keyframes chain-pill-grow { from { transform: scale(0.18, 0.4); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
-@keyframes chain-txt-in { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
-@keyframes chain-rise-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-@keyframes chain-oi-grow { from { transform: scaleX(0); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .chain-sheet-in, .chain-dim-in, .chain-sheet-out, .chain-dim-out { animation: none; } }
+/* THE CHAIN COMES UP FROM BELOW, ALL AT ONCE (Martin, 15 Dec 2026, a slowed
+   recording of the chain and one of the journal: "it arrives side ways and
+   closes with downwards movement. I don't want that. I want the animation
+   that was used in the journal screen in the 2nd video for the option chain
+   screen. The chain elements appear from below [and] with the already
+   existing pop in effect without any delay like the journal screen").
+   For a day the chain built itself as another app's does (his request of 14
+   Dec): each strike's pill stretched out sideways from a dot, its number was
+   written in from the left behind a moving edge, the OI bars grew outward
+   from the strikes, one row after another 40ms apart, after waiting 360ms
+   for the sheet. That is the sideways arrival, and all of it is gone.
+   In the journal a trade below the bottom bar is unseen at nine tenths of
+   its size, and as it comes up over the bar it fades in (0.4s) and grows to
+   full size with a small overshoot (0.5s, cubic-bezier(0.34, 1.56, 0.64, 1));
+   a button does the same from six tenths (0.3s and 0.45s). See CARDS BELOW
+   THE BOTTOM BAR. The chain's parts now do exactly that, with the same times
+   and curves:
+   - every row on screen (data-chain-in: its tinted cells, its figures, its
+     strike), the three facts, the column names and the index's line are the
+     journal's rows; nothing scrolls them up as a finger does there, so they
+     also rise into place from 56px below, easing out;
+   - the strikes' pills, the index's pill, the strike labels, the cross and
+     the buttons along the top are the journal's buttons.
+   Every one starts in the same frame, the one in which OptionChainSheet's
+   `intro` swaps data-chain-pre-* (held unseen from before the first paint)
+   for data-chain-go-*: HELD, THEN STARTED AFTER THE FIRST PAINT, there. The
+   keyframes have no end of their own, so each part ends as it stands (a
+   greyed button ends grey). scale and translate are the separate properties,
+   so a part's own transform (the pills' centring) is left alone, and nothing
+   but opacity and those two is animated, which the phone's compositor draws
+   without laying the page out again (SMOOTHER, 14 Dec: growing a pill by its
+   width laid the strike column out on every frame). --chain-ease is still the
+   chart buttons' curve, below, and ScalperX's. */
+@keyframes chain-el-fade { from { opacity: 0; } }
+@keyframes chain-el-rise { from { translate: 0 56px; } }
+@keyframes chain-el-pop { from { scale: 0.9; } }
+@keyframes chain-btn-pop { from { scale: 0.6; } }
+@keyframes chain-el-out { to { opacity: 0; scale: 0.9; } }
+@keyframes chain-btn-out { to { opacity: 0; scale: 0.6; } }
 @keyframes chain-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
 :root { --chain-ease: cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: no-preference) {
-  html.neu [data-chain-intro] [data-chain-strike] > [data-chain-strike-num] {
-    animation: chain-pill-grow 520ms var(--chain-ease) both;
-    animation-delay: calc(360ms + clamp(0, var(--i, 0) - var(--i0, 0), 14) * 40ms);
+  [data-chain-pre-head] :is([data-chain-rise='head'], [data-chain='all'], [data-chain='index-pick'], [data-chain='expiry'], [data-chain='basket'], [data-chain='greeks'], [data-chain='close']),
+  [data-chain-pre-rows] :is([data-chain-in], [data-chain-rise='rows']) { opacity: 0; }
+  [data-chain-go-head] [data-chain-rise='head'],
+  [data-chain-go-rows] :is([data-chain-in], [data-chain-rise='rows']) {
+    animation:
+      chain-el-fade 0.4s ease both,
+      chain-el-rise 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) both,
+      chain-el-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   }
-  [data-chain-intro] [data-chain-strike-txt] {
-    display: inline-block;
-    -webkit-mask-image: linear-gradient(90deg, #000 33.3%, transparent 66.7%);
-    mask-image: linear-gradient(90deg, #000 33.3%, transparent 66.7%);
-    -webkit-mask-size: 300% 100%;
-    mask-size: 300% 100%;
-    animation: chain-txt-in 460ms cubic-bezier(0.33, 0, 0.2, 1) both;
-    animation-delay: calc(600ms + clamp(0, var(--i, 0) - var(--i0, 0), 14) * 40ms);
-  }
-  [data-chain-intro] [data-chain-sub] {
-    animation: chain-rise-in 460ms var(--chain-ease) both;
-    animation-delay: calc(640ms + clamp(0, var(--i, 0) - var(--i0, 0), 14) * 40ms);
-  }
-  [data-chain-intro] [data-chain-oi] {
-    animation: chain-oi-grow 620ms var(--chain-ease) both;
-    animation-delay: calc(560ms + clamp(0, var(--i, 0) - var(--i0, 0), 14) * 40ms);
-  }
-  [data-chain-intro] :is([data-chain='spot'], [data-chain-tag]) {
-    animation: chain-pop 480ms var(--chain-ease) both;
-    animation-delay: calc(760ms + var(--n, 10) * 40ms);
-  }
-  [data-chain-intro] [data-chain='close'] {
-    animation: chain-pop 480ms var(--chain-ease) both;
-    animation-delay: calc(860ms + var(--n, 10) * 40ms);
+  [data-chain-go-head] :is([data-chain='all'], [data-chain='index-pick'], [data-chain='expiry'], [data-chain='basket'], [data-chain='greeks'], [data-chain='close']),
+  html.neu [data-chain-go-rows] [data-chain-in] > [data-chain-strike-num],
+  [data-chain-go-rows] :is([data-chain-in] > [data-chain-tag], [data-chain='spot']) {
+    animation:
+      chain-el-fade 0.3s ease both,
+      chain-btn-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   }
 }
-/* ...AND THE CHART'S BUTTONS POP BACK AS IT GOES (the same message: "Also add
-   similar animation to the buttons in the chart screen when they appear as
-   the option chain is closed"; popChartButtons in OptionChainSheet sets
+/* ...AND GOES OUT WHERE IT STANDS (the same message). The journal's rows
+   shrink back to nine tenths and fade as they go behind the bar, its buttons
+   to six tenths, both easing in; so do the chain's as it closes
+   (data-chain-leaving on the sheet, with the rows on screen marked again),
+   over 0.2s, and the sheet's own fade takes the card after them. Phone only,
+   as the sheet's fade is: anywhere else the chain is taken away at once. */
+@media (prefers-reduced-motion: no-preference) and (max-width: 767px) {
+  [data-chain-leaving] :is([data-chain-in], [data-chain-rise]) { animation: chain-el-out 0.2s ease-in forwards; }
+  [data-chain-leaving] :is([data-chain='all'], [data-chain='index-pick'], [data-chain='expiry'], [data-chain='basket'], [data-chain='greeks'], [data-chain='close'], [data-chain='spot']),
+  html.neu [data-chain-leaving] [data-chain-in] > [data-chain-strike-num],
+  [data-chain-leaving] [data-chain-in] > [data-chain-tag] { animation: chain-btn-out 0.2s ease-in forwards; }
+}
+/* ...AND THE CHART'S BUTTONS POP BACK AS IT GOES (Martin, 14 Dec 2026: "Also
+   add similar animation to the buttons in the chart screen when they appear
+   as the option chain is closed"; popChartButtons in OptionChainSheet sets
    body[data-chain-closing] and each button's --k). The row of five and the
    Option Chain | ScalperX pills come in left to right, 50ms apart, as the
-   sheet's slide down uncovers them: from 60% of their size, fading in, on
-   the same soft curve (see SMOOTHER above). */
+   sheet fades away over them (it slid down off them until 15 Dec): from 60%
+   of their size, fading in, on one soft curve with no overshoot
+   (--chain-ease; his word that evening was "much smoother", and a bounce
+   read as a judder at this size). Not changed on 15 Dec: he asked for the
+   chain's own animation. */
 @media (prefers-reduced-motion: no-preference) and (max-width: 767px) {
   body[data-chain-closing] :is([data-bar-sq], [data-bar='chain'], [data-bar='scalp']) {
     animation: chain-pop 520ms var(--chain-ease) both;
