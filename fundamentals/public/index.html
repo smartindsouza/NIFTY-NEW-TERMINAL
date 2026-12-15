@@ -75,11 +75,30 @@ h2{font-size:14px;margin:0 0 12px;font-weight:700;display:flex;align-items:cente
 .top{display:grid;grid-template-columns:1fr;gap:0 16px}
 @media(min-width:860px){.top{grid-template-columns:320px 1fr}}
 .score{display:flex;align-items:center;gap:16px}
-/* The ring: its track pressed into the card, the score's arc in colour round it. */
-.ring{--p:0;width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),transparent 0);display:grid;place-items:center;flex:none;position:relative;
-  box-shadow:inset 3px 3px 6px var(--shade),inset -3px -3px 6px var(--glow)}
-.ring div{width:66px;height:66px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:22px;font-weight:700;
-  box-shadow:3px 3px 6px var(--shade),-2px -2px 5px var(--glow)}
+/* The score meter. Martin sent a picture of a dial on 16 Dec 2026: "Use this
+   scoring meter design for the score meter in my fundamentals screen". So: a
+   raised round plate, a face set into it, an arc round three quarters of the
+   face, tick marks inside the arc, a needle from a hub in the middle and the
+   figure in the gap at the bottom. The arc runs through the same three colours
+   as the bands (avoid, caution, worth a look), so where the needle rests says
+   which band the score is in; the needle takes that band's colour. */
+.gauge{width:124px;height:124px;border-radius:50%;flex:none;position:relative;background:var(--card);
+  box-shadow:5px 5px 11px var(--shade),-4px -4px 10px var(--glow)}
+.gface{position:absolute;inset:7px;border-radius:50%;background:var(--card);
+  box-shadow:inset 2px 2px 5px var(--shade),inset -2px -2px 5px var(--glow)}
+.garc{position:absolute;inset:6px;border-radius:50%;
+  background:conic-gradient(from 225deg,var(--bad) 0deg,var(--warn) 150deg,var(--good) 200deg,var(--good) 270deg,transparent 270deg);
+  -webkit-mask:radial-gradient(closest-side,transparent 86%,#000 88%,#000 98%,transparent 100%);
+  mask:radial-gradient(closest-side,transparent 86%,#000 88%,#000 98%,transparent 100%)}
+.gauge.na .garc{background:conic-gradient(from 225deg,var(--line) 270deg,transparent 270deg)}
+.gauge svg{position:absolute;inset:7px;width:calc(100% - 14px);height:calc(100% - 14px);overflow:visible}
+.gauge .tk{stroke:var(--ink2);stroke-width:1.4;stroke-linecap:round;opacity:.55}
+.gauge .hub{fill:var(--ink2)}
+.gauge .ndl{transform-origin:50px 50px;transform:rotate(calc(135deg + var(--p)*2.7deg));filter:drop-shadow(1px 1px 1px var(--shade));
+  animation:gswing .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes gswing{from{transform:rotate(135deg)}}
+@media(prefers-reduced-motion:reduce){.gauge .ndl{animation:none}}
+.gnum{position:absolute;left:0;right:0;bottom:15px;text-align:center;font-size:17px;font-weight:700;line-height:1}
 .verdict{font-size:17px;font-weight:700}
 .legend3{display:flex;gap:10px;margin-top:4px;font-size:12px;color:var(--ink2);flex-wrap:wrap}
 .checks{display:grid;grid-template-columns:1fr;gap:2px}
@@ -470,12 +489,21 @@ const myScore = (sc) => weigh(Object.fromEntries(Object.entries(sc.cats).map(([k
 const bandOf = (n) => (n == null ? 'Not enough data' : n >= 80 ? 'Strong candidate' : n >= 65 ? 'Worth researching' : n >= 50 ? 'Needs caution' : 'Avoid / investigate further');
 const colOf = (n) => (n == null ? 'var(--line)' : n >= 65 ? 'var(--good)' : n >= 50 ? 'var(--warn)' : 'var(--bad)');
 const stOf = (n) => (n == null ? 'na' : n >= 67 ? 'g' : n >= 34 ? 'a' : 'r');
+function gauge(total) {
+  // A tick every 5 points round the 270 degree sweep, drawn inside the arc.
+  let t = '';
+  for (let i = 0; i <= 20; i++) { const r = (135 + i * 13.5) * Math.PI / 180, c = Math.cos(r), y = Math.sin(r); t += `<line class="tk" x1="${(50 + 33 * c).toFixed(1)}" y1="${(50 + 33 * y).toFixed(1)}" x2="${(50 + 38 * c).toFixed(1)}" y2="${(50 + 38 * y).toFixed(1)}"/>`; }
+  const p = Math.max(0, Math.min(100, total ?? 0));
+  return `<div class="gauge${total == null ? ' na' : ''}" role="img" aria-label="Score ${total ?? 'not available'} out of 100"><div class="gface"></div><div class="garc"></div>
+    <svg viewBox="0 0 100 100">${t}${total == null ? '' : `<polygon class="ndl" style="--p:${p}" fill="${colOf(total)}" points="50,46.8 84,50 50,53.2"/>`}<circle class="hub" cx="50" cy="50" r="5.5"/></svg>
+    <div class="gnum">${total ?? '—'}</div></div>`;
+}
 function scoreCard(sc, total) {
   const wsum = Object.values(W).reduce((a, b) => a + b, 0) || 1;
   return `<div class="card" id="scorecard">
     <h2>Score<button class="pillbtn h2r" id="wbtn">Weights</button></h2>
     <div class="score">
-      <div class="ring" style="--p:${total ?? 0};--c:${colOf(total)}"><div>${total ?? '—'}</div></div>
+      ${gauge(total)}
       <div><div class="verdict">${esc(bandOf(total))}</div>
         <div class="sub" style="margin-top:4px">${total == null ? esc(sc.reason || '') : `Out of 100${sc.financial ? ', on bank / lender measures' : ''}${customW() ? ', with your own weights' : ''}. 80+ strong candidate · 65–79 worth researching · 50–64 needs caution · under 50 avoid or investigate.`}</div>
       </div>
