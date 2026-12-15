@@ -112,10 +112,17 @@ export default function HLevels() {
     <div className="px-2 py-3 md:p-8 max-w-[900px] w-full mx-auto pb-24 min-h-screen">
       {/* Which index — inside the header card, not under an empty one (11 Dec 2026). */}
       <FolderCard title="H Levels" icon={<Layers className="w-4 h-4" />} className="mb-4 pb-4">
+        {/* The chosen index is filled with the accent (15 Dec 2026; Martin: "Use
+            accent color to highlight the nifty button. Add inner/outer shadows
+            like the other colored buttons in the app"). It was a faint accent
+            tint with accent text, which read as a disabled pill beside the
+            raised grey ones. As bg-primary it takes the theme's coloured-button
+            dome, rims and shade from index.css (PRIMARY BUTTONS), as Ok and Buy
+            do. */}
         <div className="px-5 flex items-center justify-center gap-1.5">
           {(['NIFTY', 'BANKNIFTY', 'SENSEX'] as const).map(s => (
             <button key={s} onClick={() => setSymbol(s)}
-              className={`px-3 h-7 rounded-full text-xs font-mono font-bold transition-colors ${symbol === s ? 'bg-primary/20 text-primary border border-primary/30' : 'bg-muted/40 text-muted-foreground'}`}>
+              className={`px-3 h-7 rounded-full text-xs font-mono font-bold transition-colors ${symbol === s ? 'bg-primary text-primary-foreground' : 'bg-muted/40 text-muted-foreground'}`}>
               {s === 'BANKNIFTY' ? 'BANK NIFTY' : s}
             </button>
           ))}
