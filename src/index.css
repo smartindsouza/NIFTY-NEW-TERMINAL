@@ -3994,3 +3994,40 @@ html.neu body [data-mode-sw][data-mode-sw] > button.rounded-full:not(.bg-primary
 }
 html.neu body [data-mode-sw][data-mode-sw] > button.rounded-full:not(.bg-primary)::before,
 html.neu body [data-mode-sw][data-mode-sw] > button.rounded-full:not(.bg-primary)::after { content: none !important; }
+
+/* ONE DROPDOWN DESIGN ON EVERY SCREEN. Martin, 16 Dec 2026: "Use the same
+   dropdown list design throughout the app on every screen", of the Screener's
+   list picker in Fundamentals: a pressed-in pill, the choice in semibold, a
+   chevron at the right end. The app's dropdowns were each styled where they
+   stood (square in the backtests, a bordered box on the chart, an accent
+   outline in Telegram Signals, the browser's own arrow on all of them). This
+   one rule dresses every <select> the same, so a new one needs no styling.
+   The doubled .neu in the selector is there to outrank the card rule above
+   ("Fields stay pressed in"), whose background shorthand would otherwise
+   wipe the chevron. The chevron is a fixed mid grey because a data: picture
+   cannot read a colour token; it is legible on both the light and dark card. */
+html.neu.neu body select:not([multiple]) {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    height: 36px !important;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0 36px 0 14px !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    font-family: inherit !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: var(--foreground) !important;
+    cursor: pointer;
+    outline: none;
+    background-color: var(--card) !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%237b8494' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 14px center !important;
+    background-size: 12px 8px !important;
+    box-shadow: inset 2px 2px 5px var(--neu-shade), inset -2px -2px 5px var(--neu-glow) !important;
+}
+html.neu.neu body select:not([multiple]):focus-visible {
+    box-shadow: inset 2px 2px 5px var(--neu-shade), inset -2px -2px 5px var(--neu-glow), 0 0 0 1.5px color-mix(in srgb, var(--primary) 60%, transparent) !important;
+}

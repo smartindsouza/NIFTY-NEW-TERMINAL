@@ -260,14 +260,13 @@ export default function TerminalControl() {
                         onChange={(e) => updateSetting("appTheme", e.target.value as any)}
                         aria-label="App theme"
                         data-dt-pressed=""
-                        className="appearance-none w-[113px] h-[34px] pl-[12px] pr-6 bg-card border-0 rounded-full text-[12px] text-foreground focus:outline-none cursor-pointer"
+                        className="appearance-none bg-card border-0 rounded-full text-[12px] text-foreground focus:outline-none cursor-pointer"
                       >
                         <option value="dark">Dark Theme</option>
                         <option value="light">Light Theme</option>
                         <option value="auto">Auto Theme</option>
                       </select>
-                      {/* The reference's small filled caret. */}
-                      <svg aria-hidden="true" viewBox="0 0 10 6" className="lucide-triangle-down pointer-events-none absolute right-[13px] top-1/2 -translate-y-1/2 w-[7.5px] h-[4.5px] text-foreground/60"><path d="M0 0h10L5 6z" fill="currentColor" /></svg>
+                      {/* The caret is drawn by the one dropdown rule in index.css now. */}
                     </div>
                     {/* NEUMORPHIC: a switch over the theme, not a theme of its own,
                         so it has a light and a dark (Martin, 13 Dec 2026). */}
