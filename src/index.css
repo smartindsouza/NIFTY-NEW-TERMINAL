@@ -3609,6 +3609,46 @@ html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: 
         white-space: nowrap;
         pointer-events: none;
     }
+    /* SEARCH AT THE PILL'S LEFT END, A RULE AFTER IT (Martin, 16 Dec 2026,
+       with the icon standing against the name in the middle of the pill:
+       "Move the search icon a little towards the left end of the spot chart
+       button and add a small divider between it and the nifty 50 title").
+       The icon, name and arrow were centred together as one group. The icon
+       now starts 14pt in from the pill's left end with a hairline 10pt after
+       it, and the name and its arrow are centred in the room that is left
+       (an auto margin each side of the pair). The same on and off the pill,
+       so nothing moves at a switch (THE NAMES STAY PUT, above). */
+    html.neu body [data-flat-chart] [data-chart-head] [data-layout='selector']:not([data-searching]) [data-ctab='spot']:has(> button[data-head='search']) { justify-content: flex-start !important; padding-left: 14px !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab='spot'] > button[data-head='search'] { position: relative; margin-right: 0 !important; padding-right: 10px !important; overflow: visible !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab='spot'] > button[data-head='search']::after {
+        content: '' !important;
+        display: block !important;
+        position: absolute;
+        right: 0;
+        top: 50%;
+        width: 1px;
+        height: 16px;
+        margin-top: -8px;
+        background: color-mix(in srgb, var(--foreground) 22%, transparent) !important;
+        box-shadow: 1px 0 0 var(--neu-glow) !important;
+    }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab='spot'] > button[data-head='search'] ~ button:has(> [data-head='name']) { margin-left: auto !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab='spot'] > button[data-head='search'] ~ button:last-child { margin-right: auto !important; }
+    /* THE INDEX'S PILL IS ALWAYS RAISED WHILE THE CHAIN IS UP (the same
+       message: "sometimes when I tap on the option button and then on option
+       chain, the nifty 50's button design doesn't appear since I had selected
+       the option tab. Fix this to always show spot chart button background
+       when option chain is on"). The raised pill marks the tab on screen, so
+       with an option's chart on, the index's place was its bare name; and
+       the option tab is hidden while the chain is up (15 Dec), which left no
+       pill at all over the chain. The index's place is what the chain
+       follows and what changes it, so it is the pill then, with its arrow. */
+    html.neu body[data-chain-open] [data-flat-chart] [data-chart-head] [data-ctab='spot'] {
+        box-shadow: var(--flat-sh) !important;
+        color: var(--foreground) !important;
+    }
+    html.neu body[data-chain-open] [data-flat-chart] [data-chart-head] [data-ctab='spot'] > button:has(> [data-head='name']) { font-weight: 600 !important; }
+    html.neu body[data-chain-open] [data-flat-chart] [data-chart-head] [data-ctab='spot'][data-head-tab='off'] > button:last-child:not(:first-child) { visibility: visible !important; pointer-events: auto; }
     /* The lists hang just under the pill. */
     html.neu body [data-flat-chart] [data-chart-head] :is([data-index-menu], [data-opt-menu]) { top: calc(100% + 10px) !important; left: 0 !important; right: 0 !important; }
     /* The option list keeps its right edge under its pill and is as wide as
