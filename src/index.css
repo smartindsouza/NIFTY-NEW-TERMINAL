@@ -2516,34 +2516,23 @@ html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::after { display: none
 
 /* THE BAR'S GROOVE (Martin, 14 Dec 2026, with two photos of a bar whose red
    line runs in a channel cut into it: "Add this depth effect for the accent
-   line on the bottom bar"). The bottom bar's line (Header.tsx, bb-groove and
-   bb-tube) was drawn twice: once as the channel, once as the line with its
-   lit top edge and glow; since 14 Dec 2026 the line is a neutral, not the
-   accent, with no glow (THE LINE IS BACK, WITHOUT THE ACCENT, Header.tsx).
-   Their filters are set here as well as on the
-   elements because the light theme strips every filter that is not
-   !important, and that is how the line had lost its glow there too. The
-   channel's colours follow the theme: a cool grey channel with a white lip
-   on the light bar, near-black with a faint lip on the dark one. */
-/* Finer (14 Dec 2026; Martin: "This depth effect looked much better than
-   the one you have deployed. The one deployed has much thicker groove ...
-   The thinner the line or smaller the buttons, the thinner the shadow
-   effect should be"). The groove is 1.4px a side, as fine as the first
-   try he liked in the dark theme, with that try's colours there (the
-   theme's own shade, and a faint lip), and the light theme's in the same
-   proportion to its bar. */
-:root { --bb-groove: rgba(0, 0, 0, 0.45); --bb-lip: rgba(255, 255, 255, 0.07); }
-html.light, .light { --bb-groove: rgba(140, 155, 180, 0.45); --bb-lip: rgba(255, 255, 255, 0.9); }
-html.dark, .dark { --bb-groove: rgba(0, 0, 0, 0.45); --bb-lip: rgba(255, 255, 255, 0.07); }
-html [data-bottom-line] g[data-bb-groove] { filter: url(#bb-groove) !important; }
-/* The line in the groove, in no accent (Header.tsx, THE LINE IS BACK,
-   WITHOUT THE ACCENT; Martin: "remove just the accent color from this line
-   ... Not the complete line itself"): near white with a white top edge on
-   the light bar, a soft grey lit a little along its top on the dark one.
-   !important for the same reason as the groove's. */
-:root, html.dark, .dark { --bb-line: rgba(255, 255, 255, 0.16); --bb-line-hi: rgba(255, 255, 255, 0.3); }
-html.light, .light { --bb-line: rgba(255, 255, 255, 0.95); --bb-line-hi: #fff; }
-html [data-bottom-line] g[data-bb-tube] { filter: url(#bb-tube) !important; }
+   line on the bottom bar"). The channel's colours follow the theme: a cool
+   grey channel with a white lip on the light bar, near-black with a faint
+   lip on the dark one.
+   Finer (14 Dec 2026; Martin: "The thinner the line or smaller the buttons,
+   the thinner the shadow effect should be"): 1.4px a side, as fine as the
+   first try he liked in the dark theme, with that try's colours there, and
+   the light theme's in the same proportion to its bar.
+   ONLY THE GROOVE, AND NO FILTER (15 Dec 2026; Header.tsx, THE GROOVE
+   WITHOUT A FILTER). The line in it is gone ("Just the groove is enough"),
+   and the groove is drawn from plain shapes instead of an SVG filter, so
+   each colour is given as a solid colour and an opacity: the shapes are
+   painted solid and their group laid on at that opacity, so where two
+   pieces of the line meet it is not darker. (The filter's rules, which had
+   to be !important because the light theme strips every filter, are gone
+   with it.) */
+:root, html.dark, .dark { --bb-groove-c: #000; --bb-groove-a: 0.45; --bb-lip-c: #fff; --bb-lip-a: 0.07; }
+html.light, .light { --bb-groove-c: rgb(140, 155, 180); --bb-groove-a: 0.45; --bb-lip-c: #fff; --bb-lip-a: 0.9; }
 
 /* NO SHADE BETWEEN THE HALVES, A DIVIDER INSTEAD (Martin, 14 Dec 2026, with
    NRML | MIS in ScalperX ringed where the two halves meet: "Remove this

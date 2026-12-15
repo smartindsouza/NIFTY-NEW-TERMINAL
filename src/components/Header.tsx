@@ -2,7 +2,7 @@ import { Link, useLocation } from 'wouter';
 import { Send, Home, Newspaper, Activity, LogIn, CheckCircle2, BarChart2, PlayCircle, LineChart, Settings2, Bell, Menu, BookOpen, Gauge, FlaskConical, Layers, Zap, Wind, ArrowUpDown, RotateCcw, GripVertical, Check, Cpu, Compass, Landmark, Scale } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { FolderCard } from '@/components/ui/card';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { useGlobalWebSocket } from '../hooks/useWebSocket';
@@ -581,15 +581,19 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   const [size, setSize] = useState({ w: 0, h: 0, cx: 0, cr: 0 });
   const span = useRef<{ a: number; b: number } | null>(null);
   const [shape, setShape] = useState<{ a: number; b: number } | null>(null);
-  const [isLast, setIsLast] = useState(false);
+  // The last tab's place, for how far the line has gone into the last tab's
+  // own shape (see ONE SHAPE ALL THE WAY, below).
+  const [lastSpan, setLastSpan] = useState<{ a: number; b: number; w: number } | null>(null);
   // NO GHOSTS OF THE GROOVE (14 Dec 2026; Martin, with dark streaks along the
-  // bar's top where the line had been: "Fix this pls"). Since the line sits in
-  // a groove drawn by an SVG filter, iOS Safari repainted only round where the
-  // line now is as it glides, and left the groove's old pixels where it had
-  // been. The filters' region is now the whole bar, fixed (filterUnits
-  // userSpaceOnUse), and when the glide ends the line is drawn afresh once
-  // (a new key on the svg), so whatever Safari left behind is cleared.
-  const [paintKey, setPaintKey] = useState(0);
+  // bar's top where the line had been). iOS Safari repainted a filtered SVG
+  // only round where the line now was, and left the groove's old pixels where
+  // it had been; the line was drawn afresh once at the end of each glide to
+  // clear them. That was not enough (15 Dec 2026; Martin, with a recording:
+  // "There appears a short straight line for a few seconds and disappears
+  // while moving between icons"): the streak stood on the bar's top over the
+  // tab just left until the glide ended. The groove is no longer a filter at
+  // all (THE GROOVE WITHOUT A FILTER, below), so there is nothing for Safari
+  // to leave behind, and no redraw at the end.
   useEffect(() => {
     const bar = barRef.current; if (!bar) return;
     let raf = 0;
@@ -599,19 +603,26 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
       const m = more ? more.getBoundingClientRect() : null;
       setSize({ w: r.width, h: r.height, cx: m ? m.left + m.width / 2 - r.left : r.height / 2, cr: m ? m.width / 2 : 0 });
       const all = bar.querySelectorAll('[data-bottom-tab]');
-      setIsLast(!!activeKey && all.length > 0 && (all[all.length - 1] as HTMLElement).getAttribute('data-bottom-tab') === activeKey);
+      const lt = all.length ? (all[all.length - 1] as HTMLElement).getBoundingClientRect() : null;
+      setLastSpan(lt ? { a: lt.left - r.left - 2, b: lt.right - r.left + 2, w: lt.width } : null);
       const tab = activeKey ? bar.querySelector(`[data-bottom-tab="${CSS.escape(activeKey)}"]`) as HTMLElement | null : null;
       const to = tab ? (() => { const t = tab.getBoundingClientRect(); return { a: t.left - r.left - 2, b: t.right - r.left + 2 }; })() : null;
       const from = span.current;
       cancelAnimationFrame(raf);
       if (!to || !from || (Math.abs(from.a - to.a) < 0.5 && Math.abs(from.b - to.b) < 0.5)) { span.current = to; setShape(to); return; }
-      const t0 = performance.now(), D = 320;
+      // SMOOTHER (15 Dec 2026; Martin, with a recording of it: "there is no
+      // smoothness in animations"). 380ms, from 320, eased in as well as out:
+      // the old ease-out set off at full speed, so the first frame after the
+      // tap was already a big jump. What made it judder on his iPhone was
+      // the groove's SVG filter, worked out again on every frame: it is no
+      // longer a filter (see THE GROOVE WITHOUT A FILTER, below).
+      const t0 = performance.now(), D = 380;
+      const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
       const step = (now: number) => {
-        const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+        const k = Math.min(1, (now - t0) / D), e = ease(k);
         const cur = { a: from.a + (to.a - from.a) * e, b: from.b + (to.b - from.b) * e };
         span.current = cur; setShape(cur);
         if (k < 1) raf = requestAnimationFrame(step);
-        else setPaintKey((n) => n + 1);
       };
       raf = requestAnimationFrame(step);
     };
@@ -674,7 +685,6 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
     return `M ${outer.join(' L ')} L ${inner.join(' L ')} Z`;
   };
   const toEndRun = ` L ${f(endX)} ${f(bot)}`;
-  const endSliver = taper(endX, mid, ri, 90, 32, 2, 0);
   const lineEnd = endPt[0];
   const ring = (deg: number) => [cx + R * Math.cos(deg * Math.PI / 180), mid + R * Math.sin(deg * Math.PI / 180)];
   // THE LEFT END MIRRORS THE RIGHT (12 Dec 2026; Martin: "extend the line on
@@ -689,16 +699,18 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   const startTip = [startX - ri * Math.cos(endA), mid + ri * Math.sin(endA)];
   const start = [startX, bot];
   void ring;
+  type Pt = number[];
+  type Seg = { p1: Pt; c1: Pt; c2: Pt; p2: Pt };
   // a rounded corner at c, coming in from a and leaving towards b, of radius r
-  const corner = (a: number[], c: number[], b: number[], r: number) => {
-    const u = (p: number[], q: number[]) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; };
+  const corner = (a: Pt, c: Pt, b: Pt, r: number): Seg => {
+    const u = (p: Pt, q: Pt) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; };
     const ui = u(c, a), uo = u(c, b);
     const p1 = [c[0] + ui[0] * r, c[1] + ui[1] * r], p2 = [c[0] + uo[0] * r, c[1] + uo[1] * r];
-    return ` L ${f(p1[0])} ${f(p1[1])} C ${f(p1[0] - ui[0] * r * k)} ${f(p1[1] - ui[1] * r * k)} ${f(p2[0] - uo[0] * r * k)} ${f(p2[1] - uo[1] * r * k)} ${f(p2[0])} ${f(p2[1])}`;
+    return { p1, c1: [p1[0] - ui[0] * r * k, p1[1] - ui[1] * r * k], c2: [p2[0] - uo[0] * r * k, p2[1] - uo[1] * r * k], p2 };
   };
-  let line = `M ${f(start[0])} ${f(start[1])}`;
+  const still = (p: Pt): Seg => ({ p1: p, c1: p, c2: p, p2: p });
   const startSliver = taper(startX, mid, ri, 180 - 32, 90, 0, 2);
-  let stripFrom = cx + R;
+  const rr = mid - top;
   // SHARPER AT THE RIGHT END (12 Dec 2026; Martin, circling the last tabs'
   // ends: "Make the edges of this sharper at the end"). Since the dome was
   // narrowed, the last tab's dome fits before the bar's end like any other:
@@ -706,8 +718,35 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
   // sweeping round the end and fading. And the line keeps its full colour
   // along the whole bottom run, fading only on the short arc up into the
   // bar's rounded end, so a dome near the end is not drawn half faded.
-  const lastTab = !!shape && isLast;
-  let endTail = '';
+  // ONE SHAPE ALL THE WAY (15 Dec 2026; Martin, with a recording of the bar:
+  // "There appears a short straight line for a few seconds and disappears
+  // while moving between icons"). The last tab's shape is not a dome (it
+  // climbs an S and runs on along the top round the bar's end), and the line
+  // took it the moment the last tab was tapped, while it was still gliding
+  // from the tab before: for the whole glide a straight run lay along the
+  // bar's top from wherever the line was to the end. Leaving the last tab,
+  // the dome took over at once instead. Now the line turns from one shape to
+  // the other as it goes, by how far it has gone into the last tab (q: none
+  // until it is a tab's width away, all of it there, eased). Each shape is
+  // drawn exactly as before when it is not being turned into the other; in
+  // between, each part of the line (the left side, the right side, the
+  // tapering tip at the bar's end) is laid out as points evenly spaced along
+  // its length in both shapes, and each point is moved that far from the one
+  // to the other. So there is only ever one line: the dome glides into the
+  // last tab and opens into its shape as it arrives, and closes back into a
+  // dome as it leaves.
+  // (The right sides were at first faded one out as the other faded in, as
+  // they are so unlike: the dome's comes down to the bottom, the last tab's
+  // runs on along the top and round the end. Mid-way that drew both at half
+  // strength, two faint lines where there should be one, for a few frames of
+  // every glide past the last tab: the same kind of ghost Martin had sent the
+  // recording about.)
+  let q = 0;
+  let leftLine: string;
+  let rightBody = '';
+  // where the line's right end is and which way it is heading there (radians,
+  // screen y down): along the bottom for a dome or no shape at all...
+  let tailE: Pt = [endX, bot], tailH = 0;
   if (shape) {
     // The dome's sides lean out a little, standing mostly inside the tab so the
     // S's foot does not run under the next tab's name (the tabs here are
@@ -721,156 +760,227 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
     const sa = shape.a + inset, sb = shape.b - inset;
     const Lfoot = [sa - sl * 0.3, bot], Ltop = [sa + sl * 0.7, top];
     const Rtop = [sb - sl * 0.7, top], Rfoot = [sb + sl * 0.3, bot];
-    if (lastTab) {
-      // THE LAST TAB, AS MARTIN'S SECOND PICTURE DRAWS IT (12 Dec 2026; "Modify
-      // the design to this when the flow icon is indicated. Match it exactly
-      // with this image"). Read off its top-down view: the line runs along the
-      // bottom from past the button, turns up in a wide concave curve, climbs
-      // a long leaning S (about half the line's height across for its full
-      // height) whose middle stands just before the tab, rounds a
-      // big convex corner onto the top, runs along the top and wraps the
-      // bar's rounded end, the same distance inside it, down to about five
-      // o'clock, where it fades out.
-      const tabW = shape.b - shape.a;
-      // (In the picture the S's middle stands a sixth of a tab before the tab;
-      // our tabs are narrower for the bar's height, and there it cut the end
-      // of "News", so here it stands at the tab's edge and leans a little less.)
-      const midX = shape.a + tabW * 0.04;
-      const lean = Hl * 0.44;
-      const C1 = [midX - lean / 2, bot], C2 = [midX + lean / 2, top];
-      const rr = mid - top;
-      // ONE SMOOTH S (12 Dec 2026; Martin, circling it: "Make this curve much
-      // smoother. The line looks like straight line joined by curved on the
-      // either sides"). It was two rounded corners with a straight slope between
-      // them. It is now a single cubic over the same span, leaving the bottom
-      // flat and arriving at the top flat, its handles each 55% of the span, so
-      // it bends all the way up with no straight stretch.
-      const x0 = C1[0] - Hl * 0.3, x1 = C2[0] + Hl * 0.32, d = (x1 - x0) * 0.55;
-      line += ` L ${f(x0)} ${f(bot)} C ${f(x0 + d)} ${f(bot)} ${f(x1 - d)} ${f(top)} ${f(x1)} ${f(top)}`;
-      line += ` L ${f(endX)} ${f(top)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(endX + rr)} ${f(mid)}`;
-      // the tail round the end, fading, drawn on its own with a gradient down it
-      const ea = 58 * Math.PI / 180;
-      void ea;
-      endTail = taper(endX, mid, rr, 0, 58, 2, 0);
-      stripFrom = w;
-    } else {
-      // THE LEFT SIDE MIRRORS THE RIGHT, FOR EVERY TAB (12 Dec 2026; Martin,
-      // circling Home's left side against his picture: "this part is not
-      // matching 100%"). In the picture the dome's left side stands as upright
-      // as its right, and at its foot turns left in the same concave curve,
-      // which runs on under the raised button, round its lower edge. Ours, for
-      // the first tab, climbed from the button to the dome's corner in one long
-      // slanting straight, so Home's dome leant left and was wider at its foot
-      // than any other. Now the line runs from under the button along the
-      // bottom and up the side by the same corner as on the right; next to the
-      // button the turn is tightened only if the room runs short.
-      const footX = Lfoot[0] - sl;
-      const rBL = Math.max(4, Math.min(rB, footX - (start[0] + 2)));
-      line += ` L ${f(Math.min(start[0] + 2, footX - rBL))} ${f(bot)}`;
-      line += corner([start[0], bot], [footX, bot], Ltop, rBL) + corner([footX, bot], Ltop, Rtop, rT);
-      const Rout = [Rfoot[0] + sl, bot];
-      line += corner([Ltop[0], top], Rtop, Rout, rT) + corner(Rtop, Rout, [endX, bot], rB) + toEndRun;
-      stripFrom = Rout[0];
+    // THE LEFT SIDE MIRRORS THE RIGHT, FOR EVERY TAB (12 Dec 2026; Martin,
+    // circling Home's left side against his picture: "this part is not
+    // matching 100%"). In the picture the dome's left side stands as upright
+    // as its right, and at its foot turns left in the same concave curve,
+    // which runs on under the raised button, round its lower edge. Ours, for
+    // the first tab, climbed from the button to the dome's corner in one long
+    // slanting straight, so Home's dome leant left and was wider at its foot
+    // than any other. Now the line runs from under the button along the
+    // bottom and up the side by the same corner as on the right; next to the
+    // button the turn is tightened only if the room runs short.
+    const footX = Lfoot[0] - sl;
+    const rBL = Math.max(4, Math.min(rB, footX - (start[0] + 2)));
+    const Rout = [Rfoot[0] + sl, bot];
+    // THE LAST TAB, AS MARTIN'S SECOND PICTURE DRAWS IT (12 Dec 2026; "Modify
+    // the design to this when the flow icon is indicated. Match it exactly
+    // with this image"). Read off its top-down view: the line runs along the
+    // bottom from past the button, turns up in a wide concave curve, climbs
+    // a long leaning S (about half the line's height across for its full
+    // height) whose middle stands just before the tab, rounds a
+    // big convex corner onto the top, runs along the top and wraps the
+    // bar's rounded end, the same distance inside it, down to about five
+    // o'clock, where it fades out.
+    const tabW = shape.b - shape.a;
+    // (In the picture the S's middle stands a sixth of a tab before the tab;
+    // our tabs are narrower for the bar's height, and there it cut the end
+    // of "News", so here it stands at the tab's edge and leans a little less.)
+    const midX = shape.a + tabW * 0.04;
+    const lean = Hl * 0.44;
+    // ONE SMOOTH S (12 Dec 2026; Martin, circling it: "Make this curve much
+    // smoother. The line looks like straight line joined by curved on the
+    // either sides"). It was two rounded corners with a straight slope between
+    // them. It is now a single cubic over the same span, leaving the bottom
+    // flat and arriving at the top flat, its handles each 55% of the span, so
+    // it bends all the way up with no straight stretch.
+    const x0 = midX - lean / 2 - Hl * 0.3, x1 = midX + lean / 2 + Hl * 0.32, d = (x1 - x0) * 0.55;
+    const sCurve: Seg = { p1: [x0, bot], c1: [x0 + d, bot], c2: [x1 - d, top], p2: [x1, top] };
+    if (lastSpan && lastSpan.w > 0) {
+      const t = Math.max(0, Math.min(1, 1 - Math.abs((shape.a + shape.b) / 2 - (lastSpan.a + lastSpan.b) / 2) / lastSpan.w));
+      q = t * t * (3 - 2 * t);
     }
+    const k1 = corner([start[0], bot], [footX, bot], Ltop, rBL), k2 = corner([footX, bot], Ltop, Rtop, rT);
+    // As the dome glides into the last tab its foot passes the point the
+    // bottom run ends at (endX): its last corner then turned back left to
+    // reach it, a hook mid-glide. The corner now always leaves rightwards,
+    // and the run ends at the corner if that is further on.
+    const runEnd = Math.max(endX, Rout[0] + rB + 1);
+    const k3 = corner([Ltop[0], top], Rtop, Rout, rT), k4 = corner(Rtop, Rout, [runEnd, bot], rB);
+    const P = (p: Pt) => `${f(p[0])} ${f(p[1])}`;
+    const seg = (g: Seg) => ` L ${P(g.p1)} C ${P(g.c1)} ${P(g.c2)} ${P(g.p2)}`;
+    // The left side. Each shape is drawn exactly when it is not being turned
+    // into the other: the dome's two bends, or the S. In between, both are
+    // laid out as 40 points evenly spaced along their length (both run the
+    // same way: along the bottom, up, along the top) and each point is moved
+    // that far from the one to the other, so every step is a side that
+    // rises smoothly from the bottom to the top.
+    const along = (segs: Seg[], N = 40): Pt[] => {
+      const pts: Pt[] = [];
+      for (const g of segs) for (let i = 0; i <= 16; i++) {
+        const t = i / 16, u = 1 - t;
+        pts.push([0, 1].map((c) => u * u * u * g.p1[c] + 3 * u * u * t * g.c1[c] + 3 * u * t * t * g.c2[c] + t * t * t * g.p2[c]));
+      }
+      const len = [0];
+      for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      const out: Pt[] = [], L = len[len.length - 1] || 1;
+      for (let n = 0, i = 1; n < N; n++) {
+        const want = (L * n) / (N - 1);
+        while (i < pts.length - 1 && len[i] < want) i++;
+        const s0 = len[i - 1], s1 = len[i], r = s1 > s0 ? Math.min(1, Math.max(0, (want - s0) / (s1 - s0))) : 0;
+        out.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * r, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * r]);
+      }
+      return out;
+    };
+    let side: string, sideEnd: number;
+    if (q < 0.001) { side = seg(k1) + seg(k2); sideEnd = k2.p2[0]; }
+    else if (q > 0.999) { side = seg(sCurve); sideEnd = x1; }
+    else {
+      const A = along([k1, k2]), B = along([sCurve]);
+      const pts = A.map((p, i) => [p[0] + (B[i][0] - p[0]) * q, p[1] + (B[i][1] - p[1]) * q]);
+      side = pts.map((p) => ` L ${P(p)}`).join('');
+      sideEnd = pts[pts.length - 1][0];
+    }
+    // ...and the top, up to where the dome's right corner begins (or where
+    // the side lands on the top, if that is further on), shared.
+    const j = [Math.max(k3.p1[0], sideEnd), top];
+    const firstX = q < 0.001 ? k1.p1[0] : q > 0.999 ? x0 : k1.p1[0] + (x0 - k1.p1[0]) * q;
+    leftLine = `M ${P(start)} L ${f(Math.min(start[0] + 2, firstX))} ${f(bot)}` + side + ` L ${P(j)}`;
+    // The right side, from where the shared part ends (drawn over it, an
+    // earlier version made a darker square where the S lands on the top):
+    // the dome's comes down its right corner to the bottom and runs to the
+    // end; the last tab's runs on along the top and round the bar's end.
+    if (q < 0.001) rightBody = `M ${P(j)}` + seg(k3) + seg(k4) + toEndRun;
+    else if (q > 0.999) rightBody = `M ${P(j)} L ${f(endX)} ${f(top)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(endX + rr)} ${f(mid)}`;
+    else {
+      const line = (a: Pt, b: Pt): Seg => ({ p1: a, c1: [a[0] + (b[0] - a[0]) / 3, a[1] + (b[1] - a[1]) / 3], c2: [a[0] + (b[0] - a[0]) * 2 / 3, a[1] + (b[1] - a[1]) * 2 / 3], p2: b });
+      const arc: Seg = { p1: [endX, top], c1: [endX + rr * k, top], c2: [endX + rr, mid - rr * k], p2: [endX + rr, mid] };
+      const A = along([still(j), k3, k4, still([Math.max(endX, k4.p2[0]), bot])], 56), B = along([line(j, [endX, top]), arc], 56);
+      const pts = A.map((p, i) => [p[0] + (B[i][0] - p[0]) * q, p[1] + (B[i][1] - p[1]) * q]);
+      rightBody = `M ${P(j)}` + pts.map((p) => ` L ${P(p)}`).join('');
+      const e = pts[pts.length - 1], e0 = pts[pts.length - 3];
+      tailE = e; tailH = Math.atan2(e[1] - e0[1], e[0] - e0[0]);
+    }
+    // ...and straight down for the last tab, halfway down the bar's end.
+    if (q > 0.999) { tailE = [endX + rr, mid]; tailH = Math.PI / 2; }
   } else {
-    const b0 = [start[0], bot];
-    line += ` L ${f(b0[0] + 12)} ${f(bot)}` + toEndRun;
+    leftLine = `M ${f(start[0])} ${f(start[1])} L ${f(start[0] + 12)} ${f(bot)}` + toEndRun;
   }
-  // the darker strip under the bottom run, tapering out at the bar's end
-  void stripFrom;
-  const strip = stripFrom < endX ? `M ${f(stripFrom)} ${f(bot)}${toEnd} L ${f(w + 1)} ${f(endPt[1])} L ${f(w + 1)} ${f(h + 1)} L ${f(stripFrom)} ${f(h + 1)} Z` : '';
-  const gx1 = startTip[0], gx2 = lastTab ? w + 20 : lineEnd;
-  const at = (x: number) => Math.min(1, Math.max(0, (x - gx1) / (gx2 - gx1)));
+  // THE TIP AT THE BAR'S RIGHT END, tapering to nothing: the dome's (and the
+  // plain line's) turns up the inside of the bar's rounded end from the
+  // bottom, 58 degrees round a circle of radius ri; the last tab's turns on
+  // down it from halfway, 58 degrees round one of radius rr. It is drawn as
+  // a bend going on from the line's end in the way the line is heading, its
+  // curve and length moved by q from the one to the other, so at rest it is
+  // exactly either arc, and in between it carries on smoothly from the line.
+  // (Moving its points from one arc to the other, as the rest of the line
+  // is, folded it back on itself mid-way: one arc heads up, the other down.)
+  const tail: Pt[] = [];
+  {
+    const turn = 58 * Math.PI / 180, kap = (1 - q) * (-1 / ri) + q * (1 / rr);
+    const ds = ((1 - q) * ri * turn + q * rr * turn) / 24;
+    let x = tailE[0], y = tailE[1], hd = tailH;
+    tail.push([x, y]);
+    for (let i = 0; i < 24; i++) {
+      const hm = hd + kap * ds / 2;
+      x += Math.cos(hm) * ds; y += Math.sin(hm) * ds; hd += kap * ds;
+      tail.push([x, y]);
+    }
+  }
+  const tOut: string[] = [], tIn: string[] = [];
+  tail.forEach((p, i) => {
+    const a = tail[Math.max(0, i - 1)], b = tail[Math.min(24, i + 1)];
+    const tx = b[0] - a[0], ty = b[1] - a[1], L = Math.hypot(tx, ty) || 1, hw = 1 - i / 24;
+    tOut.push(`${f(p[0] - (ty / L) * hw)} ${f(p[1] + (tx / L) * hw)}`);
+    tIn.unshift(`${f(p[0] + (ty / L) * hw)} ${f(p[1] - (tx / L) * hw)}`);
+  });
+  const tailPath = `M ${tOut.join(' L ')} L ${tIn.join(' L ')} Z`;
+  // Its fade runs from its root to its point. The last tab's tail used to
+  // fade top to bottom over the bar's lower half, so its point was still
+  // about a third strong when it narrowed to nothing; that is kept.
+  const tailTipO = q * Math.max(0, 1 - (rr * Math.sin(58 * Math.PI / 180)) / (bot - mid));
+  // The line's fade along its length: in from the bar's left end, and (the
+  // dome's) out into the right end. The last tab's keeps its colour to the
+  // end and fades on the tail round it instead.
+  const gx1 = startTip[0];
+  const at = (x: number, gx2: number) => Math.min(1, Math.max(0, (x - gx1) / (gx2 - gx1)));
   const fadeOutFrom = endX - 4;
-  const pieces = (
-    <>
-      {endTail && <path d={endTail} fill="url(#bb-tail)" stroke="none" />}
-      <path d={startSliver} fill="url(#bb-fade)" stroke="none" />
-      {!lastTab && <path d={endSliver} fill="url(#bb-fade)" stroke="none" />}
-      <path d={line} fill="none" stroke="url(#bb-fade)" strokeWidth={2} strokeLinecap="butt" strokeLinejoin="round" />
-    </>
-  );
+  // THE GROOVE WITHOUT A FILTER (15 Dec 2026). Martin, with a recording of
+  // the bar and a picture of the groove alone: "There some glitch in the
+  // bottom bar animation ... Also there is no smoothness in animations. I
+  // also want the bottom line indicating the icon selected to be like in the
+  // 2nd screenshot. Just the groove is enough."
+  // Just the groove: the line that lay in it (bb-tube, in the accent until
+  // the day before and then in a neutral) is not drawn.
+  // And the groove is no longer an SVG filter. The filter (a dilation, three
+  // blurs, offsets and cut-outs of the line's shape over the whole bar) was
+  // worked out again on every frame of the glide, which is what made it
+  // judder on his iPhone, and iOS Safari left its old pixels behind as the
+  // line moved (the straight streak along the bar's top). It is drawn
+  // instead from the same pieces as plain shapes, the same three layers the
+  // filter made, each a group with one opacity (so where two pieces meet,
+  // nothing is drawn twice as dark):
+  //   - the lip: the pieces 1.4px fatter on each side, in the lip colour,
+  //     0.8px right and 1px down, cut (a mask) to where the channel is not,
+  //     so only their lower right edge shows, beside it (under a channel
+  //     that is not opaque, the lip showed through and paled it);
+  //   - the channel: the pieces 1.4px fatter on each side, in the groove
+  //     colour;
+  //   - the wall: the channel again, cut to where the channel moved 0.8 right
+  //     and 1 down does not reach (a mask), so its upper left edge is a
+  //     shade darker, the side the light does not reach.
+  // The filter's half-pixel blurs are gone with it; at the phone's 3x they
+  // were a softening of under a pixel. The colours, per theme, are in
+  // index.css (THE BAR'S GROOVE).
+  // SOFT EDGES WITHOUT A BLUR. The filter blurred each layer by about half a
+  // pixel, which is what gave the groove its soft, slightly wider look in
+  // his picture. A blur is a filter; instead each piece is drawn three times
+  // in its layer, 1.2px narrower, as wide, and 1.2px wider, the wider ones
+  // fainter (1, 0.5, 0.33: together a ramp from full to nothing across
+  // 1.2px either side of the edge), which is cheap to draw every frame.
+  const FAT = 2.8;
+  const FEATHER: [number, number][] = [[FAT - 1.2, 1], [FAT, 0.5], [FAT + 1.2, 0.33]];
+  const pieces = (id: string) => FEATHER.map(([fat, o]) => (
+    <g key={fat} opacity={o}>
+      <path d={startSliver} fill={`url(#bb-fade-${id})`} stroke={`url(#bb-fade-${id})`} strokeWidth={fat} strokeLinejoin="round" />
+      <path d={tailPath} fill={`url(#bb-tail-${id})`} stroke={`url(#bb-tail-${id})`} strokeWidth={fat} strokeLinejoin="round" />
+      <path d={leftLine} fill="none" stroke={`url(#bb-fade-${id})`} strokeWidth={2 + fat} strokeLinecap="butt" strokeLinejoin="round" />
+      {rightBody && <path d={rightBody} fill="none" stroke={`url(#bb-full-${id})`} strokeWidth={2 + fat} strokeLinecap="butt" strokeLinejoin="round" />}
+    </g>
+  ));
+  const paints: [string, string][] = [['g', 'var(--bb-groove-c)'], ['l', 'var(--bb-lip-c)'], ['w', '#fff'], ['k', '#000']];
   return (
-    <svg key={paintKey} aria-hidden="true" data-bottom-line="" width={w} height={h} className="absolute inset-0 z-[2] pointer-events-none">
+    <svg aria-hidden="true" data-bottom-line="" width={w} height={h} className="absolute inset-0 z-[2] pointer-events-none">
       <defs>
         <clipPath id="bb-clip"><rect x="0" y="0" width={w} height={h} rx={h / 2} ry={h / 2} /></clipPath>
-        <linearGradient id="bb-fade" gradientUnits="userSpaceOnUse" x1={gx1} y1="0" x2={gx2} y2="0">
-          <stop offset="0" stopColor="var(--primary)" stopOpacity="0" />
-          <stop offset={at(startX + 4)} stopColor="var(--primary)" stopOpacity="1" />
-          <stop offset={Math.max(at(startX + 4), at(fadeOutFrom))} stopColor="var(--primary)" stopOpacity="1" />
-          <stop offset="1" stopColor="var(--primary)" stopOpacity={lastTab ? 1 : 0} />
-        </linearGradient>
-        <linearGradient id="bb-tail" gradientUnits="userSpaceOnUse" x1="0" y1={mid} x2="0" y2={bot}>
-          <stop offset="0" stopColor="var(--primary)" stopOpacity="1" />
-          <stop offset="1" stopColor="var(--primary)" stopOpacity="0" />
-        </linearGradient>
-        {/* THE LINE SITS IN A GROOVE (14 Dec 2026; Martin, with two photos of a
-            bar whose red line runs in a channel cut into it: "Add this depth
-            effect for the accent line on the bottom bar"). bb-groove draws the
-            channel from the line's own shape (its alpha, so it tapers and
-            fades with the line), 1.4px wider each side (about two thirds of
-            the 2px line: a fine line wants a fine groove): dark inside, its
-            upper-left wall in shade, and a lit lip along its lower-right
-            edge, in the theme's own shade and glow. bb-tube is the line in
-            it, in a neutral since 14 Dec 2026 (THE LINE IS BACK, WITHOUT THE
-            ACCENT, below). Their colours and the !important that keeps
-            it in the light theme (which strips every filter) are in
-            index.css (THE BAR'S GROOVE). */}
-        <filter id="bb-groove" filterUnits="userSpaceOnUse" x={-6} y={-6} width={w + 12} height={h + 12} colorInterpolationFilters="sRGB">
-          <feMorphology in="SourceAlpha" operator="dilate" radius="1.4" result="g" />
-          <feGaussianBlur in="g" stdDeviation="0.45" result="gb" />
-          <feFlood style={{ floodColor: 'var(--bb-groove, rgba(0,0,0,0.55))' }} result="sh" />
-          <feComposite in="sh" in2="gb" operator="in" result="ch" />
-          <feOffset in="gb" dx="0.8" dy="1" result="gs" />
-          <feComposite in="gb" in2="gs" operator="out" result="wallShape" />
-          <feGaussianBlur in="wallShape" stdDeviation="0.5" result="wallB" />
-          <feComposite in="sh" in2="wallB" operator="in" result="wall" />
-          <feComposite in="gs" in2="gb" operator="out" result="lipShape" />
-          <feGaussianBlur in="lipShape" stdDeviation="0.4" result="lipB" />
-          <feFlood style={{ floodColor: 'var(--bb-lip, rgba(255,255,255,0.16))' }} result="gl" />
-          <feComposite in="gl" in2="lipB" operator="in" result="lip" />
-          <feMerge><feMergeNode in="lip" /><feMergeNode in="ch" /><feMergeNode in="wall" /></feMerge>
-        </filter>
-        {/* THE LINE IS BACK, WITHOUT THE ACCENT (14 Dec 2026). Martin, with the
-            bar's curve ringed, the day after it was taken away: "I wanted to
-            remove just the accent color from this line in the bottom bar. Not
-            the complete line itself". The line was the accent stroke (the
-            old bb-tube: the pieces in var(--primary), a wide glow of that
-            colour and a lit top edge), so taking the colour away took the
-            line too. It is drawn again from the same pieces, but only their
-            shape is used (their alpha, so it keeps the taper and the fades):
-            filled with a neutral from the theme (--bb-line, index.css: near
-            white on the light bar, a soft grey on the dark one) with the
-            same lit top edge, and no glow, which was only ever the accent
-            bleeding onto the bar. It lies in the groove as a pale ridge, as
-            in his picture. */}
-        <filter id="bb-tube" filterUnits="userSpaceOnUse" x={-6} y={-6} width={w + 12} height={h + 12} colorInterpolationFilters="sRGB">
-          <feFlood style={{ floodColor: 'var(--bb-line, rgba(255,255,255,0.16))' }} result="c" />
-          <feComposite in="c" in2="SourceAlpha" operator="in" result="ln" />
-          <feOffset in="SourceAlpha" dy="0.7" result="down" />
-          <feComposite in="SourceAlpha" in2="down" operator="out" result="topEdge" />
-          <feFlood style={{ floodColor: 'var(--bb-line-hi, rgba(255,255,255,0.3))' }} result="w" />
-          <feComposite in="w" in2="topEdge" operator="in" result="hi" />
-          <feComposite in="hi" in2="SourceAlpha" operator="in" result="hiIn" />
-          <feMerge><feMergeNode in="ln" /><feMergeNode in="hiIn" /></feMerge>
-        </filter>
-        <linearGradient id="bb-strip" gradientUnits="userSpaceOnUse" x1={Math.max(stripFrom, fadeOutFrom)} y1="0" x2={lineEnd} y2="0">
-          <stop offset="0" stopColor="black" stopOpacity="0.22" />
-          <stop offset="1" stopColor="black" stopOpacity="0" />
-        </linearGradient>
+        {paints.map(([id, c]) => (
+          <Fragment key={id}>
+            <linearGradient id={`bb-fade-${id}`} gradientUnits="userSpaceOnUse" x1={gx1} y1="0" x2={lineEnd} y2="0">
+              <stop offset="0" style={{ stopColor: c }} stopOpacity="0" />
+              <stop offset={at(startX + 4, lineEnd)} style={{ stopColor: c }} stopOpacity="1" />
+              <stop offset={Math.max(at(startX + 4, lineEnd), at(fadeOutFrom, lineEnd))} style={{ stopColor: c }} stopOpacity="1" />
+              <stop offset="1" style={{ stopColor: c }} stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id={`bb-full-${id}`}><stop offset="0" style={{ stopColor: c }} /><stop offset="1" style={{ stopColor: c }} /></linearGradient>
+            <linearGradient id={`bb-tail-${id}`} gradientUnits="userSpaceOnUse" x1={tail[0][0]} y1={tail[0][1]} x2={tail[24][0]} y2={tail[24][1]}>
+              <stop offset="0" style={{ stopColor: c }} stopOpacity="1" />
+              <stop offset="1" style={{ stopColor: c }} stopOpacity={tailTipO} />
+            </linearGradient>
+          </Fragment>
+        ))}
+        <mask id="bb-wall" maskUnits="userSpaceOnUse" x={-6} y={-6} width={w + 12} height={h + 12}>
+          <g>{pieces('w')}</g>
+          <g transform="translate(0.8 1)">{pieces('k')}</g>
+        </mask>
+        <mask id="bb-lipm" maskUnits="userSpaceOnUse" x={-6} y={-6} width={w + 12} height={h + 12}>
+          <g transform="translate(0.8 1)">{pieces('w')}</g>
+          <g>{pieces('k')}</g>
+        </mask>
       </defs>
       <g clipPath="url(#bb-clip)">
-        {/* NO DARK STRIP UNDER THE BOTTOM RUN (12 Dec 2026). It filled the
-            band between the run and the bar's foot; since the run moved onto
-            the foot (v575) the band is a pixel or two, and its square start,
-            left of where the line curves down off the dome, showed as a short
-            grey line in the light theme (Martin: "There a small additional line
-            popping out in the area marked"). It is no longer drawn. */}
-        {/* One glow for the whole line, pieces and all: each drawn with its own
-            drop-shadow, the glows overlapped where a tapered end meets the
-            line and left a brighter notch there. */}
-        <g data-bb-groove="" filter="url(#bb-groove)">{pieces}</g>
-        <g data-bb-tube="" filter="url(#bb-tube)">{pieces}</g>
+        <g data-bb-lip="" mask="url(#bb-lipm)" style={{ opacity: 'var(--bb-lip-a)' }}><g transform="translate(0.8 1)">{pieces('l')}</g></g>
+        <g data-bb-groove="" style={{ opacity: 'var(--bb-groove-a)' }}>{pieces('g')}</g>
+        <g data-bb-wall="" mask="url(#bb-wall)" style={{ opacity: 'var(--bb-groove-a)' }}>{pieces('g')}</g>
       </g>
     </svg>
   );
