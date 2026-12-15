@@ -91,6 +91,11 @@ const SERVER_CACHED_ENDPOINTS = new Map<string, string>([
   // the contract list the server holds in memory (fetched from Zerodha once a
   // day), so typing asks the broker nothing and cannot earn a 429.
   ['/api/instruments/search', 'answered from the in-memory contract list (one broker fetch a day) in server/kite_service.ts'],
+  // THE "TAKE THIS TRADE?" POP-UP (15 Dec 2026) asks every 1.5 s while a
+  // question is open, for its price and its clock. The warning came up over the
+  // first one drawn. The answer is the server's own book plus the live tick;
+  // the broker is asked only when the feed is silent, once per contract in 3 s.
+  ['/api/signals/ask', 'local SQLite + the live tick; at most one broker LTP per contract every 3s (askPrice in server/signal_trader.ts)'],
   // The home page's futures heatmap asks every 5 seconds while the market is
   // open; the server answers from one quote of every stock future kept 5 s.
   ['/api/futures-heatmap', '5s shared cache + shared in-flight promise in server/futures_heatmap.ts'],

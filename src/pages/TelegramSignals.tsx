@@ -43,11 +43,11 @@ const readPin = () => { try { return localStorage.getItem(PIN_KEY) || ''; } catc
 
 const STATUS_STYLE: Record<string, string> = {
   ENTERED: 'bg-emerald-500/15 text-emerald-400', WATCHING: 'bg-primary/15 text-primary',
-  WAITING_LEVELS: 'bg-primary/15 text-primary', ORDERED: 'bg-primary/15 text-primary',
+  WAITING_LEVELS: 'bg-primary/15 text-primary', ORDERED: 'bg-primary/15 text-primary', ASKING: 'bg-primary/15 text-primary',
   SKIPPED: 'bg-muted text-muted-foreground', FAILED: 'bg-rose-500/15 text-rose-400',
 };
 const STATUS_WORD: Record<string, string> = {
-  ENTERED: 'Bought', WATCHING: 'Watching price', WAITING_LEVELS: 'Waiting for TP/SL', ORDERED: 'Ordering',
+  ENTERED: 'Bought', WATCHING: 'Watching price', WAITING_LEVELS: 'Waiting for TP/SL', ORDERED: 'Ordering', ASKING: 'Asking you',
   SKIPPED: 'Skipped', FAILED: 'Failed',
 };
 
@@ -158,6 +158,14 @@ export default function TelegramSignals() {
             </button>
           ))}
         </div>
+        {/* What Off does now (15 Dec 2026; Martin: "Whenever telegram auto trade
+            is off I want a pop up notification asking whether to take the trade
+            or not"). Off used to read as "nothing happens"; it now asks. */}
+        {s?.mode === 'OFF' && (
+          <p data-signals="off-note" className="text-center text-[11px] leading-snug text-muted-foreground">
+            Off: nothing is bought by itself. Each call asks you first, here in the app and on Telegram, and is bought only if you tap Take trade.
+          </p>
+        )}
       </FolderCard>
 
       {/* PIN */}

@@ -4050,6 +4050,7 @@ setInterval(() => {
   registerHLevelsFeed(app, { db, isTradingDay: (d: string) => !calIsNseHoliday(d) });
   registerSignalTrader(app, {
     db,
+    broadcast,
     getKiteClient,
     getLatestTick,
     findOption: findNearestExpiryOption,

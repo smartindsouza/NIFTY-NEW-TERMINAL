@@ -24,6 +24,8 @@
 //
 // If he moves the SL on the chart himself, the app hands the trade to him: the
 // ladder stops and his chart rule is in charge (signalNoteManualRearm).
+//
+// WITH AUTO-TRADE OFF HE IS ASKED (15 Dec 2026): see ASKED, NOT TAKEN, below.
 
 import crypto from 'node:crypto';
 import express from 'express';
@@ -53,6 +55,9 @@ export interface SignalDeps {
   kiteLoggedInToday: () => boolean;
   // Which broker the app is on ('kite' | 'dhan') — the Dhan hold below.
   broker?: () => string;
+  // The app's live line to every open copy of it (15 Dec 2026): a call he is
+  // being asked about is announced on it, so the pop-up is up at once.
+  broadcast?: (data: any) => void;
   isTradingDay: (dateIst: string) => boolean;
 }
 
@@ -107,6 +112,10 @@ function initTables() {
   // trigger direction (price must rise or fall to the entry) and the lots asked
   // for are stored with it.
   for (const col of ["source TEXT DEFAULT 'telegram'", 'trigger_dir TEXT', 'lots_req TEXT'])
+    try { D.db.exec(`ALTER TABLE signal_calls ADD COLUMN ${col}`); } catch { /* exists */ }
+  // ASKED, NOT TAKEN (15 Dec 2026): until when the question is open, and
+  // whether his answer was yes (asked = 1 is a call he took himself).
+  for (const col of ['ask_until INTEGER', 'asked INTEGER'])
     try { D.db.exec(`ALTER TABLE signal_calls ADD COLUMN ${col}`); } catch { /* exists */ }
   D.db.exec(`CREATE TABLE IF NOT EXISTS signal_trades (
     id INTEGER PRIMARY KEY AUTOINCREMENT, call_id INTEGER, day TEXT, mode TEXT,
@@ -397,7 +406,7 @@ async function completeCall(callId: number, lv: ParsedLevels, levelsMsgId: numbe
   const call: ParsedCall = { underlying: c.underlying, strike: c.strike, optionType: c.option_type, entryLow: c.entry_low, entryHigh: c.entry_high };
   const label = `${call.underlying} ${call.strike} ${call.optionType} · entry ${call.entryLow}-${call.entryHigh} · SL ${lv.sl} · TP ${lv.tps.join('/')}`;
 
-  if (settings.mode === 'OFF') return skip(callId, 'auto-trade is switched OFF', true);
+  if (settings.mode === 'OFF') return askHim(callId, call, lv, label);
   const bad = validateSetup(call, lv);
   if (bad) return skip(callId, bad);
   const t = istParts();
@@ -421,6 +430,117 @@ async function completeCall(callId: number, lv: ParsedLevels, levelsMsgId: numbe
   if (!sizing.has(callId) || Date.now() - sizing.get(callId)!.at > 60000) presize(fresh);
   logEvent(`${settings.mode === 'LIVE' ? '' : '[practice] '}call complete: ${label} — watching for price ≤ ${r2(call.entryHigh + settings.allowAbove)}`);
   await checkWatching(callId);                    // try at once: speed matters
+}
+
+// ---------- ASKED, NOT TAKEN (auto-trade OFF) ----------
+// Martin, 15 Dec 2026: "Whenever telegram auto trade is off I want a pop up
+// notification asking whether to take the trade or not instead of taking them
+// automatically". Until now OFF meant every call was recorded and skipped in
+// silence: he had to be watching the channel himself, find the contract and
+// buy it by hand, with none of the ladder behind it.
+//
+// With auto-trade OFF a complete call (the call and its TP/SL) is now put to
+// him: status ASKING, open for the same `waitMin` minutes a call is watched
+// for when the app trades by itself. It is announced three ways, since the
+// entry range does not wait for him: on the app's live line (the pop-up is up
+// at once in any open copy), on Telegram with Take and Skip buttons (which
+// reaches the phone when the app is closed), and to any copy that asks
+// (GET /api/signals/ask), which is how a copy opened afterwards finds it.
+//
+// NOTHING IS BOUGHT UNTIL HE SAYS YES. Take makes it an ordinary LIVE watch
+// with `asked` set: it buys as the app would have (the same price rule, the
+// same LIMIT at entry-high + allowance, the lots and NRML/MIS of the
+// settings, the same SL and ladder), watching only until the moment the
+// question would have closed, so a late yes never chases a call past its ten
+// minutes. Skip, or no answer in time, is SKIPPED with the reason.
+//
+// Only a call that could be traded is asked about. A bad setup, a closed
+// market, a call after the last entry time, a contract that cannot be found
+// or one already held is skipped quietly, as every call was before: a
+// question he cannot say yes to is noise. The broker not being logged in is
+// not one of those: he is asked, and Take tells him to log in and tap again.
+const tellApp = (id: number) => { try { D.broadcast?.({ type: 'signal-ask', id }); } catch { } };
+const lotsText = () => (settings.lots === 'MAX' ? `max lots (up to ${settings.maxLotsCap})` : `${settings.lots} lot${settings.lots === 1 ? '' : 's'}`);
+async function askHim(callId: number, call: ParsedCall, lv: ParsedLevels, label: string) {
+  const bad = validateSetup(call, lv);
+  if (bad) return skip(callId, bad, true);
+  const t = istParts();
+  if (t.day === 0 || t.day === 6 || t.mins < 9 * 60 + 15) return skip(callId, 'market is not open', true);
+  if (t.mins > hm(settings.lastEntry)) return skip(callId, `after the last entry time (${settings.lastEntry})`, true);
+  const ready = await prepareContract(callId);
+  if (!ready) return skip(callId, `could not find the ${call.underlying} ${call.strike} ${call.optionType} contract`, true);
+  const c: any = D.db.prepare('SELECT * FROM signal_calls WHERE id = ?').get(callId);
+  const open = D.db.prepare("SELECT 1 FROM signal_trades WHERE tradingsymbol = ? AND status IN ('OPEN','MANUAL')").get(c.tradingsymbol);
+  if (open) return skip(callId, 'already holding this contract from an earlier call', true);
+  const until = Date.now() + settings.waitMin * 60000;
+  D.db.prepare("UPDATE signal_calls SET status='ASKING', ask_until=?, updated_at=? WHERE id=?").run(until, Date.now(), callId);
+  logEvent(`asked (auto-trade is OFF): ${label}`);
+  tellApp(callId);
+  const ltp = await priceOf(c.token, c.exchange, c.tradingsymbol);
+  await notify(`❓ TAKE THIS TRADE? BUY ${c.underlying} ${c.strike} ${c.option_type} (${c.expiry})\n` +
+    `Entry ${rs(c.entry_low)} - ${rs(c.entry_high)}${ltp != null ? ` · now ${rs(ltp)}` : ''}\nSL ${rs(lv.sl)} · TP1 ${rs(lv.tps[0])} · TP2 ${rs(lv.tps[1])} · TP3 ${rs(lv.tps[2])}\n` +
+    `Auto-trade is OFF, so nothing is bought unless you tap Take: ${lotsText()}, ${tradeProduct()}, bought at ${rs(r2(c.entry_high + settings.allowAbove))} or lower. Open for ${settings.waitMin} min.`,
+    [{ text: '✅ Take', data: `take:${callId}` }, { text: '⏭ Skip', data: `pass:${callId}` }]);
+}
+
+// WHAT IT COSTS NOW, FOR THE POP-UP. An open pop-up asks every second and a
+// half, and that must not become a broker call every second and a half: the
+// app's own frequency warning came up over the first pop-up drawn ("called 6
+// times in the last 15 seconds"), and it would have been right. The price is
+// the live tick (the contract is on the feed from the moment the call
+// arrives); only when the feed has been silent for 5 s is the broker asked,
+// and then once per contract in 3 s at most, with the last answer given in
+// between. On that footing the endpoint is on the warning's list of ones that
+// cannot earn a 429 (SERVER_CACHED_ENDPOINTS, src/lib/apiInterceptor.ts).
+const askRestAt = new Map<number, number>();
+async function askPrice(c: any): Promise<number | null> {
+  const t = D.getLatestTick(c.token);
+  if (t && Date.now() - t.ts < 5000 && t.ltp > 0) return t.ltp;
+  if ((askRestAt.get(c.token) || 0) > Date.now() - 3000) return restLtp.get(c.token) ?? null;
+  askRestAt.set(c.token, Date.now());
+  return priceOf(c.token, c.exchange, c.tradingsymbol);
+}
+
+/** His answer to a call he was asked about, from the app's pop-up or the
+ *  Telegram buttons. The row is read and moved on with nothing awaited in
+ *  between, so two answers arriving together (a tap in the app and one on
+ *  Telegram) cannot both be acted on: the second finds it answered. */
+async function answerAsk(id: number, take: boolean, via: string): Promise<{ ok: boolean; error?: string; message?: string; status?: string }> {
+  const c: any = D.db.prepare("SELECT * FROM signal_calls WHERE id = ? AND COALESCE(source, 'telegram') = 'telegram'").get(id);
+  if (!c) return { ok: false, error: 'No such call.' };
+  if (c.status !== 'ASKING') {
+    return { ok: false, status: c.status, error: c.status === 'ENTERED' ? 'Already bought.' : c.status === 'WATCHING' || c.status === 'ORDERED' ? 'Already taken: it is being bought.'
+      : c.status === 'SKIPPED' ? `Not open any more (${c.reason || 'skipped'}).` : 'Not open any more.' };
+  }
+  const what = `${c.underlying} ${c.strike} ${c.option_type}`;
+  const done = (r: { ok: boolean; error?: string; message?: string }) => { tellApp(id); return { ...r, status: (D.db.prepare('SELECT status FROM signal_calls WHERE id = ?').get(id) as any)?.status }; };
+  if (!take) { await skip(id, `you chose not to take it (${via})`, true); return done({ ok: true, message: `Skipped ${what}.` }); }
+  if (Date.now() > Number(c.ask_until || 0)) { await skip(id, `not answered within ${settings.waitMin} min`, true); return done({ ok: false, error: `Too late: this call was open for ${settings.waitMin} minutes.` }); }
+  if (istParts().mins > hm(settings.lastEntry)) { await skip(id, 'reached the last entry time', true); return done({ ok: false, error: `It is past the last entry time (${settings.lastEntry}).` }); }
+  const kc = D.getKiteClient();
+  // Left open: he can log in and tap Take again while the question stands.
+  if (!kc || !kc.access_token) return { ok: false, status: 'ASKING', error: `${brokerName()} is not logged in today. Log in, then tap Take again.` };
+  if (D.db.prepare("SELECT 1 FROM signal_trades WHERE tradingsymbol = ? AND status IN ('OPEN','MANUAL')").get(c.tradingsymbol)) {
+    await skip(id, 'already holding this contract from an earlier call', true);
+    return done({ ok: false, error: `You already hold ${c.tradingsymbol}.` });
+  }
+  // LIVE whatever the switch says: a yes is a real order, and OFF is why he was asked.
+  D.db.prepare("UPDATE signal_calls SET status='WATCHING', mode='LIVE', asked=1, watch_until=?, updated_at=? WHERE id=?").run(Number(c.ask_until), Date.now(), id);
+  if (c.token) watchingTokens.set(c.token, [...(watchingTokens.get(c.token) || []), id]);
+  const fresh: any = D.db.prepare('SELECT * FROM signal_calls WHERE id = ?').get(id);
+  if (!sizing.has(id) || Date.now() - sizing.get(id)!.at > 60000) presize(fresh);
+  const cap = r2(c.entry_high + settings.allowAbove);
+  logEvent(`taken by you (${via}): ${what} — watching for price ≤ ${cap}`);
+  await checkWatching(id);                        // try at once: speed matters
+  const now: any = D.db.prepare('SELECT status, reason FROM signal_calls WHERE id = ?').get(id);
+  if (now?.status === 'ENTERED') return done({ ok: true, message: `Bought ${what}.` });
+  if (now?.status === 'WATCHING') {
+    // Said on Telegram too when the answer came from there: the app shows it itself.
+    const msg = `Taking ${what}: it is above ${rs(cap)} now, and is bought if it comes back to ${rs(cap)} or lower by ${fmtIst(Number(c.ask_until))}.`;
+    if (via === 'Telegram') void notify(`👍 ${msg}`);
+    return done({ ok: true, message: msg });
+  }
+  return done({ ok: false, error: `Not bought: ${now?.reason || now?.status || 'unknown'}.` });
 }
 
 // ---------- prices ----------
@@ -460,7 +580,8 @@ async function checkWatching(callId: number) {
     const c: any = D.db.prepare('SELECT * FROM signal_calls WHERE id = ?').get(callId);
     if (!c || c.status !== 'WATCHING') return;
     if (c.source === 'manual') return await checkManual(c);
-    if (settings.mode === 'OFF') return skip(callId, 'auto-trade was switched OFF', true);
+    // A call he said yes to is his own decision: OFF does not take it back.
+    if (settings.mode === 'OFF' && !c.asked) return skip(callId, 'auto-trade was switched OFF', true);
     if (Date.now() > c.watch_until) return skip(callId, `price never came into range within ${settings.waitMin} min`);
     if (istParts().mins > hm(settings.lastEntry)) return skip(callId, 'reached the last entry time');
     const ltp = await priceOf(c.token, c.exchange, c.tradingsymbol);
@@ -547,12 +668,16 @@ async function enter(c: any, ltp: number, cap: number) {
   } else lots = want;
   const qty = lots * c.lot_size;
   const mode: Mode = c.mode === 'LIVE' ? 'LIVE' : 'PRACTICE';
-  if (!manual && tradesToday() >= settings.maxTrades) return skip(c.id, `already ${settings.maxTrades} trades today`);
+  // The day's cap and the Dhan hold are limits on what the app buys WITHOUT
+  // him; a call he was asked about and took (c.asked) is his own tap, as a My
+  // Order is, and neither stops it.
+  const byHim = manual || !!c.asked;
+  if (!byHim && tradesToday() >= settings.maxTrades) return skip(c.id, `already ${settings.maxTrades} trades today`);
   if (manual && D.guardEntryBlock) { const g = await D.guardEntryBlock(); if (g) return skip(c.id, g); }
   setCall(c.id, 'ORDERED');
   let fillPx = ltp, filledQty = qty, orderId: string | null = null;
 
-  if (mode === 'LIVE' && !manual && heldOnDhan()) return skip(c.id, 'LIVE was chosen on Zerodha — on Dhan, channel trades wait until you pick Live again in the app (after your 1-lot test)');
+  if (mode === 'LIVE' && !byHim && heldOnDhan()) return skip(c.id, 'LIVE was chosen on Zerodha — on Dhan, channel trades wait until you pick Live again in the app (after your 1-lot test)');
   if (mode === 'LIVE') {
     const kc = D.getKiteClient();
     try {
@@ -823,6 +948,11 @@ async function housekeepingInner() {
   watchingTokens.clear();
   for (const c of watching) { if (c.token) watchingTokens.set(c.token, [...(watchingTokens.get(c.token) || []), c.id]); }
   for (const c of watching) await checkWatching(c.id);
+  // a question he did not answer in time
+  for (const c of D.db.prepare("SELECT id FROM signal_calls WHERE status='ASKING' AND ask_until < ?").all(Date.now()) as any[]) {
+    await skip(c.id, `not answered within ${settings.waitMin} min`, true);
+    tellApp(c.id);
+  }
   // expire calls whose levels never came
   for (const c of D.db.prepare("SELECT id FROM signal_calls WHERE status='WAITING_LEVELS' AND received_at < ?").all(Date.now() - 180000) as any[])
     await skip(c.id, 'the TP/SL message never arrived (3 min)', settings.mode === 'OFF');
@@ -862,8 +992,10 @@ async function housekeepingInner() {
     }
     for (const r of D.db.prepare("SELECT id FROM signal_trades WHERE status='MANUAL'").all() as any[]) await closeTrade(r.id, `intraday square-off ${settings.squareOff}`, undefined, true);
   }
-  if (t.mins > hm(settings.lastEntry)) for (const c of D.db.prepare("SELECT id FROM signal_calls WHERE status IN ('WAITING_LEVELS','WATCHING')").all() as any[])
+  if (t.mins > hm(settings.lastEntry)) for (const c of D.db.prepare("SELECT id, status FROM signal_calls WHERE status IN ('WAITING_LEVELS','WATCHING','ASKING')").all() as any[]) {
     await skip(c.id, 'reached the last entry time', true);
+    if (c.status === 'ASKING') tellApp(c.id);
+  }
 }
 
 /** Live trades marked CLOSING are finished from the broker's own book, so the
@@ -1072,6 +1204,7 @@ async function onBotUpdate(u: any) {
   if (act === 'exit') { const r = await closeTrade(id, 'Exit button (Telegram)'); answer = r.ok ? 'Exiting…' : (r.error || 'failed'); }
   else if (act === 'keep') answer = await keep(id);
   else if (act === 'trail') { const st = openTrades.get(id); const r = await setTrail(id, !!st?.trailOff); answer = r.ok ? (r.message || 'Done') : (r.error || 'failed'); }
+  else if (act === 'take' || act === 'pass') { const r = await answerAsk(id, act === 'take', 'Telegram'); answer = (r.ok ? r.message : r.error) || (r.ok ? 'Done' : 'failed'); }
   else if (act === 'cancel') {
     const c: any = D.db.prepare("SELECT status FROM signal_calls WHERE id = ? AND source = 'manual'").get(id);
     if (c?.status === 'WATCHING') { await skip(id, 'cancelled by you'); answer = 'Order cancelled.'; }
@@ -1232,6 +1365,28 @@ export function registerSignalTrader(app: any, deps: SignalDeps) {
   app.post('/api/signals/keep', json, async (req: any, res: any) => {
     res.json({ ok: true, message: await keep(Number(req.body?.id)) });
   });
+  // ---------- ASKED, NOT TAKEN: what the app's pop-up reads and answers ----------
+  // No PIN, as My Order has none: the PIN guards switching automatic trading
+  // on, and this is one order he taps for himself.
+  app.get('/api/signals/ask', async (_req: any, res: any) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const rows = D.db.prepare("SELECT * FROM signal_calls WHERE status='ASKING' AND ask_until > ? ORDER BY id").all(Date.now()) as any[];
+      const kc = D.getKiteClient();
+      const asks = [];
+      for (const c of rows) asks.push({
+        id: c.id, underlying: c.underlying, strike: c.strike, optionType: c.option_type, expiry: c.expiry, tradingsymbol: c.tradingsymbol,
+        entryLow: c.entry_low, entryHigh: c.entry_high, sl: c.sl, tps: [c.tp1, c.tp2, c.tp3], cap: r2(c.entry_high + settings.allowAbove),
+        ltp: c.token ? await askPrice(c) : null, askedAt: c.updated_at, askUntil: c.ask_until,
+        lots: settings.lots, maxLotsCap: settings.maxLotsCap, lotSize: c.lot_size, product: tradeProduct(),
+      });
+      res.json({ ok: true, now: Date.now(), asks, channel: settings.channelTitle, broker: brokerName(), brokerLoggedIn: !!(kc && kc.access_token) });
+    } catch (e: any) { res.json({ ok: false, error: e?.message || String(e), asks: [] }); }
+  });
+  app.post('/api/signals/ask', json, async (req: any, res: any) => {
+    try { res.json(await answerAsk(Number(req.body?.id), req.body?.take === true, 'app')); }
+    catch (e: any) { res.json({ ok: false, error: e?.message || String(e) }); }
+  });
   // ---------- MY ORDER (Martin's own entry / SL / TP1-3, taken when triggered) ----------
   const resolveOpt = async (u: any, strike: any, type: any) => {
     const und = String(u || '').toUpperCase() === 'SENSEX' ? 'SENSEX' : 'NIFTY';
@@ -1353,7 +1508,7 @@ export function signalNotify(text: string, buttons?: { text: string; data?: stri
 export function signalPinOk(given: any) { return pinOk(given); }
 
 export const __test = {
-  handleMessage, housekeeping, reconcileLive, closeTrade, keep, onBotUpdate, setManagedLevels,
+  handleMessage, housekeeping, reconcileLive, closeTrade, keep, onBotUpdate, setManagedLevels, answerAsk,
   get settings() { return settings; }, setSettings(s: Partial<Settings>) { settings = { ...settings, ...s }; },
   setClockOffset(ms: number) { clockOffsetMs = ms; }, clearPriceCache() { lastRestAt.clear(); restLtp.clear(); }, setOwner(id: string) { setKV('signals_owner_id', id); },
 };

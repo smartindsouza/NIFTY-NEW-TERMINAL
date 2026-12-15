@@ -2783,15 +2783,18 @@ html.neu.light body [data-design-theme] [data-dt-swatch] {
    Discard was a flat 5% tint, the only flat thing in the box. It is now the
    card's own colour lifted out of it as the screen's other raised controls
    are ([data-dt-raised]): a shade below right and a glow above left, in the
-   theme's own shade and glow, !important as light mode strips shadows. */
-html.neu [data-unsaved-dialog] [data-unsaved='discard'] {
+   theme's own shade and glow, !important as light mode strips shadows.
+   Skip in the "Take this trade?" box (15 Dec 2026, src/components/SignalAsk)
+   is the same button beside the same kind of accent button, so it is here
+   too. */
+html.neu :is([data-unsaved-dialog] [data-unsaved='discard'], [data-signal-ask] [data-ask='skip']) {
     background: var(--card) !important;
     box-shadow: 3px 4px 8px var(--neu-shade), -4px -4px 9px var(--neu-glow) !important;
 }
-html.neu.light [data-unsaved-dialog] [data-unsaved='discard'] {
+html.neu.light :is([data-unsaved-dialog] [data-unsaved='discard'], [data-signal-ask] [data-ask='skip']) {
     box-shadow: 3px 4px 8px rgba(140, 155, 180, .42), -4px -4px 9px rgba(255, 255, 255, .7) !important;
 }
-html.neu [data-unsaved-dialog] [data-unsaved='discard']:active {
+html.neu :is([data-unsaved-dialog] [data-unsaved='discard'], [data-signal-ask] [data-ask='skip']):active {
     box-shadow: inset 2px 2px 4px var(--neu-shade), inset -2px -2px 4px var(--neu-glow) !important;
 }
 /* Without neumorphic the swatches keep a hairline, so a pale colour on the

@@ -106,11 +106,15 @@ let n = 0; const ok = (name: string) => { n++; console.log('ok', name); };
 assert.equal(__test.settings.lots, 1); ok('default lots for channel trades is 1 again (it was 2 from 2 to 16 Nov)');
 __test.setSettings({ channelId: '42', channelTitle: 'Nifty Sensex VIP setups', mode: 'LIVE', lots: 1 });
 
-// 1) OFF: nothing is traded
+// 1) OFF: nothing is traded by itself. Since 15 Dec 2026 he is asked instead of
+// the call being skipped (ASKED, NOT TAKEN; its own test is signal_ask.e2e.ts);
+// answered no here, which leaves the call skipped as it always was.
 __test.setSettings({ mode: 'OFF' });
 __test.clearPriceCache(); price.set(SYM, 147);
 let a = msg(CALL); await __test.handleMessage(a, 'push'); await __test.handleMessage(msg(LEVELS, a.id), 'push'); await settle();
-assert.equal(calls().at(-1).status, 'SKIPPED'); assert.equal(orders.length, 0); ok('OFF: call recorded, skipped, no order');
+assert.equal(calls().at(-1).status, 'ASKING'); assert.equal(orders.length, 0);
+await __test.answerAsk((db.prepare('SELECT id FROM signal_calls ORDER BY id DESC LIMIT 1').get() as any).id, false, 'app');
+assert.equal(calls().at(-1).status, 'SKIPPED'); assert.equal(orders.length, 0); ok('OFF: call recorded, asked about, skipped, no order');
 
 // 2) LIVE, price in range → bought at once, SL armed from the message
 __test.setSettings({ mode: 'LIVE' });
