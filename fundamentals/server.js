@@ -54,7 +54,7 @@ async function load(p) {
   o.peerPE = pp.length >= 3 ? Math.round(median(pp) * 10) / 10 : null;
   const sc = scoring.score(o);
   const peHist = peh && peh['Price to Earning'] ? { dates: peh['Price to Earning'].map((x) => x[0]), pe: peh['Price to Earning'].map((x) => x[1]), median: medPE } : null;
-  return { data: d, analysis: a, peers, fund, score: sc, peHist, rivals: near.map((x) => x.name), indPESource: row && row.indPE != null ? 'all companies in the industry' : 'the industry’s largest companies' };
+  return { data: d, analysis: a, peers, fund, score: sc, peHist, rivals: near.map((x) => x.name), rivalPaths: near.map((x) => x.path), indPESource: row && row.indPE != null ? 'all companies in the industry' : 'the industry’s largest companies' };
 }
 
 app.get('/api/search', wrap(async (req, res) => {
@@ -111,6 +111,36 @@ function universe() {
   return v;
 }
 app.get('/api/universe', (req, res) => res.json(universe()));
+
+// ---- COMPARE (Phase 3): the same record and the same score for each company ----
+async function recordFor(p, fallbackIndPE) {
+  const row = universe().rows.find((r) => r.p === p);
+  let o;
+  if (row && row.deep && row.yr) o = Object.assign({}, row);
+  else {
+    o = await crawl.readFlat(p, {});
+    if (!o) return null;
+    o.deep = 1; o.indPE = row && row.indPE != null ? row.indPE : (fallbackIndPE ?? null);
+    if (row && row.ind) o.ind = row.ind;
+  }
+  const sc = scoring.score(o);
+  const cats = {}; for (const k of Object.keys(sc.cats)) cats[k] = sc.cats[k].score;
+  const pick = (ks) => Object.fromEntries(ks.map((k) => [k, o[k] ?? null]));
+  return Object.assign({ n: o.n, p: o.p, s: o.s, ind: o.ind, fin: o.fin ? 1 : 0, cons: /\/consolidated\//.test(o.p) ? 1 : 0, yr: o.yr || '', qd: o.qd || '', bsd: o.bsd || '' },
+    pick(['price', 'mcap', 'pe', 'pb', 'peg', 'roe', 'roce', 'roa', 'opm', 'npm', 'sales3', 'profit3', 'sales5', 'profit5', 'de', 'leverage', 'icov', 'cashConv', 'promoter', 'promoterChg', 'pledge', 'divYield', 'avgValue']),
+    { sc: cats, scap: sc.cap, scorable: sc.scorable ? 1 : 0, caps: sc.caps.map((c) => c.why), val: sc.valuation.verdict, mos: sc.valuation.iv ? sc.valuation.iv.mos : null });
+}
+app.get('/api/compare', wrap(async (req, res) => {
+  const paths = [...new Set(String(req.query.paths || '').split(',').map((x) => x.trim()).filter((x) => x.startsWith('/company/')))].slice(0, 6);
+  if (paths.length < 2) return res.status(400).json({ error: 'Pick at least two companies' });
+  const out = [], failed = [];
+  let ind0 = null;
+  for (const p of paths) { // one at a time: Screener slows a burst down
+    try { const r = await recordFor(p, ind0); if (r) { out.push(r); if (ind0 == null) ind0 = universe().rows.find((x) => x.p === p)?.indPE ?? null; } else failed.push(p); }
+    catch (e) { console.error('[compare]', p, e.message); failed.push(p); }
+  }
+  res.json({ rows: out, failed });
+}));
 app.get('/api/crawl/status', (req, res) => res.json(crawl.status()));
 
 const verdictCache = new Map();

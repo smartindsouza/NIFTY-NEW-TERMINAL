@@ -14,10 +14,21 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const cache = new Map(); // key -> {t, v}
 const TTL = 6 * 60 * 60 * 1000;
 
+// ONE QUEUE FOR EVERY REQUEST (16 Dec 2026). Screener answers 429 above about
+// three requests a second, counted across the crawl and anyone using the app
+// (they share the proxy's address). So every request, whoever makes it, takes
+// the next slot, 450 ms apart: about 2.2 a second in all.
+const GAP_MS = 450;
+let gate = Promise.resolve();
+function slot() { const p = gate.then(() => new Promise((z) => setTimeout(z, GAP_MS))); gate = p; return p; }
+
 async function get(url, opts = {}) {
   const hit = opts.fresh ? null : cache.get(url);
   if (hit && Date.now() - hit.t < TTL) return hit.v;
-  const r = await fetch(url, { dispatcher, signal: AbortSignal.timeout(20000), headers: { 'User-Agent': UA, Accept: 'text/html,application/json' } });
+  await slot();
+  let r = await fetch(url, { dispatcher, signal: AbortSignal.timeout(20000), headers: { 'User-Agent': UA, Accept: 'text/html,application/json' } });
+  // Someone waiting on a page gets one more try; the crawl has its own back-off.
+  if (r.status === 429 && !opts.fresh) { await new Promise((z) => setTimeout(z, 2500)); await slot(); r = await fetch(url, { dispatcher, signal: AbortSignal.timeout(20000), headers: { 'User-Agent': UA, Accept: 'text/html,application/json' } }); }
   if (r.status === 404) return null;
   if (!r.ok) { const e = new Error(`Screener returned ${r.status}`); e.status = r.status; throw e; }
   const v = await r.text();
