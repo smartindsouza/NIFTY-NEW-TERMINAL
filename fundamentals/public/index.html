@@ -137,6 +137,44 @@ tr.link{cursor:pointer} tr.link:hover td{background:color-mix(in srgb,var(--ink)
 .err{color:var(--bad)}
 a{color:var(--s1)}
 .foot{color:var(--ink2);font-size:11px;margin-top:20px;text-align:center}
+/* SCREENER (15 Dec 2026): the Analysis | Screener switch, preset pills, the
+   filter panel and the sortable list. Same raised pills and pressed-in fields. */
+.views{display:flex;gap:8px;margin:10px 0 0}
+.views button,.presets button,.pillbtn{background:var(--card);border:0;color:var(--ink2);padding:0 14px;height:30px;border-radius:99px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;flex:none;
+  box-shadow:3px 3px 6px var(--shade),-3px -3px 6px var(--glow)}
+.views button.on,.presets button.on,.pillbtn.on{color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--acc) 88%,white),var(--acc) 55%,color-mix(in srgb,var(--acc) 88%,black));
+  box-shadow:3px 3px 6px var(--shade),inset 0 4px 4px -3px rgba(255,255,255,.35),inset 0 -4px 4px -3px rgba(0,0,0,.3)}
+.presets{display:flex;gap:8px;overflow-x:auto;padding:6px 6px 10px;margin:0 -6px;scrollbar-width:none}
+.presets::-webkit-scrollbar{display:none}
+.rowf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.field{height:32px;border-radius:99px;border:0;background:var(--card);color:var(--ink);font:inherit;font-size:12px;padding:0 12px;outline:none;min-width:0;
+  box-shadow:inset 2px 2px 5px var(--shade),inset -2px -2px 5px var(--glow)}
+.field::placeholder{color:var(--ink2)}
+select.field{appearance:none;-webkit-appearance:none;padding-right:24px;max-width:100%}
+.fgrid{display:grid;grid-template-columns:1fr;gap:10px 16px;margin-top:14px}
+@media(min-width:620px){.fgrid{grid-template-columns:1fr 1fr}}
+@media(min-width:940px){.fgrid{grid-template-columns:1fr 1fr 1fr}}
+.frow{display:grid;grid-template-columns:1fr 68px 68px;gap:8px;align-items:center}
+.frow label{font-size:12px;color:var(--ink2)}
+.frow .field{width:100%;padding:0 10px;text-align:right}
+.rule{font-size:12px;color:var(--ink2);margin:2px 0 0}
+.warnbox{font-size:12px;margin-top:10px;padding:10px 12px;border-radius:14px;color:var(--ink);background:color-mix(in srgb,var(--warn) 12%,var(--card));
+  box-shadow:inset 2px 2px 5px var(--shade),inset -2px -2px 5px var(--glow)}
+th.sort{cursor:pointer;user-select:none} th.sort.on{color:var(--ink);font-weight:700}
+td .mini{display:block;color:var(--ink2);font-size:10px;font-weight:400;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+td.nm{max-width:170px;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.capb{font-size:9px;font-weight:700;color:var(--ink2);margin-left:5px}
+/* The fundamentals list on a stock's page: figure, then its period and kind. */
+.fsec{margin-top:14px} .fsec:first-of-type{margin-top:0}
+.fsec h3{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);margin:0 0 2px}
+.fgrid2{display:grid;grid-template-columns:1fr;column-gap:24px}
+@media(min-width:700px){.fgrid2{grid-template-columns:1fr 1fr}}
+.fm{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.fm .a{min-width:0} .fm .l{font-size:13px;font-weight:600}
+.fm .p{font-size:10px;color:var(--ink2)}
+.fm .v{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.fm .v.na{font-weight:500;color:var(--ink2)}
+.kd{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:1px 6px;border-radius:99px;margin-left:4px;color:var(--ink2);background:color-mix(in srgb,var(--ink) 8%,transparent)}
 /* In the terminal's frame: the page shows through, and room is kept round the
    cards for their shade and glow, which the frame's edge would otherwise cut. */
 body.embed{background:transparent}
@@ -153,7 +191,9 @@ body.embed header.bar{position:static;background:none;margin:0;padding:4px 0 0}
       <input id="q" placeholder="Search any NSE / BSE stock…" autocomplete="off" autocapitalize="characters" spellcheck="false">
       <div class="results" id="res"></div>
     </div>
+    <div class="views" id="views"><button data-v="ana" class="on">Analysis</button><button data-v="scr">Screener</button></div>
   </header>
+  <main id="scr" style="display:none"></main>
   <main id="main">
     <div class="empty"><b>Fundamental analysis</b>Search a company by name or NSE symbol.
       <div class="chips">
@@ -164,7 +204,7 @@ body.embed header.bar{position:static;background:none;margin:0;padding:4px 0 0}
       </div>
     </div>
   </main>
-  <div class="foot">Data: Screener.in (refreshed every 6 hours). Not investment advice.</div>
+  <div class="foot">Data: Screener.in. A stock’s page is re-read every 6 hours, the screener’s list each night. Not investment advice.</div>
 </div>
 <script>
 const $ = (s, el = document) => el.querySelector(s);
@@ -210,9 +250,10 @@ document.addEventListener('click', (e) => {
 // ---------- load ----------
 async function open(path, push = true) {
   res.style.display = 'none'; q.value = ''; q.blur();
+  showAnalysis();
   // The theme and accent stay in the address beside the stock, so going back
   // or reloading keeps the terminal's look.
-  if (push) { const u = new URLSearchParams(location.search); u.set('s', path); history.pushState({ path }, '', '?' + u.toString()); }
+  if (push) { const u = new URLSearchParams(location.search); u.delete('v'); u.set('s', path); history.pushState({ path }, '', '?' + u.toString()); }
   const main = $('#main');
   main.innerHTML = '<div class="loading">Reading the numbers…</div>';
   window.scrollTo(0, 0);
@@ -226,11 +267,11 @@ async function open(path, push = true) {
     main.innerHTML = `<div class="card err">Couldn't load this stock: ${esc(e.message)}</div>`;
   }
 }
-window.addEventListener('popstate', () => { const s = new URLSearchParams(location.search).get('s'); if (s) open(s, false); });
+window.addEventListener('popstate', () => { const u = new URLSearchParams(location.search), s = u.get('s'); if (s) open(s, false); else if (u.get('v') === 'scr') showScreener(); else showAnalysis(); });
 
 const TAG = { g: ['✓', 'Good'], a: ['!', 'OK'], r: ['✕', 'Weak'], na: ['–', 'N/A'] };
 
-function render({ data: d, analysis: a, peers }) {
+function render({ data: d, analysis: a, peers, fund }) {
   charts.forEach((c) => c.destroy()); charts = [];
   document.title = d.name + ' · Fundamentals';
   const t = d.top;
@@ -273,6 +314,8 @@ function render({ data: d, analysis: a, peers }) {
       <div class="t"><span class="lab">${esc(c.label)}</span><span class="val">${esc(c.value)}<span class="tag ${c.status}">${TAG[c.status][1]}</span></span></div>
       <div class="note">${esc(c.note)}</div></div></div>`).join('')}
   </div></div>
+
+  ${fundCard(fund, d.fetchedAt)}
 
   <div class="charts" id="charts"></div>
 
@@ -373,6 +416,169 @@ function drawCharts(s, fin) {
 }
 function sh(x) { return String(x).replace(/^Mar 20/, "'").replace(/^(\w{3}) 20(\d\d)$/, "$1 '$2"); }
 
+// ======================= FUNDAMENTALS LIST (stock page) =======================
+const KIND = { reported: 'Reported', calc: 'Calculated', price: 'End-of-day price', approx: 'Approximate' };
+const SECTIONS = [
+  ['Profitability', ['roe', 'roce', 'roa', 'opm', 'npm', 'eps']],
+  ['Growth', ['sales3', 'sales5', 'profit3', 'profit5', 'eps3', 'eps5', 'salesTTM', 'profitTTM', 'qSales', 'qProfit']],
+  ['Financial health', ['de', 'leverage', 'icov', 'currentRatio', 'cfo', 'fcf', 'cashConv']],
+  ['Valuation', ['pe', 'pb', 'peg', 'evEbitda', 'divYield', 'payout', 'mcap']],
+  ['Ownership and governance', ['promoter', 'promoterChg', 'pledge', 'fii', 'dii', 'dilution', 'auditor', 'rpt', 'governance']],
+  ['Trading', ['avgVol', 'avgValue', 'delivery']],
+];
+function mval(m) {
+  if (m.v == null) return null;
+  const big = Math.abs(m.v) >= 1000, d = big ? 0 : (Math.abs(m.v) < 10 ? 2 : 1);
+  const n = fmt(Math.abs(m.v), d), neg = m.v < 0 ? '-' : '';
+  if (m.unit === '₹') return neg + '₹' + n;
+  if (m.unit === '₹ Cr') return neg + '₹' + n + ' Cr';
+  return neg + n + (m.unit || '');
+  return n + (m.unit || '');
+}
+function fundCard(f, fetchedAt) {
+  if (!f) return '';
+  const M = f.metrics;
+  const sec = SECTIONS.map(([title, keys]) => {
+    const rows = keys.filter((k) => M[k]).map((k) => {
+      const m = M[k], v = mval(m);
+      const tip = [m.how, m.note].filter(Boolean).join(' ');
+      return `<div class="fm" title="${esc(tip)}"><div class="a"><div class="l">${esc(m.label)}</div>
+        <div class="p">${v == null ? esc(m.why || 'Not available') : esc([m.period, m.src].filter(Boolean).join(' · ')) + `<span class="kd">${KIND[m.kind] || ''}</span>` + (m.how ? `<div>${esc(m.how)}</div>` : '') + (m.note ? `<div>${esc(m.note)}</div>` : '')}</div></div>
+        <div class="v ${v == null ? 'na' : ''}">${v == null ? 'Not available' : esc(v)}</div></div>`;
+    }).join('');
+    return rows ? `<div class="fsec"><h3>${title}</h3><div class="fgrid2">${rows}</div></div>` : '';
+  }).join('');
+  const when = fetchedAt ? new Date(fetchedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  return `<div class="card"><h2>Fundamentals</h2>${sec}
+    <div class="sub" style="margin-top:12px">Read from Screener.in ${esc(when)}. <b>Reported</b> = as published from company filings. <b>Calculated</b> = worked out here from reported figures. <b>End-of-day price</b> = uses the last closing price, not a live one. <b>Approximate</b> = Screener groups the lines, so close but not exact. “Not available” means the figure is missing, not that it is bad.</div></div>`;
+}
+
+// ================================ SCREENER ================================
+const CAPS = { L: 'Large', M: 'Mid', S: 'Small', X: 'Micro' };
+// Each preset is a list of tests; a stock missing a figure a test needs is left out, not passed.
+const nf = (o) => !o.fin;
+const PRESETS = {
+  all: { name: 'All stocks', rule: 'Every stock in the list. Add your own filters below.', test: () => true, sort: ['mcap', -1] },
+  strong: { name: 'Fundamentally strong', rule: 'ROE 15%+, sales and profit growing 10%+ a year over 5 years, and (for non-lenders) ROCE 15%+, debt under half of equity, 70%+ of profit arriving as cash.', need: ['roe', 'sales5', 'profit5'], test: (o) => o.roe >= 15 && o.sales5 >= 10 && o.profit5 >= 10 && (o.fin || (o.roce >= 15 && o.de != null && o.de <= 0.5 && o.cashConv >= 70)), sort: ['roe', -1] },
+  under: { name: 'Undervalued', rule: 'Never on P/E alone: P/E below its industry’s median AND PEG of 1 or less AND ROE 12%+ AND profit grew over 3 years AND debt no more than equity.', need: ['pe', 'indPE', 'peg', 'roe', 'profit3'], test: (o) => o.pe > 0 && o.pe < o.indPE && o.peg > 0 && o.peg <= 1 && o.roe >= 12 && o.profit3 > 0 && (o.fin || (o.de != null && o.de <= 1)), sort: ['peg', 1] },
+  growth: { name: 'High growth', rule: 'Sales and profit both growing 20%+ a year over 3 years, ROE 12%+, and the last 12 months still growing.', need: ['sales3', 'profit3', 'roe'], test: (o) => o.sales3 >= 20 && o.profit3 >= 20 && o.roe >= 12 && (o.salesTTM == null || o.salesTTM > 0), sort: ['profit3', -1] },
+  small: { name: 'Small-cap opportunities', rule: 'Small and micro caps of ₹300 Cr or more with ROE 15%+, profit growing 15%+ a year over 3 years, low debt and at least ₹0.5 Cr traded a day.', need: ['roe', 'profit3', 'mcap'], test: (o) => (o.cap === 'S' || o.cap === 'X') && o.mcap >= 300 && o.roe >= 15 && o.profit3 >= 15 && (o.fin || (o.de != null && o.de <= 0.5)) && (o.avgValue == null || o.avgValue >= 0.5), sort: ['profit3', -1] },
+  penny: { name: 'Penny stocks', rule: 'Share price at or under the limit. This is a list, not a recommendation.', need: ['price'], test: (o, st) => o.price > 0 && o.price <= st.penny, sort: ['avgValue', -1], penny: true },
+  turn: { name: 'Turnaround', rule: 'Weak past, better present: profit fell or barely grew over 3 years (under 5% a year), but the last 12 months’ profit is up and the latest quarter’s sales and profit are both up 15%+ on last year.', need: ['qProfit', 'qSales', 'profitTTM'], test: (o) => (o.profit3 == null || o.profit3 < 5) && o.profitTTM > 0 && o.qProfit >= 15 && o.qSales >= 15, sort: ['qProfit', -1] },
+  div: { name: 'Dividend', rule: 'Dividend yield 3%+, profit not shrinking over 5 years, and (for non-lenders) debt no more than equity.', need: ['divYield', 'profit5'], test: (o) => o.divYield >= 3 && o.profit5 >= 0 && (o.fin || (o.de != null && o.de <= 1)), sort: ['divYield', -1] },
+};
+const FILTERS = [
+  ['price', 'Share price ₹'], ['mcap', 'Market cap ₹ Cr'], ['roe', 'ROE %'], ['roce', 'ROCE %'], ['sales3', 'Sales growth 3y %'], ['profit3', 'Profit growth 3y %'],
+  ['eps3', 'EPS growth 3y %'], ['pe', 'P/E'], ['pb', 'P/B'], ['peg', 'PEG'], ['de', 'Debt to equity'], ['promoter', 'Promoter holding %'],
+  ['pledge', 'Promoter pledge %', 'Only pledges large enough for Screener to warn about are known. A stock with no warning counts as 0.'],
+  ['divYield', 'Dividend yield %'], ['avgValue', 'Traded a day ₹ Cr', 'Average value of shares traded a day over the last month: the liquidity.'], ['avgVol', 'Volume a day, shares'],
+];
+const COLS = [
+  ['price', 'Price', 2], ['mcap', 'Mkt cap Cr', 0], ['pe', 'P/E', 1], ['pb', 'P/B', 1], ['peg', 'PEG', 2], ['roe', 'ROE %', 1], ['roce', 'ROCE %', 1],
+  ['sales3', 'Sales 3y %', 0], ['profit3', 'Profit 3y %', 0], ['de', 'Debt/Eq', 2], ['promoter', 'Promoter %', 1], ['divYield', 'Div yld %', 2], ['avgValue', 'Traded/day Cr', 2],
+];
+const TIPS = { pe: 'Price ÷ earnings per share (last 12 months)', pb: 'Price ÷ book value per share', peg: 'P/E ÷ profit growth a year. Around 1 or less means the price is modest for the growth.', roe: 'Profit as % of shareholders’ money', roce: 'Operating profit as % of all capital used (not shown for lenders)', sales3: 'Sales growth a year over 3 years', profit3: 'Profit growth a year over 3 years', de: 'Borrowings ÷ shareholders’ equity (not shown for lenders)', avgValue: 'Average value traded a day, last month', mcap: 'Large = 100 biggest, Mid = next 150, Small = the rest of ₹1,000 Cr+, Micro = under ₹1,000 Cr' };
+let U = null;
+const S0 = { preset: 'all', q: '', caps: [], sec: '', ind: '', f: {}, sort: null, dir: -1, show: 60, penny: 50, open: false };
+let S = Object.assign({}, S0);
+try { Object.assign(S, JSON.parse(localStorage.getItem('scr') || '{}'), { show: 60 }); } catch { }
+const save = () => { try { localStorage.setItem('scr', JSON.stringify(S)); } catch { } };
+
+async function showScreener() {
+  $('#main').style.display = 'none'; $('#scr').style.display = 'block';
+  $('#views').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'scr'));
+  if (!U) {
+    $('#scr').innerHTML = '<div class="loading">Loading the stock list…</div>';
+    try { const r = await fetch('/api/universe'); U = await r.json(); if (!r.ok) throw new Error(U.error); }
+    catch (e) { $('#scr').innerHTML = `<div class="card err">Couldn't load the stock list: ${esc(e.message)}</div>`; U = null; return; }
+  }
+  drawScreener();
+}
+function showAnalysis() {
+  $('#scr').style.display = 'none'; $('#main').style.display = 'block';
+  $('#views').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'ana'));
+}
+function passes(o) {
+  const P = PRESETS[S.preset] || PRESETS.all;
+  if (P.need && P.need.some((k) => o[k] == null)) return 'missing';
+  if (!P.test(o, S)) return false;
+  if (S.caps.length && !S.caps.includes(o.cap)) return false;
+  if (S.sec && o.sec !== S.sec) return false;
+  if (S.ind && o.ind !== S.ind) return false;
+  if (S.q) { const t = S.q.toLowerCase(); if (!o.n.toLowerCase().includes(t) && !o.s.toLowerCase().includes(t)) return false; }
+  for (const k of Object.keys(S.f)) {
+    const [lo, hi] = S.f[k]; if (lo == null && hi == null) continue;
+    let v = o[k]; if (k === 'pledge' && v == null) v = 0;
+    if (v == null) return 'missing';
+    if (lo != null && v < lo) return false; if (hi != null && v > hi) return false;
+  }
+  return true;
+}
+function drawScreener() {
+  const P = PRESETS[S.preset] || PRESETS.all, st = U.status || {};
+  const secs = [...new Set(U.rows.map((o) => o.sec).filter(Boolean))].sort();
+  const inds = [...new Set(U.rows.filter((o) => !S.sec || o.sec === S.sec).map((o) => o.ind).filter(Boolean))].sort();
+  let missing = 0; const list = [];
+  for (const o of U.rows) { const r = passes(o); if (r === true) list.push(o); else if (r === 'missing') missing++; }
+  const sk = S.sort || P.sort[0], dir = S.sort ? S.dir : P.sort[1];
+  list.sort((a, b) => { const x = a[sk], y = b[sk]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return sk === 'n' ? dir * String(x).localeCompare(y) : dir * (x - y); });
+  const nF = Object.values(S.f).filter((v) => v[0] != null || v[1] != null).length + (S.sec ? 1 : 0) + (S.ind ? 1 : 0);
+  const prog = st.running ? (st.phase === 'lists' ? 'Reading Screener’s lists now…' : `Reading company pages now: ${fmt(st.done)} of ${fmt(st.total)}.`) + (st.note ? ' ' + st.note + '.' : '') : (st.finishedAt ? 'Last full refresh ' + new Date(st.finishedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : '');
+  const fv = (k, i) => (S.f[k] && S.f[k][i] != null ? S.f[k][i] : '');
+  $('#scr').innerHTML = `
+  <div class="card">
+    <h2>Screener</h2>
+    <div class="presets" id="presets">${Object.entries(PRESETS).map(([k, p]) => `<button data-p="${k}" class="${k === S.preset ? 'on' : ''}">${p.name}</button>`).join('')}</div>
+    <div class="rule">${esc(P.rule)}</div>
+    ${P.penny ? `<div class="rowf"><span class="sub">Price limit</span>${[20, 50, 100].map((n) => `<button class="pillbtn ${S.penny === n ? 'on' : ''}" data-penny="${n}">₹${n}</button>`).join('')}<input class="field" id="pennyc" type="number" inputmode="decimal" placeholder="Other ₹" style="width:84px" value="${[20, 50, 100].includes(S.penny) ? '' : S.penny}"></div>
+    <div class="warnbox"><b>A low share price is not a low valuation.</b> A ₹10 share can be expensive and a ₹5,000 share cheap: what matters is price against earnings and assets. Many penny stocks trade thinly, carry heavy debt or have governance problems. Check market cap, traded value a day, debt and promoter holding before anything else. The separate penny-stock risk score comes in a later phase.</div>` : ''}
+    <div class="rowf">
+      <input class="field" id="sq" placeholder="Filter by name…" value="${esc(S.q)}" style="flex:1;min-width:130px">
+      ${Object.entries(CAPS).map(([k, n]) => `<button class="pillbtn ${S.caps.includes(k) ? 'on' : ''}" data-cap="${k}" title="${esc(TIPS.mcap)}">${n}</button>`).join('')}
+      <button class="pillbtn ${S.open ? 'on' : ''}" id="fopen">Filters${nF ? ' · ' + nF : ''}</button>
+      ${nF || S.q || S.caps.length ? '<button class="pillbtn" id="fclear">Clear</button>' : ''}
+    </div>
+    ${S.open ? `<div class="rowf">
+        <select class="field" id="fsec"><option value="">All sectors</option>${secs.map((x) => `<option ${x === S.sec ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+        <select class="field" id="find"><option value="">All industries</option>${inds.map((x) => `<option ${x === S.ind ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+      </div>
+      <div class="fgrid">${FILTERS.map(([k, l, tip]) => `<div class="frow" title="${esc(tip || TIPS[k] || '')}"><label>${l}</label><input class="field" type="number" inputmode="decimal" placeholder="Min" data-f="${k}" data-i="0" value="${fv(k, 0)}"><input class="field" type="number" inputmode="decimal" placeholder="Max" data-f="${k}" data-i="1" value="${fv(k, 1)}"></div>`).join('')}</div>
+      <div class="sub" style="margin-top:8px">Filters combine: a stock must pass all of them, and the chosen list’s rule too. Pledge: only pledges Screener warns about are known; a stock with no warning counts as 0.</div>` : ''}
+  </div>
+  <div class="card">
+    <h2>${fmt(list.length)} stocks</h2>
+    <div class="sub" style="margin:-6px 0 10px">${missing ? `${fmt(missing)} more left out because a figure this needs isn’t available for them. ` : ''}${fmt(st.deep || 0)} of ${fmt(st.stocks || U.rows.length)} companies fully read. ${esc(prog)}</div>
+    <div class="scroll"><table>
+      <tr><th class="sort ${sk === 'n' ? 'on' : ''}" data-sort="n">Company</th>${COLS.map(([k, l]) => `<th class="sort ${sk === k ? 'on' : ''}" data-sort="${k}" title="${esc(TIPS[k] || '')}">${l}${sk === k ? (dir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('')}</tr>
+      ${list.slice(0, S.show).map((o) => `<tr class="link" data-s="${esc(o.p)}"><td class="nm">${esc(o.n)}<span class="capb">${CAPS[o.cap] || ''}</span><span class="mini">${esc(o.ind)}</span></td>${COLS.map(([k, , d]) => `<td>${fmt(o[k], d)}</td>`).join('')}</tr>`).join('')}
+    </table></div>
+    ${list.length > S.show ? `<div style="text-align:center;margin-top:12px"><button class="pillbtn" id="more">Show ${Math.min(60, list.length - S.show)} more</button></div>` : ''}
+    ${!list.length ? '<div class="sub" style="padding:14px 0">Nothing matches. Loosen a filter.</div>' : ''}
+    <div class="sub" style="margin-top:10px">Prices and volumes are end of day, from the last nightly read. “—” means the figure isn’t available. Tap a company for its full analysis. Not investment advice.</div>
+  </div>`;
+}
+$('#views').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'scr') { history.pushState({ v: 'scr' }, '', keepLook({ v: 'scr' })); showScreener(); } else { showAnalysis(); } });
+function keepLook(set) { const u = new URLSearchParams(location.search); u.delete('s'); u.delete('v'); for (const k in set) u.set(k, set[k]); return '?' + u.toString(); }
+const redraw = () => { save(); drawScreener(); };
+$('#scr').addEventListener('click', (e) => {
+  const t = e.target;
+  const p = t.closest('[data-p]'); if (p) { S.preset = p.dataset.p; S.sort = null; S.show = 60; return redraw(); }
+  const c = t.closest('[data-cap]'); if (c) { const k = c.dataset.cap; S.caps = S.caps.includes(k) ? S.caps.filter((x) => x !== k) : S.caps.concat(k); S.show = 60; return redraw(); }
+  const pn = t.closest('[data-penny]'); if (pn) { S.penny = Number(pn.dataset.penny); return redraw(); }
+  const so = t.closest('[data-sort]'); if (so) { const k = so.dataset.sort; if (S.sort === k) S.dir = -S.dir; else { S.sort = k; S.dir = k === 'n' ? 1 : -1; } return redraw(); }
+  if (t.id === 'fopen') { S.open = !S.open; return redraw(); }
+  if (t.id === 'fclear') { S.f = {}; S.q = ''; S.caps = []; S.sec = ''; S.ind = ''; return redraw(); }
+  if (t.id === 'more') { S.show += 60; return drawScreener(); }
+});
+$('#scr').addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset.f) { const k = t.dataset.f, i = Number(t.dataset.i); const v = t.value === '' ? null : Number(t.value); S.f[k] = S.f[k] || [null, null]; S.f[k][i] = Number.isFinite(v) ? v : null; S.show = 60; return redraw(); }
+  if (t.id === 'fsec') { S.sec = t.value; S.ind = ''; return redraw(); }
+  if (t.id === 'find') { S.ind = t.value; return redraw(); }
+  if (t.id === 'pennyc' && Number(t.value) > 0) { S.penny = Number(t.value); return redraw(); }
+  if (t.id === 'sq') { S.q = t.value.trim(); S.show = 60; return redraw(); }
+});
+
 // ---------- AI ----------
 async function loadVerdict(path) {
   const box = $('#ai');
@@ -418,6 +624,7 @@ window.addEventListener('message', (e) => {
 });
 const start = new URLSearchParams(location.search).get('s');
 if (start) open(start, false);
+else if (new URLSearchParams(location.search).get('v') === 'scr') showScreener();
 </script>
 </body>
 </html>

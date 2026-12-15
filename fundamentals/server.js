@@ -3,8 +3,13 @@ const path = require('path');
 const Anthropic = require('@anthropic-ai/sdk');
 const scr = require('./screener');
 const { analyse } = require('./analysis');
+const { build } = require('./metrics');
+const store = require('./db');
+const crawl = require('./crawl');
+const compression = require('compression');
 
 const app = express();
+app.use(compression());
 app.use(express.json());
 
 // Allow the NIFTY terminal (or any page) to embed this app in a frame.
@@ -20,7 +25,16 @@ async function load(p) {
   if (!d) return null;
   const peers = await scr.peers(d.industryPath, d.path.split('/')[2]).catch(() => []);
   const a = analyse(d, peers);
-  return { data: d, analysis: a, peers };
+  // The balance sheet's breakdown (for the current ratio and cash) and 30 days of
+  // volume. Any of them failing leaves that figure "not available", never a guess.
+  const [oa, ol, bb, ch] = await Promise.all([
+    scr.schedule(d.id, 'Other Assets', d.consolidated).catch(() => null),
+    scr.schedule(d.id, 'Other Liabilities', d.consolidated).catch(() => null),
+    scr.schedule(d.id, 'Borrowings', d.consolidated).catch(() => null),
+    scr.chart(d.id, 'Price-Volume', 30).catch(() => null),
+  ]);
+  const fund = build(d, Object.assign({ otherAssets: oa, otherLiabilities: ol, borrowings: bb }, ch ? { volume: ch.Volume, price: ch.Price } : {}));
+  return { data: d, analysis: a, peers, fund };
 }
 
 app.get('/api/search', wrap(async (req, res) => {
@@ -36,6 +50,41 @@ app.get('/api/stock', wrap(async (req, res) => {
   if (!out) return res.status(404).json({ error: 'Stock not found' });
   res.json(out);
 }));
+
+// ---- the screener's universe: one compact row per stock ----
+let uniCache = { t: 0, v: null };
+const median = (a) => { const v = a.filter((x) => Number.isFinite(x)).sort((x, y) => x - y); if (!v.length) return null; const m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+function universe() {
+  if (uniCache.v && Date.now() - uniCache.t < 2 * 60 * 1000) return uniCache.v;
+  const rows = [];
+  for (const r of store.all()) {
+    const l = r.list_json ? JSON.parse(r.list_json) : {};
+    const d = r.deep_json ? JSON.parse(r.deep_json) : null;
+    const o = Object.assign({ n: r.name, p: r.path, s: r.path.split('/')[2], sec: '', fin: 0 }, d || {});
+    o.ind = r.industry || o.ind || '';
+    // The industry list is read first each night, so its price-based figures are the fresher ones.
+    const take = (k, v) => { if (v !== null && v !== undefined) o[k] = v; else if (!(k in o)) o[k] = null; };
+    take('price', l['Current Price']); take('mcap', l['Market Capitalization']); take('pe', l['Price to Earning']);
+    take('divYield', l['Dividend yield']); if (!o.fin) take('roce', l['Return on capital employed']);
+    take('qSalesL', l['YOY Quarterly sales growth']); take('qProfitL', l['YOY Quarterly profit growth']);
+    if (o.qSales == null) o.qSales = o.qSalesL ?? null; if (o.qProfit == null) o.qProfit = o.qProfitL ?? null;
+    delete o.qSalesL; delete o.qProfitL;
+    o.deep = d ? 1 : 0; o.at = (r.deep_at || r.list_at || '').slice(0, 10);
+    rows.push(o);
+  }
+  // Size bands. SEBI's rule for funds: the 100 largest are large caps, the next 150 mid caps,
+  // the rest small caps. "Micro" here is a small cap under ₹1,000 Cr.
+  rows.sort((a, b) => (b.mcap || 0) - (a.mcap || 0));
+  rows.forEach((o, i) => { o.rank = i + 1; o.cap = o.mcap == null ? '' : i < 100 ? 'L' : i < 250 ? 'M' : o.mcap >= 1000 ? 'S' : 'X'; });
+  const byInd = {};
+  for (const o of rows) if (o.pe > 0 && o.pe < 500) (byInd[o.ind] = byInd[o.ind] || []).push(o.pe);
+  for (const o of rows) { const a = byInd[o.ind]; o.indPE = a && a.length >= 3 ? Math.round(median(a) * 10) / 10 : null; }
+  const v = { rows, status: crawl.status() };
+  uniCache = { t: Date.now(), v };
+  return v;
+}
+app.get('/api/universe', (req, res) => res.json(universe()));
+app.get('/api/crawl/status', (req, res) => res.json(crawl.status()));
 
 const verdictCache = new Map();
 const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
@@ -99,4 +148,4 @@ app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
 app.use((req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 const port = process.env.PORT || 3000;
-app.listen(port, () => console.log('Fundamentals app on', port));
+app.listen(port, () => { console.log('Fundamentals app on', port); if (process.env.NO_CRAWL !== '1') crawl.schedule(); });

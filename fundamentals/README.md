@@ -7,3 +7,14 @@ cached 6 hours. Deployed as its own Railway service with root directory
 
 Env: `ANTHROPIC_API_KEY` (AI view; referenced from the terminal service),
 optional `AI_MODEL` (default claude-haiku-5-5), `PORT`.
+
+## Screener (15 Dec 2026)
+
+`crawl.js` reads Screener's industry lists and every company page each night at
+01:30 IST (about 2 hours at ~1.3 requests a second; Screener answers 429 near 3),
+never in market hours because it shares the terminal's Bangalore proxy.
+`metrics.js` turns a company page into figures, each with its period, source and
+kind (reported / calculated / end-of-day price / approximate); a missing figure
+is null with a reason, never a guess. `db.js` keeps one row per stock in SQLite
+on the service's volume (`DATA_DIR=/data`). `/api/universe` serves the list and
+the page filters and sorts it in the browser.

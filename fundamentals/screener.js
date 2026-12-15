@@ -14,15 +14,16 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const cache = new Map(); // key -> {t, v}
 const TTL = 6 * 60 * 60 * 1000;
 
-async function get(url) {
-  const hit = cache.get(url);
+async function get(url, opts = {}) {
+  const hit = opts.fresh ? null : cache.get(url);
   if (hit && Date.now() - hit.t < TTL) return hit.v;
   const r = await fetch(url, { dispatcher, signal: AbortSignal.timeout(20000), headers: { 'User-Agent': UA, Accept: 'text/html,application/json' } });
   if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`Screener returned ${r.status}`);
+  if (!r.ok) { const e = new Error(`Screener returned ${r.status}`); e.status = r.status; throw e; }
   const v = await r.text();
+  if (opts.fresh) return v; // the nightly crawl reads thousands of pages: never keep them
   cache.set(url, { t: Date.now(), v });
-  if (cache.size > 500) cache.delete(cache.keys().next().value);
+  if (cache.size > 80) cache.delete(cache.keys().next().value);
   return v;
 }
 
@@ -97,6 +98,8 @@ function parseCompany(html, path) {
   const bse = clean($('a[href*="bseindia.com"]').first().text()).replace(/BSE:\s*/, '');
   const nse = clean($('a[href*="nseindia.com"]').first().text()).replace(/NSE:\s*/, '');
   const data = {
+    id: $('[data-company-id]').first().attr('data-company-id') || null,
+    fetchedAt: new Date().toISOString(),
     name: clean($('h1').first().text()),
     symbol: nse || sym,
     bse, nse,
@@ -135,15 +138,15 @@ function parseCompany(html, path) {
   return data;
 }
 
-async function company(pathOrSymbol) {
+async function company(pathOrSymbol, opts = {}) {
   let path = pathOrSymbol.startsWith('/company/') ? pathOrSymbol : `/company/${encodeURIComponent(pathOrSymbol.toUpperCase())}/consolidated/`;
-  let html = await get(BASE + path);
+  let html = await get(BASE + path, opts);
   let data = html && parseCompany(html, path);
   // Consolidated page can be empty for companies without subsidiaries: fall back to standalone.
   if (!data || !data.pl || !Object.keys(data.pl.rows).length) {
     const sp = path.replace('consolidated/', '');
     if (sp !== path) {
-      const h2 = await get(BASE + sp);
+      const h2 = await get(BASE + sp, opts);
       if (h2) { const d2 = parseCompany(h2, sp); if (d2.pl && Object.keys(d2.pl.rows).length) data = d2; }
     }
   }
@@ -175,4 +178,63 @@ async function peers(industryPath, selfSymbol) {
   return top;
 }
 
-module.exports = { search, company, peers };
+// ---- for the screener's nightly crawl ----
+
+// Every industry Screener lists, with its company count.
+async function industries() {
+  const html = await get(`${BASE}/market/`, { fresh: true });
+  const $ = cheerio.load(html || '');
+  const out = [];
+  $('table.data-table tr').each((_, tr) => {
+    const tds = $(tr).find('td');
+    if (tds.length < 4) return;
+    const a = $(tds[1]).find('a').first();
+    out.push({ name: clean(a.text()), path: a.attr('href'), count: num($(tds[2]).text()) || 0, medianPE: num($(tds[5]).text()) });
+  });
+  return out;
+}
+
+// One page (25 rows) of an industry's company list.
+async function industryPage(industryPath, page) {
+  const html = await get(`${BASE}${industryPath}?page=${page}`, { fresh: true });
+  if (!html) return { rows: [], pages: 0 };
+  const $ = cheerio.load(html);
+  const t = $('table.data-table').first();
+  const heads = [];
+  t.find('tr').first().find('th').each((_, th) => heads.push(clean($(th).attr('data-tooltip') || $(th).text())));
+  const rows = [];
+  t.find('tr').each((_, tr) => {
+    const tds = $(tr).find('td');
+    if (tds.length < 4) return;
+    const a = $(tds[1]).find('a').first();
+    const row = { name: clean(a.text()), path: a.attr('href') || '' };
+    tds.each((i, td) => { if (i > 1) row[heads[i]] = num($(td).text()); });
+    if (row.name && row.path.startsWith('/company/')) rows.push(row);
+  });
+  const m = /page\s+\d+\s+of\s+(\d+)/i.exec($.root().text());
+  return { rows, pages: m ? Number(m[1]) : 1 };
+}
+
+// Daily price / volume / moving averages / P-E history from Screener's chart feed.
+async function chart(id, q, days, opts = {}) {
+  if (!id) return null;
+  const body = await get(`${BASE}/api/company/${id}/chart/?q=${encodeURIComponent(q).replace(/%20/g, '+')}&days=${days}`, opts);
+  if (!body) return null;
+  const out = {};
+  for (const d of JSON.parse(body).datasets || []) out[d.metric] = d.values.map((v) => [v[0], Number(v[1]), v[2] || null]);
+  return out;
+}
+
+// The breakdown behind a balance-sheet line (e.g. what "Other Assets" holds).
+async function schedule(id, parent, consolidated, opts = {}) {
+  if (!id) return null;
+  const body = await get(`${BASE}/api/company/${id}/schedules/?parent=${encodeURIComponent(parent).replace(/%20/g, '+')}&section=balance-sheet${consolidated ? '&consolidated=' : ''}`, opts).catch(() => null);
+  if (!body) return null;
+  try {
+    const j = JSON.parse(body), out = {};
+    for (const k of Object.keys(j)) { out[k] = {}; for (const d of Object.keys(j[k])) out[k][d] = num(j[k][d]); }
+    return out;
+  } catch { return null; }
+}
+
+module.exports = { search, company, peers, industries, industryPage, chart, schedule };
