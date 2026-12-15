@@ -400,14 +400,20 @@ html.neu .fcard::before,
 html.neu [data-chart-head-body],
 html.neu [data-chain-edge] { box-shadow: none !important; }
 html.neu.dark .fcard { --fc-front: var(--card); }
-/* The bar casts its shadow down only. The white glow up and to the left that
-   every other raised shape has made a pale haze along the bar's top, over the
-   page just above it (Martin: "Remove the white shadow that appears above the
-   bottom bar. That does not look good in this style"). A faint catch-light
-   inside its top edge keeps it reading as raised. */
-html.neu [data-bottom-bar] {
-    box-shadow: 0 10px 12px -4px var(--neu-shade), inset 0 1px 1px var(--neu-glow) !important;
-}
+/* THE BAR'S OWN LIGHT AND SHADOW ARE DRAWN, NOT BOX-SHADOWS (15 Dec 2026).
+   Martin, with a rendered picture of the bar as a soft raised pillow with
+   the open tab sunk into it: "Change the bottom bar neumorphic effect to
+   this design. Make it exactly as this image." Its shadow on the page is
+   fainter under the pocket than under the rest, and its bright top edge
+   stops at the pocket, neither of which a box-shadow on the bar can do, so
+   the whole relief is drawn on a canvas inside the bar (BottomBarRelief in
+   Header.tsx, THE BAR AS A RELIEF) and the bar itself casts nothing.
+   (Before that: a shadow cast down only and a faint catch-light inside the
+   top edge. The white glow up and to the left that every other raised shape
+   has was taken off the bar on 13 Dec, "Remove the white shadow that appears
+   above the bottom bar": the picture has one again, a very faint one, and
+   the canvas draws it at the picture's strength.) */
+html.neu [data-bottom-bar] { box-shadow: none !important; }
 /* No fade strip above the bar. It paints the page's colour over whatever
    is behind it, and here that is the shadow under the card above the bar, so
    the shadow was cut off in a pale band ("the color is still there"). The
@@ -416,10 +422,28 @@ html.neu [data-bottom-fade] { display: none !important; }
 /* And the backdrop starts at the bar's own top (the bar is top-1 in the nav),
    not 4px above it, where it also cut into that shadow. */
 html.neu [data-bottom-backdrop] { top: 4px !important; }
+/* THE MORE BUTTON IS A DOME (15 Dec 2026), from the same picture as the bar
+   (THE BAR'S OWN LIGHT AND SHADOW, above): a round button standing up off
+   the panel and lit from the upper left. Read off the picture, in order:
+   its shadow on the bar, down and to the right (18 darker against its
+   edge, gone 8pt out); a glow on the bar up and to the left of it, which
+   with the bar's own bright edge lights the ring between the button and the
+   bar's left end; its bright upper left edge, a crisp line and a wider glow
+   under it (42 brighter on the edge, gone 7pt in); and its shaded lower
+   right edge. Its face is a shade lighter than the panel, lightest at the
+   upper left. Black and white at these strengths over the dark bar; the
+   light theme's are below, in its cool grey. */
 html.neu [data-bottom-more] {
-    background: var(--background) !important;
-    /* The glow is kept small so it stays on the bar, not over its edge. */
-    box-shadow: 4px 4px 8px var(--neu-shade), -3px -3px 5px var(--neu-glow), var(--neu-btn-hi, inset 0 0 0 transparent) !important;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--card) 95%, white), color-mix(in srgb, var(--card) 99%, white)) !important;
+    box-shadow: 3px 5px 8px rgba(0, 0, 0, 0.55), -2px -3px 7px rgba(255, 255, 255, 0.12),
+        inset 0.5px 2px 3px rgba(255, 255, 255, 0.14), inset 1px 4px 9px rgba(255, 255, 255, 0.15),
+        inset -2px -4px 8px rgba(0, 0, 0, 0.4) !important;
+}
+html.neu.light [data-bottom-more] {
+    background: linear-gradient(145deg, #fff, var(--card)) !important;
+    box-shadow: 3px 5px 8px rgba(120, 135, 160, 0.55), -2px -3px 6px rgba(255, 255, 255, 0.9),
+        inset 1px 1.5px 2px rgba(255, 255, 255, 0.95), inset 2px 3px 8px rgba(255, 255, 255, 0.6),
+        inset -1px -3px 6px rgba(120, 135, 160, 0.3) !important;
 }
 html.neu [data-bottom-more][aria-pressed='true'] {
     box-shadow: inset 3px 3px 6px var(--neu-shade), inset -3px -3px 6px var(--neu-glow) !important;
@@ -2579,26 +2603,6 @@ html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::after { display: none
             calc(100% + 80px) calc(100% + 40px), 0 calc(100% + 40px), 0 34px, -40px 34px);
     }
 }
-
-/* THE BAR'S GROOVE (Martin, 14 Dec 2026, with two photos of a bar whose red
-   line runs in a channel cut into it: "Add this depth effect for the accent
-   line on the bottom bar"). The channel's colours follow the theme: a cool
-   grey channel with a white lip on the light bar, near-black with a faint
-   lip on the dark one.
-   Finer (14 Dec 2026; Martin: "The thinner the line or smaller the buttons,
-   the thinner the shadow effect should be"): 1.4px a side, as fine as the
-   first try he liked in the dark theme, with that try's colours there, and
-   the light theme's in the same proportion to its bar.
-   ONLY THE GROOVE, AND NO FILTER (15 Dec 2026; Header.tsx, THE GROOVE
-   WITHOUT A FILTER). The line in it is gone ("Just the groove is enough"),
-   and the groove is drawn from plain shapes instead of an SVG filter, so
-   each colour is given as a solid colour and an opacity: the shapes are
-   painted solid and their group laid on at that opacity, so where two
-   pieces of the line meet it is not darker. (The filter's rules, which had
-   to be !important because the light theme strips every filter, are gone
-   with it.) */
-:root, html.dark, .dark { --bb-groove-c: #000; --bb-groove-a: 0.45; --bb-lip-c: #fff; --bb-lip-a: 0.07; }
-html.light, .light { --bb-groove-c: rgb(140, 155, 180); --bb-groove-a: 0.45; --bb-lip-c: #fff; --bb-lip-a: 0.9; }
 
 /* NO SHADE BETWEEN THE HALVES, A DIVIDER INSTEAD (Martin, 14 Dec 2026, with
    NRML | MIS in ScalperX ringed where the two halves meet: "Remove this

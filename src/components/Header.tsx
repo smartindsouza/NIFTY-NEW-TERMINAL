@@ -2,7 +2,7 @@ import { Link, useLocation } from 'wouter';
 import { Send, Home, Newspaper, Activity, LogIn, CheckCircle2, BarChart2, PlayCircle, LineChart, Settings2, Bell, Menu, BookOpen, Gauge, FlaskConical, Layers, Zap, Wind, ArrowUpDown, RotateCcw, GripVertical, Check, Cpu, Compass, Landmark, Scale } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { FolderCard } from '@/components/ui/card';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { useGlobalWebSocket } from '../hooks/useWebSocket';
@@ -188,7 +188,7 @@ export function Header() {
   // THE ORDER, LEFT TO RIGHT AFTER MORE (13 Dec 2026). Martin: "Keep the
   // more icon button as it is. Then from left to right, news, flow, journal,
   // chart and home". Home is now at the right-hand end, nearest the thumb.
-  // The bar's accent line (BottomBarLine) finds the active tab by measuring
+  // The pocket round the open tab (BottomBarRelief) finds the tab by measuring
   // it, so it follows the new order with nothing else to change.
   const primaryHrefs = ['/news', '/institutional-flow', '/journal', '/advanced-chart', '/'];
   const closeDiagnostics = () => { try { window.dispatchEvent(new CustomEvent('close_diagnostics')); } catch (e) {} };
@@ -475,7 +475,9 @@ export function Header() {
       // plus the home-indicator inset: sheets, pages and the chart's buttons all
       // stop there), and is see-through; the pill floats inside it, at the card
       // gutter so its sides line up with the cards. The round button at the left
-      // is More (it was the last tab). The line is drawn by BottomBarLine below.
+      // is More (it was the last tab). Since 15 Dec 2026 there is no line: the bar
+      // is a raised pillow and the open tab sits in a pocket sunk into it, all
+      // drawn by BottomBarRelief below (THE BAR AS A RELIEF).
       className="md:hidden fixed bottom-0 left-0 right-0 z-50 h-[calc(var(--nav-h)+env(safe-area-inset-bottom))] pointer-events-none"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
@@ -492,13 +494,13 @@ export function Header() {
       <div aria-hidden="true" data-bottom-backdrop="" className="absolute inset-0 bg-background" />
       <div aria-hidden="true" data-bottom-fade="" className="absolute bottom-full inset-x-0 h-6"
         style={{ background: 'linear-gradient(to bottom, color-mix(in srgb, var(--background) 0%, transparent), var(--background))' }} />
-      <div ref={barRef} data-bottom-bar="" className="pointer-events-auto absolute top-1 bottom-[calc(env(safe-area-inset-bottom)-min(env(safe-area-inset-bottom),16px)+4px)] left-[var(--card-gutter,16px)] right-[var(--card-gutter,16px)] rounded-full bg-card flex items-stretch pl-2 pr-3"
-        style={{ boxShadow: '0 10px 24px -8px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.25), inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent)' }}>
-        {/* While the More sheet is open, the line lies straight along the bottom
-            and no tab is marked (12 Dec 2026; Martin, with the bar flat under
-            the sheet: "I just want this accent line to straight when it's on
-            the more sheet. Exactly as the image uploaded"). */}
-        <BottomBarLine barRef={barRef} activeKey={moreOpen ? null : activeHref} />
+      {/* No box-shadow of its own (15 Dec 2026): the bar's shadow on the page is
+          drawn with the rest of its relief, since it is fainter under the
+          pocket than under the panel (BottomBarRelief). */}
+      <div ref={barRef} data-bottom-bar="" className="pointer-events-auto absolute top-1 bottom-[calc(env(safe-area-inset-bottom)-min(env(safe-area-inset-bottom),16px)+4px)] left-[var(--card-gutter,16px)] right-[var(--card-gutter,16px)] rounded-full bg-card flex items-stretch pl-2 pr-3">
+        {/* With no tab open (a page from More, or the More sheet up) there is
+            no pocket and the bar is a plain pillow. */}
+        <BottomBarRelief barRef={barRef} activeKey={moreOpen ? null : activeHref} />
         <button
           type="button"
           data-bottom-more=""
@@ -556,66 +558,127 @@ export function Header() {
   );
 }
 
-// THE POCKET AND THE LINE ROUND THE OPEN TAB (12 Dec 2026; see THE FLOATING
-// BAR WITH THE RAISED TAB). Martin, after the first try (a line alone on a flat
-// bar): "I want the curved design to be exactly the same." In his picture the
-// bar is two layers. Underneath, a darker base: it shows as a pocket the open
-// tab sits in, as a thin strip along the bar's bottom, and round the raised
-// button at the left. On top, the lighter panel that holds the other tabs, cut
-// round the pocket; the accent line is that panel's edge, glowing. Its shape,
-// read off the picture at its proportions to the bar's height:
-//   - from under the round button, along the bottom, a short concave turn up
-//     into the pocket's left side, which is nearly upright;
-//   - a rounded corner (about a quarter of the pocket's height) onto the top,
-//     which runs a few px inside the bar's top edge;
-//   - a larger rounded corner down into the right side, which slopes outwards
-//     more gently than the left, and a wide concave turn into the bottom;
-//   - along the bottom, inside the bar, to its right end, fading out.
-// The open tab is measured from its own box, so the pocket fits whatever width
-// the tabs have on the phone in hand. On a change of tab the pocket glides to
-// the new one: its two sides are eased from where they were, by hand a frame at
-// a time, because iOS Safari cannot animate an SVG path's shape from CSS. The
-// last tab has no room to come down after it: its pocket runs on round the
-// bar's right end. With no tab open (a page from More) the line lies flat.
-function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivElement | null>; activeKey: string | null }) {
-  const [size, setSize] = useState({ w: 0, h: 0, cx: 0, cr: 0 });
+// THE BAR AS A RELIEF (15 Dec 2026). Martin, with a rendered picture of the
+// bar as a soft, raised pillow with the open tab sunk into it: "Change the
+// bottom bar neumorphic effect to this design. Make it exactly as this image.
+// Match even minute details with the uploaded image".
+// Until then the open tab was marked by a groove, a thin channel drawn as a
+// line round it and along the bar's bottom (12 to 15 Dec). In his picture
+// there is no line. The bar is two heights:
+//   - the PANEL, the raised face every other tab stands on. It is lit from
+//     the upper left: a bright edge along its top and round its left end, a
+//     shaded lip along its bottom and round its right end, a shadow under it
+//     on the page;
+//   - the POCKET, a hollow the open tab sits in, whose floor is the page's
+//     own height. The panel's edge stands over it: bright all the way round
+//     (brightest over its top, a wide glow down its left), its shadow lying
+//     on the floor under the top and beside the left wall. The right wall
+//     faces the light, so it shows, a lit band 5.5pt wide, and just beyond
+//     it the panel dips a shade (a crease) before it levels out. Low on
+//     each side the panel's corner at the pocket's foot catches the light.
+// Everything was read off his picture, which is his own screen redrawn at
+// about 6 picture dots to the point (bar 398 x 72pt): where the pocket's
+// edge runs, and how bright each of those is and how fast it falls away.
+//
+// THE POCKET'S SHAPE. Its top is 5.8pt inside the bar's (it was 9.4), flat
+// for about 18pt over the icon; its sides lean out as they come down (0.18pt
+// across for each pt down) and are as far apart at mid-height as the tab is
+// wide; the top corners are big and round. At the foot each side turns out
+// in a round corner, which is the panel's own corner there (17pt along by 15
+// up on the left, 13 by 9 on the right), onto the panel's bottom edge. That
+// edge is 3.1pt above the bar's: under it, all along the bar, a strip of the
+// floor shows, shaded, and darkest beside each foot. The feet were first
+// drawn sweeping right out through the bar's bottom edge, which is how the
+// picture reads at a glance; enlarged, each is a tight corner with that
+// strip running on under it, and the long sweep left a pale streak there.
+// The last tab has no room to come down again after it: there the pocket's
+// left side is one long S and the panel is left as a rim along the top and
+// round the bar's right end, narrowing to nothing at about five o'clock (as
+// 12 Dec, "Modify the design to this when the flow icon is indicated").
+// On a change of tab the pocket glides to the new one, eased, a frame at a
+// time (iOS Safari cannot animate a path's shape from CSS), and turns from
+// the one shape into the other as it nears the last tab. With no tab open (a
+// page from More, or the More sheet) there is no pocket: a plain pillow.
+//
+// DRAWN ON A CANVAS, NOT AS CSS SHADOWS OR AN SVG FILTER. The pocket is not
+// a box, so box-shadow cannot follow it. An SVG filter can, and the groove
+// was one until 15 Dec: it was worked out again on every frame of the glide,
+// which juddered on Martin's iPhone, and iOS left its old pixels behind as
+// it moved ("There appears a short straight line for a few seconds and
+// disappears while moving between icons"). A canvas is wiped and drawn again
+// each frame, so nothing can be left behind, and its soft edges are the
+// canvas's own shadows, which the phone draws quickly. It also takes no part
+// in the light theme's rule that strips every CSS shadow and filter.
+// Every soft edge here is the shadow of a shape that is itself kept off the
+// canvas (moved FAR to the left, its shadow moved FAR back): the shadow
+// alone, cut (clip) to the part of the bar it belongs on. Drawing the shape
+// where it stands and cutting it away left a dark hairline along the cut.
+// The canvas only ever adds black or white at some strength over the bar's
+// own colour (bg-card), so it needs no colours from the theme and follows
+// whatever colour the bar is; the two themes differ in the strengths, and
+// in the light theme's shade being a cool grey instead of black.
+type Relief = {
+  shade: string; lit: string;      // "r,g,b" of the shadows and of the lights
+  glow: number;                    // the pale haze on the page, above and left of the bar
+  drop: number; dropPanel: number; // the bar's shadow on the page; and how much more of it the panel casts
+  tint: number;                    // the panel, a shade lighter than the pocket's floor
+  hi: number; hiWide: number;      // the panel's bright top and left edge: the crisp line, and the glow under it
+  lip: number;                     // its shaded bottom and right
+  rim: number;                     // the glow on the panel all round the pocket (widest down its left)
+  edge: number; glint: number;     // the fine bright line on the pocket's very edge; the extra at its upper left
+  crease: number; corner: number;  // the dip beyond the right wall; the light on the panel's corners at the pocket's feet
+  strip: number; lipIn: number;    // the shade on the strip under the panel; the panel's own shade towards it
+  stripFoot: number;               // the strip's extra shade beside the pocket's feet
+  rimNear: number; creaseFoot: number; // the glow tight against the pocket's edge; the dark line round its right foot
+  hiLeft: number;                  // more of the bright edge where the bar faces the light, at its left end
+  wall: number;                    // the lit right wall
+  under: number; beside: number; far: number; // the shadow on the floor: under the top, beside the left wall, and its long faint end
+  band: number; bandShade: number; // the wall in shade (top and left): the light at its foot, and the dark up against the edge
+};
+const RELIEF: { dark: Relief; light: Relief } = {
+  dark: { shade: '0,0,0', lit: '255,255,255', glow: 0.08, drop: 0.34, dropPanel: 0.2, tint: 0.02, hi: 0.14, hiWide: 0.14, lip: 0.3, rim: 0.11, edge: 0.03, glint: 0.05, crease: 0.45, corner: 0.09, strip: 0.1, lipIn: 0.25, stripFoot: 0.4, rimNear: 0.06, creaseFoot: 0.3, hiLeft: 0.05, wall: 1, under: 0.27, beside: 0.3, far: 0.08, band: 0.045, bandShade: 1 },
+  light: { shade: '120,135,160', lit: '255,255,255', glow: 0.8, drop: 0.5, dropPanel: 0.3, tint: 0.35, hi: 0.6, hiWide: 0.6, lip: 0.3, rim: 0.6, edge: 0.6, glint: 0.4, crease: 0.25, corner: 0.4, strip: 0.15, lipIn: 0.2, stripFoot: 0.36, rimNear: 0.4, creaseFoot: 0.3, hiLeft: 0.3, wall: 6, under: 0.32, beside: 0.32, far: 0.1, band: 0.3, bandShade: 0.6 },
+};
+function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivElement | null>; activeKey: string | null }) {
+  // The bar's size, and the room round it the canvas may draw in: the bar's
+  // shadow and haze lie on the page outside it. To the sides that is the
+  // card gutter (never past the screen's edge, which a fixed bar must not
+  // widen); below, down to the screen's foot.
+  const [size, setSize] = useState({ w: 0, h: 0, mx: 0, mb: 0 });
   const span = useRef<{ a: number; b: number } | null>(null);
   const [shape, setShape] = useState<{ a: number; b: number } | null>(null);
-  // The last tab's place, for how far the line has gone into the last tab's
-  // own shape (see ONE SHAPE ALL THE WAY, below).
+  // The last tab's place, for how far the pocket has gone into the last
+  // tab's own shape (see ONE SHAPE ALL THE WAY, below).
   const [lastSpan, setLastSpan] = useState<{ a: number; b: number; w: number } | null>(null);
-  // NO GHOSTS OF THE GROOVE (14 Dec 2026; Martin, with dark streaks along the
-  // bar's top where the line had been). iOS Safari repainted a filtered SVG
-  // only round where the line now was, and left the groove's old pixels where
-  // it had been; the line was drawn afresh once at the end of each glide to
-  // clear them. That was not enough (15 Dec 2026; Martin, with a recording:
-  // "There appears a short straight line for a few seconds and disappears
-  // while moving between icons"): the streak stood on the bar's top over the
-  // tab just left until the glide ended. The groove is no longer a filter at
-  // all (THE GROOVE WITHOUT A FILTER, below), so there is nothing for Safari
-  // to leave behind, and no redraw at the end.
+  const canvas = useRef<HTMLCanvasElement | null>(null);
+  // Which theme's strengths. The theme is a class on <html>, changed from
+  // Settings without this component hearing of it any other way.
+  const [light, setLight] = useState(() => typeof document !== 'undefined' && document.documentElement.classList.contains('light'));
+  useEffect(() => {
+    const root = document.documentElement;
+    const mo = new MutationObserver(() => setLight(root.classList.contains('light')));
+    mo.observe(root, { attributes: true, attributeFilter: ['class'] });
+    return () => mo.disconnect();
+  }, []);
   useEffect(() => {
     const bar = barRef.current; if (!bar) return;
     let raf = 0;
     const measure = () => {
       const r = bar.getBoundingClientRect();
-      const more = bar.querySelector('[data-bottom-more]') as HTMLElement | null;
-      const m = more ? more.getBoundingClientRect() : null;
-      setSize({ w: r.width, h: r.height, cx: m ? m.left + m.width / 2 - r.left : r.height / 2, cr: m ? m.width / 2 : 0 });
+      const vw = document.documentElement.clientWidth || window.innerWidth;
+      setSize({ w: r.width, h: r.height, mx: Math.max(0, Math.min(26, r.left, vw - r.right)), mb: Math.max(0, Math.min(26, window.innerHeight - r.bottom)) });
       const all = bar.querySelectorAll('[data-bottom-tab]');
       const lt = all.length ? (all[all.length - 1] as HTMLElement).getBoundingClientRect() : null;
-      setLastSpan(lt ? { a: lt.left - r.left - 2, b: lt.right - r.left + 2, w: lt.width } : null);
+      setLastSpan(lt ? { a: lt.left - r.left, b: lt.right - r.left, w: lt.width } : null);
       const tab = activeKey ? bar.querySelector(`[data-bottom-tab="${CSS.escape(activeKey)}"]`) as HTMLElement | null : null;
-      const to = tab ? (() => { const t = tab.getBoundingClientRect(); return { a: t.left - r.left - 2, b: t.right - r.left + 2 }; })() : null;
+      const to = tab ? (() => { const t = tab.getBoundingClientRect(); return { a: t.left - r.left, b: t.right - r.left }; })() : null;
       const from = span.current;
       cancelAnimationFrame(raf);
       if (!to || !from || (Math.abs(from.a - to.a) < 0.5 && Math.abs(from.b - to.b) < 0.5)) { span.current = to; setShape(to); return; }
-      // SMOOTHER (15 Dec 2026; Martin, with a recording of it: "there is no
-      // smoothness in animations"). 380ms, from 320, eased in as well as out:
-      // the old ease-out set off at full speed, so the first frame after the
-      // tap was already a big jump. What made it judder on his iPhone was
-      // the groove's SVG filter, worked out again on every frame: it is no
-      // longer a filter (see THE GROOVE WITHOUT A FILTER, below).
+      // SMOOTH (15 Dec 2026; Martin, with a recording of the groove: "there
+      // is no smoothness in animations"). 380ms, eased in as well as out: an
+      // ease-out alone sets off at full speed, so the first frame after the
+      // tap is already a big jump.
       const t0 = performance.now(), D = 380;
       const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
       const step = (now: number) => {
@@ -629,359 +692,406 @@ function BottomBarLine({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivE
     measure();
     const ro = new ResizeObserver(() => measure());
     ro.observe(bar);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+    window.addEventListener('resize', measure);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('resize', measure); };
   }, [barRef, activeKey]);
-  const { w, h, cx, cr } = size;
-  if (!w || !h) return null;
-  const f = (n: number) => n.toFixed(2);
-  // THE CURVE, READ OFF MARTIN'S TOP-DOWN VIEW (12 Dec 2026; "Make this curve
-  // perfectly matching", with five views of the bar). It is one line on a bar
-  // of one colour, not a pocket and a panel: it comes out from behind the
-  // raised button, wraps round it a little way off, climbs the open tab's left
-  // side into a domed top with big rounded corners, comes down the right side
-  // in an S, and runs along the bottom to the bar's right end, fading. Only the
-  // strip under that bottom run is a shade darker. Proportions taken from the
-  // picture (bar height 350 there): the line's top is 13% of the bar's height
-  // inside it and its bottom run 10%; the dome is as wide as one tab's spacing,
-  // its top corners and the S's lower turn each about 30% of the line's height, its sides nearly upright.
-  // ON THE BAR'S FOOT (12 Dec 2026). Martin: "Make the accent colored line
-  // touch the bottom of the bar instead keeping a slight gap between the line
-  // and the bottom edge of the bar". The bottom run sat 10% of the bar's height
-  // inside it; it is now 1px in, so the 2px line meets the edge, and the end
-  // ring (ri, below) follows the bar's own rounded end.
-  const top = h * 0.13, bot = h - 1, Hl = bot - top, mid = h / 2;
-  const endX = w - h / 2;
-  const R = cr + 5;                                      // the line's ring round the button
-  const k = 0.5523;                                      // circle-ish cubic corners
-  const rT = Hl * 0.3, rB = Hl * 0.3, sl = Hl * 0.07;   // dome corners, the S's foot, the side's lean (the dome is wider at its foot)
-  // SMOOTH ENDS (12 Dec 2026; Martin, circling both ends: "Make these edges
-  // smoother"). At the left the line began below the button's lower left, its
-  // tip sticking out; it now starts directly under the button, invisible, and
-  // brightens as it comes round. At the right it stopped in a straight cut,
-  // and the dark strip under it ended in a step; it now follows the bar's
-  // rounded end, a ring the same distance inside it as the bottom run, a third
-  // of the way up the curve, fading to nothing, and the strip fades with it.
-  const ri = mid - (h - bot);
-  const endA = 32 * Math.PI / 180;
-  const endPt = [endX + ri * Math.cos(endA), mid + ri * Math.sin(endA)];
-  const toEnd = ` L ${f(endX)} ${f(bot)} A ${f(ri)} ${f(ri)} 0 0 0 ${f(endPt[0])} ${f(endPt[1])}`;
-  // THE ENDS TAPER AS THEY FADE (13 Dec 2026; Martin, circling both ends of the
-  // line: "Make this accent line much thinner at the edges as it fades away").
-  // A stroke has one width all along it, so the line went round the bar's
-  // rounded ends at its full 2px and only grew fainter. The two end arcs (and
-  // the last tab's tail round the right end) are now cut out of the stroke and
-  // drawn as filled slivers that narrow from the line's 2px where they leave
-  // the bottom run to nothing at their tips, with the same fade and glow.
-  // taper(cx, cy, r, from, to, w0, w1): a sliver along the circle (cx, cy, r)
-  // from angle `from` to `to` (degrees, clockwise from three o'clock, as SVG's
-  // y runs down), w0 wide at `from` and w1 at `to`.
-  const taper = (tcx: number, tcy: number, r: number, from: number, to: number, w0: number, w1: number) => {
-    const n = 24, outer: string[] = [], inner: string[] = [];
-    for (let i = 0; i <= n; i++) {
-      const t = i / n, a = (from + (to - from) * t) * Math.PI / 180, hw = (w0 + (w1 - w0) * t) / 2;
-      outer.push(`${f(tcx + (r + hw) * Math.cos(a))} ${f(tcy + (r + hw) * Math.sin(a))}`);
-      inner.unshift(`${f(tcx + (r - hw) * Math.cos(a))} ${f(tcy + (r - hw) * Math.sin(a))}`);
-    }
-    return `M ${outer.join(' L ')} L ${inner.join(' L ')} Z`;
-  };
-  const toEndRun = ` L ${f(endX)} ${f(bot)}`;
-  const lineEnd = endPt[0];
-  const ring = (deg: number) => [cx + R * Math.cos(deg * Math.PI / 180), mid + R * Math.sin(deg * Math.PI / 180)];
-  // THE LEFT END MIRRORS THE RIGHT (12 Dec 2026; Martin: "extend the line on
-  // the left side in the same way as it is extended on the right side", and a
-  // glitch he circled under the More button). The line began under the button,
-  // on a ring round it, faded in over 30px, with the button's drop shadow lying
-  // across that stretch. It now comes down the bar's rounded left end on the
-  // same ring as the right end (ri, 32 degrees up), bright from 4px past the
-  // end's centre as the right is bright to 4px before it; and the line is
-  // drawn above the button's shadow (z-[2] on the svg), which it never touches.
-  const startX = h / 2;
-  const startTip = [startX - ri * Math.cos(endA), mid + ri * Math.sin(endA)];
-  const start = [startX, bot];
-  void ring;
-  type Pt = number[];
-  type Seg = { p1: Pt; c1: Pt; c2: Pt; p2: Pt };
-  // a rounded corner at c, coming in from a and leaving towards b, of radius r
-  const corner = (a: Pt, c: Pt, b: Pt, r: number): Seg => {
-    const u = (p: Pt, q: Pt) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; };
-    const ui = u(c, a), uo = u(c, b);
-    const p1 = [c[0] + ui[0] * r, c[1] + ui[1] * r], p2 = [c[0] + uo[0] * r, c[1] + uo[1] * r];
-    return { p1, c1: [p1[0] - ui[0] * r * k, p1[1] - ui[1] * r * k], c2: [p2[0] - uo[0] * r * k, p2[1] - uo[1] * r * k], p2 };
-  };
-  const still = (p: Pt): Seg => ({ p1: p, c1: p, c2: p, p2: p });
-  const startSliver = taper(startX, mid, ri, 180 - 32, 90, 0, 2);
-  const rr = mid - top;
-  // SHARPER AT THE RIGHT END (12 Dec 2026; Martin, circling the last tabs'
-  // ends: "Make the edges of this sharper at the end"). Since the dome was
-  // narrowed, the last tab's dome fits before the bar's end like any other:
-  // a clean corner down and the run on into the end, instead of the line
-  // sweeping round the end and fading. And the line keeps its full colour
-  // along the whole bottom run, fading only on the short arc up into the
-  // bar's rounded end, so a dome near the end is not drawn half faded.
-  // ONE SHAPE ALL THE WAY (15 Dec 2026; Martin, with a recording of the bar:
-  // "There appears a short straight line for a few seconds and disappears
-  // while moving between icons"). The last tab's shape is not a dome (it
-  // climbs an S and runs on along the top round the bar's end), and the line
-  // took it the moment the last tab was tapped, while it was still gliding
-  // from the tab before: for the whole glide a straight run lay along the
-  // bar's top from wherever the line was to the end. Leaving the last tab,
-  // the dome took over at once instead. Now the line turns from one shape to
-  // the other as it goes, by how far it has gone into the last tab (q: none
-  // until it is a tab's width away, all of it there, eased). Each shape is
-  // drawn exactly as before when it is not being turned into the other; in
-  // between, each part of the line (the left side, the right side, the
-  // tapering tip at the bar's end) is laid out as points evenly spaced along
-  // its length in both shapes, and each point is moved that far from the one
-  // to the other. So there is only ever one line: the dome glides into the
-  // last tab and opens into its shape as it arrives, and closes back into a
-  // dome as it leaves.
-  // (The right sides were at first faded one out as the other faded in, as
-  // they are so unlike: the dome's comes down to the bottom, the last tab's
-  // runs on along the top and round the end. Mid-way that drew both at half
-  // strength, two faint lines where there should be one, for a few frames of
-  // every glide past the last tab: the same kind of ghost Martin had sent the
-  // recording about.)
-  let q = 0;
-  let leftLine: string;
-  let rightBody = '';
-  // where the line's right end is and which way it is heading there (radians,
-  // screen y down): along the bottom for a dome or no shape at all...
-  let tailE: Pt = [endX, bot], tailH = 0;
-  if (shape) {
-    // The dome's sides lean out a little, standing mostly inside the tab so the
-    // S's foot does not run under the next tab's name (the tabs here are
-    // narrower for the bar's height than in the picture).
-    // NARROWER, TO HUG THE ICON AND ITS NAME (12 Dec 2026; Martin, circling the
-    // Home dome in his picture against ours: "The curve indicating the icons
-    // are a bit wider when compared to my reference image"). In the picture the
-    // dome is about four fifths of one tab's spacing at half its height; ours
-    // stood on the tab's own edges. Each side now comes in a tenth of the tab.
-    const inset = (shape.b - shape.a) * 0.1;
-    const sa = shape.a + inset, sb = shape.b - inset;
-    const Lfoot = [sa - sl * 0.3, bot], Ltop = [sa + sl * 0.7, top];
-    const Rtop = [sb - sl * 0.7, top], Rfoot = [sb + sl * 0.3, bot];
-    // THE LEFT SIDE MIRRORS THE RIGHT, FOR EVERY TAB (12 Dec 2026; Martin,
-    // circling Home's left side against his picture: "this part is not
-    // matching 100%"). In the picture the dome's left side stands as upright
-    // as its right, and at its foot turns left in the same concave curve,
-    // which runs on under the raised button, round its lower edge. Ours, for
-    // the first tab, climbed from the button to the dome's corner in one long
-    // slanting straight, so Home's dome leant left and was wider at its foot
-    // than any other. Now the line runs from under the button along the
-    // bottom and up the side by the same corner as on the right; next to the
-    // button the turn is tightened only if the room runs short.
-    const footX = Lfoot[0] - sl;
-    const rBL = Math.max(4, Math.min(rB, footX - (start[0] + 2)));
-    const Rout = [Rfoot[0] + sl, bot];
-    // THE LAST TAB, AS MARTIN'S SECOND PICTURE DRAWS IT (12 Dec 2026; "Modify
-    // the design to this when the flow icon is indicated. Match it exactly
-    // with this image"). Read off its top-down view: the line runs along the
-    // bottom from past the button, turns up in a wide concave curve, climbs
-    // a long leaning S (about half the line's height across for its full
-    // height) whose middle stands just before the tab, rounds a
-    // big convex corner onto the top, runs along the top and wraps the
-    // bar's rounded end, the same distance inside it, down to about five
-    // o'clock, where it fades out.
-    const tabW = shape.b - shape.a;
-    // (In the picture the S's middle stands a sixth of a tab before the tab;
-    // our tabs are narrower for the bar's height, and there it cut the end
-    // of "News", so here it stands at the tab's edge and leans a little less.)
-    const midX = shape.a + tabW * 0.04;
-    const lean = Hl * 0.44;
-    // ONE SMOOTH S (12 Dec 2026; Martin, circling it: "Make this curve much
-    // smoother. The line looks like straight line joined by curved on the
-    // either sides"). It was two rounded corners with a straight slope between
-    // them. It is now a single cubic over the same span, leaving the bottom
-    // flat and arriving at the top flat, its handles each 55% of the span, so
-    // it bends all the way up with no straight stretch.
-    const x0 = midX - lean / 2 - Hl * 0.3, x1 = midX + lean / 2 + Hl * 0.32, d = (x1 - x0) * 0.55;
-    const sCurve: Seg = { p1: [x0, bot], c1: [x0 + d, bot], c2: [x1 - d, top], p2: [x1, top] };
-    if (lastSpan && lastSpan.w > 0) {
-      const t = Math.max(0, Math.min(1, 1 - Math.abs((shape.a + shape.b) / 2 - (lastSpan.a + lastSpan.b) / 2) / lastSpan.w));
-      q = t * t * (3 - 2 * t);
-    }
-    const k1 = corner([start[0], bot], [footX, bot], Ltop, rBL), k2 = corner([footX, bot], Ltop, Rtop, rT);
-    // As the dome glides into the last tab its foot passes the point the
-    // bottom run ends at (endX): its last corner then turned back left to
-    // reach it, a hook mid-glide. The corner now always leaves rightwards,
-    // and the run ends at the corner if that is further on.
-    const runEnd = Math.max(endX, Rout[0] + rB + 1);
-    const k3 = corner([Ltop[0], top], Rtop, Rout, rT), k4 = corner(Rtop, Rout, [runEnd, bot], rB);
+  const { w, h, mx, mb } = size;
+  const MT = 16;                                         // room above the bar, for the haze
+  // THE SHAPES, as SVG paths (the canvas takes one as it is). Sizes are in
+  // proportion to the bar's height, 72pt on his phone and in his picture,
+  // so a taller or shorter bar keeps the picture's shape.
+  //   low     everything that is not the panel: the pocket, and the strip
+  //           under the panel along the bar's bottom
+  //   dome    the pocket alone, closed off under the bar
+  //   edge    the pocket's edge, the line itself, from foot to foot
+  //   right   the pocket's right-hand half, closed off under the bar
+  let low = '', dome = '', edge = '', right = '';
+  // where the right foot lands (the panel's corner beside it catches the
+  // light), the upper left corner (the brightest of the edge), the pocket's
+  // middle, and how far it has turned into the last tab's shape
+  let footR = [0, 0], glintAt = [0, 0], centre = 0, turned = 0;
+  // ...the middle of the right foot's bend, where the panel's corner turns from the light...
+  let bendR = [0, 0];
+  // ...and where the pocket begins and ends along the bar's bottom
+  let endL = 0, endR = 0;
+  if (w && h) {
+    const f = (n: number) => n.toFixed(2);
+    const u = h / 72;
+    // The pocket's top is 5.8pt inside the bar's. The panel's bottom edge is
+    // 3.1pt above the bar's: the strip under it is the floor again, and at
+    // each end of the bar it narrows to nothing round the bar's corner.
+    const top = h * 0.08, bot = h * 0.957, mid = h / 2;
+    const startX = h / 2, endX = w - h / 2, rr = mid - top;
+    const k = 0.5523;                                    // circle-ish cubic corners
+    type Pt = number[];
+    type Seg = { p1: Pt; c1: Pt; c2: Pt; p2: Pt };
+    // a rounded corner at c, coming in from a and leaving towards b: the
+    // curve begins rIn before c on the way in and ends rOut after it
+    const corner = (a: Pt, c: Pt, b: Pt, rIn: number, rOut = rIn): Seg => {
+      const un = (p: Pt, q: Pt) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; };
+      const ui = un(c, a), uo = un(c, b);
+      const p1 = [c[0] + ui[0] * rIn, c[1] + ui[1] * rIn], p2 = [c[0] + uo[0] * rOut, c[1] + uo[1] * rOut];
+      return { p1, c1: [p1[0] - ui[0] * rIn * k, p1[1] - ui[1] * rIn * k], c2: [p2[0] - uo[0] * rOut * k, p2[1] - uo[1] * rOut * k], p2 };
+    };
+    const still = (p: Pt): Seg => ({ p1: p, c1: p, c2: p, p2: p });
+    const at = (g: Seg, t: number): Pt => { const v = 1 - t; return [0, 1].map((n) => v * v * v * g.p1[n] + 3 * v * v * t * g.c1[n] + 3 * v * t * t * g.c2[n] + t * t * t * g.p2[n]); };
     const P = (p: Pt) => `${f(p[0])} ${f(p[1])}`;
     const seg = (g: Seg) => ` L ${P(g.p1)} C ${P(g.c1)} ${P(g.c2)} ${P(g.p2)}`;
-    // The left side. Each shape is drawn exactly when it is not being turned
-    // into the other: the dome's two bends, or the S. In between, both are
-    // laid out as 40 points evenly spaced along their length (both run the
-    // same way: along the bottom, up, along the top) and each point is moved
-    // that far from the one to the other, so every step is a side that
-    // rises smoothly from the bottom to the top.
-    const along = (segs: Seg[], N = 40): Pt[] => {
-      const pts: Pt[] = [];
-      for (const g of segs) for (let i = 0; i <= 16; i++) {
-        const t = i / 16, u = 1 - t;
-        pts.push([0, 1].map((c) => u * u * u * g.p1[c] + 3 * u * u * t * g.c1[c] + 3 * u * t * t * g.c2[c] + t * t * t * g.p2[c]));
-      }
-      const len = [0];
-      for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-      const out: Pt[] = [], L = len[len.length - 1] || 1;
-      for (let n = 0, i = 1; n < N; n++) {
-        const want = (L * n) / (N - 1);
-        while (i < pts.length - 1 && len[i] < want) i++;
-        const s0 = len[i - 1], s1 = len[i], r = s1 > s0 ? Math.min(1, Math.max(0, (want - s0) / (s1 - s0))) : 0;
-        out.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * r, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * r]);
+    const Ls = (pts: Pt[]) => pts.map((p) => ` L ${P(p)}`).join('');
+    const ease = (t: number) => t * t * (3 - 2 * t);
+    const below = h + 12;                                // well under the bar, where a shape is closed off
+    const DEG = Math.PI / 180;
+    // The strip's left end: round the bar's corner from about eight o'clock
+    // to the bottom, widening from nothing to its full height.
+    const capL: Pt[] = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24, a = (148 - 58 * t) * DEG, r = mid - (h - bot) * ease(t);
+      capL.push([startX + r * Math.cos(a), mid + r * Math.sin(a)]);
+    }
+    // ...and its right end, or the end of the last tab's rim: from `e`, on
+    // round the bar's corner by `turn`, moving out to the bar's own edge
+    // (eased at both ends), so it ends in a point, not a cut.
+    const tailFrom = (e: Pt, turn: number): Pt[] => {
+      const r0 = Math.hypot(e[0] - endX, e[1] - mid), a0 = Math.atan2(e[1] - mid, e[0] - endX), out: Pt[] = [];
+      for (let i = 1; i <= 24; i++) {
+        const t = i / 24, r = r0 + (h / 2 - r0) * ease(t), a = a0 + turn * t;
+        out.push([endX + r * Math.cos(a), mid + r * Math.sin(a)]);
       }
       return out;
     };
-    let side: string, sideEnd: number;
-    if (q < 0.001) { side = seg(k1) + seg(k2); sideEnd = k2.p2[0]; }
-    else if (q > 0.999) { side = seg(sCurve); sideEnd = x1; }
-    else {
-      const A = along([k1, k2]), B = along([sCurve]);
-      const pts = A.map((p, i) => [p[0] + (B[i][0] - p[0]) * q, p[1] + (B[i][1] - p[1]) * q]);
-      side = pts.map((p) => ` L ${P(p)}`).join('');
-      sideEnd = pts[pts.length - 1][0];
+    const close = (first: Pt, last: Pt) => ` L ${f(last[0])} ${f(below)} L ${f(first[0])} ${f(below)} Z`;
+    const head = `M ${P(capL[0])}` + Ls(capL.slice(1));
+    if (!shape) {
+      // no tab open: the strip alone, end to end
+      const tail = tailFrom([endX, bot], -58 * DEG);
+      low = head + ` L ${f(endX)} ${f(bot)}` + Ls(tail) + close(capL[0], tail[tail.length - 1]);
+    } else {
+      // THE DOME. As wide at mid-height as the tab (0.96 of it: his
+      // picture's 62pt on a 64.5pt tab), each side one straight lean (0.18pt
+      // across for each pt down) between a big round top corner and the
+      // foot, where the panel ends in a round corner of its own. The feet
+      // are not alike in his picture and are drawn as they are there: the
+      // left one leaves the side 15pt up and meets the panel's bottom edge
+      // 17pt along, the right one is tighter (9 and 13pt).
+      const c = (shape.a + shape.b) / 2, tabW = shape.b - shape.a, half = tabW * 0.48;
+      const LEAN = 0.182;
+      const dTop = half - LEAN * (mid - top), dFoot = half + LEAN * (bot - mid);
+      const Ltop = [c - dTop, top], Lfoot = [c - dFoot, bot], Rtop = [c + dTop, top], Rfoot = [c + dFoot, bot];
+      const rT = Math.min(16.6 * u, dTop * 0.98);
+      // (the first tab's left foot has the More button beside it, and no
+      // room to sweep as far: it stops short of the bar's round end)
+      const k1 = corner([Lfoot[0] - 99, bot], Lfoot, Ltop, Math.max(6 * u, Math.min(17 * u, Lfoot[0] - startX)), 15 * u), k2 = corner(Lfoot, Ltop, Rtop, rT);
+      const k3 = corner(Ltop, Rtop, Rfoot, rT), k4 = corner(Rtop, Rfoot, [Rfoot[0] + 99, bot], 9 * u, 13 * u);
+      // THE LAST TAB (12 Dec 2026; "Modify the design to this when the flow
+      // icon is indicated. Match it exactly with this image"): one smooth S
+      // from the bottom to the top, its middle standing at the tab's left
+      // edge (a single cubic, flat at both ends, its handles 55% of its
+      // span, so it bends all the way with no straight stretch: Martin had
+      // circled an earlier one as "straight line joined by curved on the
+      // either sides"), then along the top, a quarter of the way round the
+      // bar's end to three o'clock, and on round it 75 degrees more as the
+      // rim narrows to nothing.
+      const Hl = bot - top;
+      const midX = shape.a + tabW * 0.01, lean = Hl * 0.44;
+      const x0 = midX - lean / 2 - Hl * 0.3, x1 = midX + lean / 2 + Hl * 0.32, d = (x1 - x0) * 0.55;
+      const sCurve: Seg = { p1: [x0, bot], c1: [x0 + d, bot], c2: [x1 - d, top], p2: [x1, top] };
+      // ONE SHAPE ALL THE WAY (15 Dec 2026; Martin, with a recording of the
+      // bar: "There appears a short straight line for a few seconds and
+      // disappears while moving between icons"). The last tab's shape was
+      // once taken the moment that tab was tapped, while the shape was
+      // still gliding from the tab before, so for the whole glide a run lay
+      // along the bar's top from wherever it was to the end. It turns from
+      // the one shape to the other as it goes, by how far it has gone into
+      // the last tab (q: none until it is a tab's width away, all of it
+      // there, eased). Each shape is drawn exactly as it is when it is not
+      // being turned into the other; in between, each side is laid out as
+      // points evenly spaced along its length in both shapes, and each
+      // point is moved that far from the one to the other, so there is
+      // only ever one edge.
+      let q = 0;
+      if (lastSpan && lastSpan.w > 0) {
+        const t = Math.max(0, Math.min(1, 1 - Math.abs(c - (lastSpan.a + lastSpan.b) / 2) / lastSpan.w));
+        q = ease(t);
+      }
+      const sample = (segs: Seg[]): Pt[] => { const pts: Pt[] = []; for (const g of segs) for (let i = 0; i <= 16; i++) pts.push(at(g, i / 16)); return pts; };
+      const lengthOf = (pts: Pt[]) => { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; };
+      // points evenly spaced along a line of points
+      const even = (pts: Pt[], N: number): Pt[] => {
+        const len = [0];
+        for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+        const out: Pt[] = [], L = len[len.length - 1] || 1;
+        for (let n = 0, i = 1; n < N; n++) {
+          const want = (L * n) / (N - 1);
+          while (i < pts.length - 1 && len[i] < want) i++;
+          const s0 = len[i - 1], s1 = len[i], r = s1 > s0 ? Math.min(1, Math.max(0, (want - s0) / (s1 - s0))) : 0;
+          out.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * r, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * r]);
+        }
+        return out;
+      };
+      const along = (segs: Seg[], N = 40): Pt[] => even(sample(segs), N);
+      const mix = (A: Pt[], B: Pt[]) => A.map((p, i) => [p[0] + (B[i][0] - p[0]) * q, p[1] + (B[i][1] - p[1]) * q]);
+      centre = c; turned = q;
+      const g1 = at(k2, 0.5), g2 = at(sCurve, 0.82);
+      glintAt = [g1[0] + (g2[0] - g1[0]) * q, g1[1] + (g2[1] - g1[1]) * q];
+      footR = [k4.p2[0], bot]; bendR = at(k4, 0.6);
+      if (q < 0.001) {
+        const first = k1.p1, last = k4.p2;
+        const body = ` C ${P(k1.c1)} ${P(k1.c2)} ${P(k1.p2)}` + seg(k2) + seg(k3) + seg(k4);
+        const tail = tailFrom([endX, bot], -58 * DEG);
+        low = head + ` L ${P(first)}` + body + ` L ${f(endX)} ${f(bot)}` + Ls(tail) + close(capL[0], tail[tail.length - 1]);
+        edge = `M ${P(first)}` + body;
+        dome = edge + close(first, last);
+        endL = first[0]; endR = last[0];
+        right = `M ${f(k3.p1[0])} ${f(below)} L ${P(k3.p1)} C ${P(k3.c1)} ${P(k3.c2)} ${P(k3.p2)}` + seg(k4) + ` L ${f(last[0])} ${f(below)} Z`;
+      } else {
+        // the left side: the dome's two bends, the S, or between them
+        const side = q > 0.999 ? sample([sCurve]) : mix(along([k1, k2]), along([sCurve]));
+        const first = side[0];
+        // the top, as far as the dome's right corner begins (or where the
+        // side lands on it, if that is further on)
+        const j = [Math.max(k3.p1[0], side[side.length - 1][0]), top];
+        // the right side. The dome's comes down its corner to the panel's
+        // bottom edge and runs on along it to the bar's round end; the last
+        // tab's runs along the top and a quarter of the way round the end,
+        // to three o'clock. Then the end itself, which the two take
+        // opposite ways round: by as much of each as the pocket has turned.
+        const line = (a: Pt, b: Pt): Seg => ({ p1: a, c1: [a[0] + (b[0] - a[0]) / 3, a[1] + (b[1] - a[1]) / 3], c2: [a[0] + (b[0] - a[0]) * 2 / 3, a[1] + (b[1] - a[1]) * 2 / 3], p2: b });
+        const arc: Seg = { p1: [endX, top], c1: [endX + rr * k, top], c2: [endX + rr, mid - rr * k], p2: [endX + rr, mid] };
+        const runEnd = [Math.max(endX, k4.p2[0]), bot];
+        let all: Pt[], footAlong: number;
+        if (q > 0.999) {
+          const pts = along([line(j, [endX, top]), arc], 56);
+          all = pts.concat(tailFrom(pts[55], 75 * DEG)); footAlong = 0;
+        } else {
+          // ONE LINE OUT TO THE BAR'S EDGE, WHICHEVER WAY ROUND (15 Dec
+          // 2026). The two shapes take the bar's round end opposite ways:
+          // the dome's strip comes along the bottom and up round the
+          // corner, the last tab's rim comes over the top and down round
+          // it. Each drawn from where the side had got to, by as much of
+          // its own turn as the pocket had turned, they met half way as a
+          // line standing straight out from the side: a small hook at the
+          // bar's right end for a frame or two of the glide. So in between
+          // the side is carried on the way it is already heading, in one
+          // bend, to the place on the bar's edge between where the two end,
+          // and it meets that edge the way each does, by as much of each.
+          const sideA = sample([still(j), k3, k4, line(k4.p2, runEnd)]);
+          const main = mix(even(sideA, 72), along([line(j, [endX, top]), arc], 72));
+          const e = main[71], e0 = main[69];
+          const dl = Math.hypot(e[0] - e0[0], e[1] - e0[1]) || 1, d = [(e[0] - e0[0]) / dl, (e[1] - e0[1]) / dl];
+          const aT = (32 + 43 * q) * DEG, T = [endX + (h / 2) * Math.cos(aT), mid + (h / 2) * Math.sin(aT)];
+          const tx = (1 - 2 * q) * Math.sin(aT) + Math.sin(Math.PI * q) * Math.cos(aT), ty = -(1 - 2 * q) * Math.cos(aT) + Math.sin(Math.PI * q) * Math.sin(aT);
+          const tl = Math.hypot(tx, ty) || 1, reach = Math.hypot(T[0] - e[0], T[1] - e[1]) / 3;
+          const bend: Seg = { p1: e, c1: [e[0] + d[0] * reach, e[1] + d[1] * reach], c2: [T[0] - (tx / tl) * reach, T[1] - (ty / tl) * reach], p2: T };
+          all = main.concat(sample([bend]).slice(1));
+          footAlong = (lengthOf(sample([k3, k4])) / (lengthOf(sideA) || 1)) * 71 / (all.length - 1);
+        }
+        low = head + ` L ${P(first)}` + Ls(side.slice(1)) + ` L ${P(j)}` + Ls(all) + close(capL[0], all[all.length - 1]);
+        // THE POCKET ENDS WHERE THE DOME'S FOOT WAS, MOVING ON TO THE RIM'S
+        // POINT. For the dome the pocket stops at its right foot and the
+        // strip runs on from there; for the last tab it is everything to
+        // the rim's point. So that the light and shade round the pocket do
+        // not jump along the strip the moment the turning starts, the
+        // pocket's end moves along the edge from the one to the other (and
+        // is there by a third of the turn: while it is on its way the
+        // shadow ends square at it, which shows least down in the strip).
+        const footIdx = Math.round((all.length - 1) * footAlong);
+        const endIdx = Math.round(footIdx + (all.length - 1 - footIdx) * Math.min(1, q * 3));
+        const part = all.slice(0, endIdx + 1), last = part[part.length - 1];
+        // (the edge's own lines are drawn all the way to the bar's edge;
+        // cut off where the pocket ends, each showed its square end there
+        // while the pocket was turning)
+        edge = `M ${P(first)}` + Ls(side.slice(1)) + ` L ${P(j)}` + Ls(all);
+        dome = `M ${P(first)}` + Ls(side.slice(1)) + ` L ${P(j)}` + Ls(part) + close(first, last);
+        endL = first[0]; endR = last[0];
+        right = `M ${f(j[0])} ${f(below)} L ${P(j)}` + Ls(part) + ` L ${f(last[0])} ${f(below)} Z`;
+      }
     }
-    // ...and the top, up to where the dome's right corner begins (or where
-    // the side lands on the top, if that is further on), shared.
-    const j = [Math.max(k3.p1[0], sideEnd), top];
-    const firstX = q < 0.001 ? k1.p1[0] : q > 0.999 ? x0 : k1.p1[0] + (x0 - k1.p1[0]) * q;
-    leftLine = `M ${P(start)} L ${f(Math.min(start[0] + 2, firstX))} ${f(bot)}` + side + ` L ${P(j)}`;
-    // The right side, from where the shared part ends (drawn over it, an
-    // earlier version made a darker square where the S lands on the top):
-    // the dome's comes down its right corner to the bottom and runs to the
-    // end; the last tab's runs on along the top and round the bar's end.
-    if (q < 0.001) rightBody = `M ${P(j)}` + seg(k3) + seg(k4) + toEndRun;
-    else if (q > 0.999) rightBody = `M ${P(j)} L ${f(endX)} ${f(top)} A ${f(rr)} ${f(rr)} 0 0 1 ${f(endX + rr)} ${f(mid)}`;
-    else {
-      const line = (a: Pt, b: Pt): Seg => ({ p1: a, c1: [a[0] + (b[0] - a[0]) / 3, a[1] + (b[1] - a[1]) / 3], c2: [a[0] + (b[0] - a[0]) * 2 / 3, a[1] + (b[1] - a[1]) * 2 / 3], p2: b });
-      const arc: Seg = { p1: [endX, top], c1: [endX + rr * k, top], c2: [endX + rr, mid - rr * k], p2: [endX + rr, mid] };
-      const A = along([still(j), k3, k4, still([Math.max(endX, k4.p2[0]), bot])], 56), B = along([line(j, [endX, top]), arc], 56);
-      const pts = A.map((p, i) => [p[0] + (B[i][0] - p[0]) * q, p[1] + (B[i][1] - p[1]) * q]);
-      rightBody = `M ${P(j)}` + pts.map((p) => ` L ${P(p)}`).join('');
-      const e = pts[pts.length - 1], e0 = pts[pts.length - 3];
-      tailE = e; tailH = Math.atan2(e[1] - e0[1], e[0] - e0[0]);
-    }
-    // ...and straight down for the last tab, halfway down the bar's end.
-    if (q > 0.999) { tailE = [endX + rr, mid]; tailH = Math.PI / 2; }
-  } else {
-    leftLine = `M ${f(start[0])} ${f(start[1])} L ${f(start[0] + 12)} ${f(bot)}` + toEndRun;
   }
-  // THE TIP AT THE BAR'S RIGHT END, tapering to nothing: the dome's (and the
-  // plain line's) turns up the inside of the bar's rounded end from the
-  // bottom, 58 degrees round a circle of radius ri; the last tab's turns on
-  // down it from halfway, 58 degrees round one of radius rr. It is drawn as
-  // a bend going on from the line's end in the way the line is heading, its
-  // curve and length moved by q from the one to the other, so at rest it is
-  // exactly either arc, and in between it carries on smoothly from the line.
-  // (Moving its points from one arc to the other, as the rest of the line
-  // is, folded it back on itself mid-way: one arc heads up, the other down.)
-  const tail: Pt[] = [];
-  {
-    const turn = 58 * Math.PI / 180, kap = (1 - q) * (-1 / ri) + q * (1 / rr);
-    const ds = ((1 - q) * ri * turn + q * rr * turn) / 24;
-    let x = tailE[0], y = tailE[1], hd = tailH;
-    tail.push([x, y]);
-    for (let i = 0; i < 24; i++) {
-      const hm = hd + kap * ds / 2;
-      x += Math.cos(hm) * ds; y += Math.sin(hm) * ds; hd += kap * ds;
-      tail.push([x, y]);
+  // THE DRAWING. Lengths are in points; the canvas has the screen's own
+  // dots (up to 3 to the point), so a shadow's offset and blur, which a
+  // canvas takes in its own dots whatever its scale, are multiplied up.
+  const pal = light ? RELIEF.light : RELIEF.dark;
+  useEffect(() => {
+    const cv = canvas.current; if (!cv || !w || !h) return;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const W = Math.round((w + 2 * mx) * dpr), H = Math.round((h + MT + mb) * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext('2d'); if (!g) return;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, W, H);
+    g.setTransform(dpr, 0, 0, dpr, mx * dpr, MT * dpr);
+    const u = h / 72;                                    // his picture's point, on this bar
+    const pillD = `M ${h / 2} 0 L ${w - h / 2} 0 A ${h / 2} ${h / 2} 0 0 1 ${w - h / 2} ${h} L ${h / 2} ${h} A ${h / 2} ${h / 2} 0 0 1 ${h / 2} 0 Z`;
+    const allD = `M -200 -200 H ${w + 200} V ${h + 200} H -200 Z `;
+    const pill = new Path2D(pillD), outside = new Path2D(allD + pillD);
+    const lowP = new Path2D(low), notLow = new Path2D(allD + low);
+    const domeP = dome ? new Path2D(dome) : null, notDome = new Path2D(allD + dome);
+    const edgeP = edge ? new Path2D(edge) : null, rightP = right ? new Path2D(right) : null;
+    // everything from the panel's bottom edge down, which its lower edge is shaded against
+    const bot = h * 0.957, under = new Path2D(`M -200 ${bot} H ${w + 200} V ${h + 200} H -200 Z`);
+    const FAR = 4096;
+    // the shadow of `caster` alone, in a colour at a strength, moved (ox, oy) and blurred
+    const cast = (caster: Path2D, rule: CanvasFillRule, rgb: string, a: number, ox: number, oy: number, blur: number, op: GlobalCompositeOperation = 'source-over') => {
+      if (a <= 0) return;
+      g.save();
+      g.globalCompositeOperation = op;
+      g.shadowColor = `rgba(${rgb},${a})`; g.shadowBlur = blur * u * dpr;
+      g.shadowOffsetX = ox * u * dpr + FAR; g.shadowOffsetY = oy * u * dpr;
+      g.translate(-FAR / dpr, 0);
+      g.fillStyle = '#000'; g.fill(caster, rule);
+      g.restore();
+    };
+    const rgba = (rgb: string, a: number) => `rgba(${rgb},${Math.max(0, Math.min(1, a))})`;
+    // a line along the pocket's edge, `wide` to each side of it (the cut
+    // keeps the side wanted), in a paint at a strength
+    const line = (wide: number, paint: string | CanvasGradient, a: number) => {
+      if (!edgeP || a <= 0) return;
+      g.save(); g.globalAlpha = Math.min(1, a); g.lineWidth = 2 * wide * u; g.lineJoin = 'round'; g.lineCap = 'butt';
+      g.strokeStyle = paint; g.stroke(edgeP); g.restore();
+    };
+    // a paint that fades along a line from one strength to another
+    const fade = (rgb: string, x1: number, y1: number, x2: number, y2: number, stops: [number, number][]) => {
+      const gr = g.createLinearGradient(x1, y1, x2, y2);
+      for (const [o, a] of stops) gr.addColorStop(o, rgba(rgb, a));
+      return gr;
+    };
+    // a soft round patch of a colour, strongest at (x, y) and gone r away, squashed to `flat` of its height
+    const patch = (rgb: string, a: number, x: number, y: number, r: number, flat: number) => {
+      if (a <= 0) return;
+      g.save(); g.translate(x, y); g.scale(1, flat);
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, r);
+      gr.addColorStop(0, rgba(rgb, a)); gr.addColorStop(0.5, rgba(rgb, a * 0.42)); gr.addColorStop(1, rgba(rgb, 0));
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+      g.restore();
+    };
+    // ON THE PAGE, outside the bar: the haze above and to the left, and the
+    // shadow below and to the right. Under the pocket the shadow is fainter,
+    // as in his picture: the panel is not there to cast its share.
+    g.save(); g.clip(outside, 'evenodd');
+    cast(pill, 'nonzero', pal.lit, pal.glow, -5, -5, 10);
+    cast(pill, 'nonzero', pal.shade, pal.drop, 3, 6, 12);
+    cast(pill, 'nonzero', pal.shade, pal.dropPanel, 4, 8, 12);
+    if (domeP) cast(domeP, 'nonzero', '0,0,0', pal.dropPanel / (pal.drop + pal.dropPanel - pal.drop * pal.dropPanel), 4, 8, 12, 'destination-out');
+    g.restore();
+    // ON THE PANEL. A shade lighter than the floor. Its top and left edge
+    // bright: a crisp line right on the edge and a glow that dies away over
+    // 9pt under it (his picture: 32 brighter on the edge, 25 a point in, 14
+    // at three, 5 at six). Its bottom and right edge shaded, darkening over
+    // the last 5pt to the floor's own shade where it meets the strip.
+    g.save(); g.clip(pill); g.clip(notLow, 'evenodd');
+    g.fillStyle = rgba(pal.lit, pal.tint); g.fillRect(-10, -10, w + 20, h + 20);
+    cast(outside, 'evenodd', pal.lit, pal.hi, 0.5, 0.5, 3);
+    cast(outside, 'evenodd', pal.lit, pal.hiWide, 1, 1, 10);
+    cast(outside, 'evenodd', pal.lit, pal.hiLeft, 2.5, 1.5, 5);
+    cast(outside, 'evenodd', pal.shade, pal.lip, -2, -2.5, 7);
+    cast(under, 'nonzero', pal.shade, pal.lipIn, 0, -1.5, 5);
+    if (domeP) {
+      // Round the pocket: a glow on the panel towards its edge, widest down
+      // the left wall and over the top (the light is from the upper left)...
+      cast(domeP, 'nonzero', pal.lit, pal.rim, -3, -3, 9);
+      cast(domeP, 'nonzero', pal.lit, pal.rimNear, -2.5, -2.5, 7);
+      // ...beyond the right wall the panel dips a shade, darkest against the
+      // wall and level again 10pt on (the shadow of the pocket's right half
+      // alone, moved right: of the whole pocket it would dull the bright
+      // edge over the top as well)...
+      if (rightP) cast(rightP, 'nonzero', pal.shade, pal.crease, 5, 0.5, 9);
+      // ...and past the dip, the next tab's corner at the pocket's right
+      // foot catches the light again: brightest right on the panel's bottom
+      // edge, 6pt beyond where the foot lands, and wide (less of it as the
+      // pocket turns into the last tab's, which has no right foot).
+      patch(pal.lit, pal.corner * (1 - turned), footR[0] + 3 * u, footR[1] - 1.5 * u, 20 * u, 0.4);
+      // (a little of it higher up, against the wall, where the dip narrows
+      // as it comes down to the foot; and the same glow on the other side,
+      // round the left foot's bend and out along the panel's bottom edge:
+      // the rim is brighter there than half way up the wall)
+      patch(pal.lit, pal.corner * 0.4 * (1 - turned), footR[0] - 7 * u, footR[1] - 9 * u, 9 * u, 1);
+      patch(pal.lit, pal.corner * 0.5, endL + 9 * u, bot - 6 * u, 24 * u, 0.55);
+      // The pocket's very edge is a fine bright line, at its brightest on
+      // the upper left corner, which faces the light. Down the left it dies
+      // out where the foot meets the panel's bottom edge. Down the right it
+      // is gone three quarters of the way down, and round that foot's bend
+      // the edge is a fine DARK line instead: the dip, drawn tight where
+      // the panel's corner turns away from the light, and gone again where
+      // the foot has landed.
+      const half = (leftSide: boolean, draw: () => void) => {
+        g.save(); g.beginPath(); g.rect(leftSide ? -10 : centre, -10, leftSide ? centre + 10 : w + 20 - centre, h + 20); g.clip(); draw(); g.restore();
+      };
+      const fadeL = fade(pal.lit, 0, h * 0.84, 0, h * 0.955, [[0, 1], [1, 0]]);
+      const fadeR = fade(pal.lit, 0, h * 0.68, 0, h * 0.86, [[0, 1], [1, 0]]);
+      const darkR = g.createRadialGradient(bendR[0], bendR[1], 0, bendR[0], bendR[1], 13 * u);
+      darkR.addColorStop(0, rgba(pal.shade, 1)); darkR.addColorStop(0.35, rgba(pal.shade, 1)); darkR.addColorStop(1, rgba(pal.shade, 0));
+      half(true, () => { line(1.3, fadeL, pal.edge * 0.6); line(0.7, fadeL, pal.edge * 0.4); });
+      half(false, () => {
+        line(1.3, fadeR, pal.edge * 0.6); line(0.7, fadeR, pal.edge * 0.4);
+        line(2, darkR, pal.creaseFoot * 0.5 * (1 - turned)); line(1, darkR, pal.creaseFoot * 0.5 * (1 - turned));
+      });
+      const glint = g.createRadialGradient(glintAt[0], glintAt[1], 0, glintAt[0], glintAt[1], 30 * u);
+      glint.addColorStop(0, rgba(pal.lit, 1)); glint.addColorStop(1, rgba(pal.lit, 0));
+      line(2.6, glint, pal.glint * 0.5); line(1.2, glint, pal.glint * 0.5);
     }
-  }
-  const tOut: string[] = [], tIn: string[] = [];
-  tail.forEach((p, i) => {
-    const a = tail[Math.max(0, i - 1)], b = tail[Math.min(24, i + 1)];
-    const tx = b[0] - a[0], ty = b[1] - a[1], L = Math.hypot(tx, ty) || 1, hw = 1 - i / 24;
-    tOut.push(`${f(p[0] - (ty / L) * hw)} ${f(p[1] + (tx / L) * hw)}`);
-    tIn.unshift(`${f(p[0] + (ty / L) * hw)} ${f(p[1] - (tx / L) * hw)}`);
-  });
-  const tailPath = `M ${tOut.join(' L ')} L ${tIn.join(' L ')} Z`;
-  // Its fade runs from its root to its point. The last tab's tail used to
-  // fade top to bottom over the bar's lower half, so its point was still
-  // about a third strong when it narrowed to nothing; that is kept.
-  const tailTipO = q * Math.max(0, 1 - (rr * Math.sin(58 * Math.PI / 180)) / (bot - mid));
-  // The line's fade along its length: in from the bar's left end, and (the
-  // dome's) out into the right end. The last tab's keeps its colour to the
-  // end and fades on the tail round it instead.
-  const gx1 = startTip[0];
-  const at = (x: number, gx2: number) => Math.min(1, Math.max(0, (x - gx1) / (gx2 - gx1)));
-  const fadeOutFrom = endX - 4;
-  // THE GROOVE WITHOUT A FILTER (15 Dec 2026). Martin, with a recording of
-  // the bar and a picture of the groove alone: "There some glitch in the
-  // bottom bar animation ... Also there is no smoothness in animations. I
-  // also want the bottom line indicating the icon selected to be like in the
-  // 2nd screenshot. Just the groove is enough."
-  // Just the groove: the line that lay in it (bb-tube, in the accent until
-  // the day before and then in a neutral) is not drawn.
-  // And the groove is no longer an SVG filter. The filter (a dilation, three
-  // blurs, offsets and cut-outs of the line's shape over the whole bar) was
-  // worked out again on every frame of the glide, which is what made it
-  // judder on his iPhone, and iOS Safari left its old pixels behind as the
-  // line moved (the straight streak along the bar's top). It is drawn
-  // instead from the same pieces as plain shapes, the same three layers the
-  // filter made, each a group with one opacity (so where two pieces meet,
-  // nothing is drawn twice as dark):
-  //   - the lip: the pieces 1.4px fatter on each side, in the lip colour,
-  //     0.8px right and 1px down, cut (a mask) to where the channel is not,
-  //     so only their lower right edge shows, beside it (under a channel
-  //     that is not opaque, the lip showed through and paled it);
-  //   - the channel: the pieces 1.4px fatter on each side, in the groove
-  //     colour;
-  //   - the wall: the channel again, cut to where the channel moved 0.8 right
-  //     and 1 down does not reach (a mask), so its upper left edge is a
-  //     shade darker, the side the light does not reach.
-  // The filter's half-pixel blurs are gone with it; at the phone's 3x they
-  // were a softening of under a pixel. The colours, per theme, are in
-  // index.css (THE BAR'S GROOVE).
-  // SOFT EDGES WITHOUT A BLUR. The filter blurred each layer by about half a
-  // pixel, which is what gave the groove its soft, slightly wider look in
-  // his picture. A blur is a filter; instead each piece is drawn three times
-  // in its layer, 1.2px narrower, as wide, and 1.2px wider, the wider ones
-  // fainter (1, 0.5, 0.33: together a ramp from full to nothing across
-  // 1.2px either side of the edge), which is cheap to draw every frame.
-  const FAT = 2.8;
-  const FEATHER: [number, number][] = [[FAT - 1.2, 1], [FAT, 0.5], [FAT + 1.2, 0.33]];
-  const pieces = (id: string) => FEATHER.map(([fat, o]) => (
-    <g key={fat} opacity={o}>
-      <path d={startSliver} fill={`url(#bb-fade-${id})`} stroke={`url(#bb-fade-${id})`} strokeWidth={fat} strokeLinejoin="round" />
-      <path d={tailPath} fill={`url(#bb-tail-${id})`} stroke={`url(#bb-tail-${id})`} strokeWidth={fat} strokeLinejoin="round" />
-      <path d={leftLine} fill="none" stroke={`url(#bb-fade-${id})`} strokeWidth={2 + fat} strokeLinecap="butt" strokeLinejoin="round" />
-      {rightBody && <path d={rightBody} fill="none" stroke={`url(#bb-full-${id})`} strokeWidth={2 + fat} strokeLinecap="butt" strokeLinejoin="round" />}
-    </g>
-  ));
-  const paints: [string, string][] = [['g', 'var(--bb-groove-c)'], ['l', 'var(--bb-lip-c)'], ['w', '#fff'], ['k', '#000']];
+    g.restore();
+    // BELOW THE PANEL. The strip along the bar's bottom is the floor, a
+    // little shaded by the panel over it. On the pocket's floor, the
+    // panel's shadow: long under the top, shorter beside the left wall, and
+    // a faint last of it most of the way down. The right wall faces the
+    // light, so it shows: a band 5.5pt across, dim near the pocket's top
+    // corner and dying out round the foot. And the wall that is in shade, over the top and down the left, is a band of its own 5pt
+    // across against the edge: lighter than the shadow beyond it at its
+    // foot and darkening up to the edge, as a curved wall would.
+    g.save(); g.clip(pill); g.clip(lowP);
+    g.fillStyle = fade(pal.shade, 0, bot - 1.2 * u, 0, bot + 1.2 * u, [[0, 0], [1, pal.strip]]); g.fillRect(-10, bot - 1.2 * u, w + 20, h);
+    if (domeP) {
+      // beside each foot the strip is darker, the pocket's own shadow
+      // running out along it: over 34pt to the left, 30 to the right
+      g.save(); g.clip(notDome, 'evenodd');
+      g.fillStyle = fade(pal.shade, endL - 34 * u, 0, endL, 0, [[0, 0], [0.5, pal.stripFoot * 0.4], [0.85, pal.stripFoot * 0.85], [1, pal.stripFoot]]); g.fillRect(endL - 34 * u, bot - 2 * u, 34 * u, h);
+      g.fillStyle = fade(pal.shade, endR, 0, endR + 30 * u, 0, [[0, pal.stripFoot * 0.8 * (1 - turned)], [1, 0]]); g.fillRect(endR, bot - 2 * u, 30 * u, h);
+      g.restore();
+    }
+    if (domeP) {
+      g.clip(domeP);
+      // (the right foot's flare, low on the right, is in shadow too,
+      // darkest at its tip, but a lighter one, as in his picture)
+      const flareD = `M ${centre} ${h * 0.86} H ${w + 200} V ${h + 200} H ${centre} Z`;
+      const shadows = (where: Path2D, rule: CanvasFillRule, k: number) => {
+        g.save(); g.clip(where, rule);
+        cast(notLow, 'evenodd', pal.shade, pal.under * k, 0, 12, 10);
+        cast(notLow, 'evenodd', pal.shade, pal.beside * k, 9, 9, 6);
+        cast(notLow, 'evenodd', pal.shade, pal.far * k, 0, 22, 22);
+        g.restore();
+      };
+      shadows(new Path2D(allD + flareD), 'evenodd', 1);
+      shadows(new Path2D(flareD), 'nonzero', 0.6);
+      // THE LIT WALL is 5.5pt across where it stands upright and narrows
+      // round the foot, as in his picture (3pt at the bend, and on into the
+      // strip): what lies both within 5.5pt of the edge and within the
+      // panel's outline moved 5.5pt left, right of the pocket's middle. It
+      // is at its
+      // full strength from under the top corner to three quarters of the
+      // way down and then dies away round the foot, the last of it running
+      // into the strip; and by as much as it is
+      // there, the shadow under it is taken away first, so no shadow lies
+      // on the lit wall and none is cut off square where the wall ends.
+      const wallFade = (rgb: string, foot: number[]) => fade(rgb, 0, 0, 0, h, [[0.2, 0], [0.27, 0.1], [0.34, 0.45], [0.43, 1], [0.72, 1], [0.8, foot[0]], [0.88, foot[1]], [0.93, foot[2]], [0.957, 0]]);
+      g.save(); g.beginPath(); g.rect(centre, -10, w + 20 - centre, h + 20); g.clip();
+      g.translate(-5.5 * u, 0); g.clip(notDome, 'evenodd'); g.translate(5.5 * u, 0);
+      g.globalCompositeOperation = 'destination-out'; line(5.5, wallFade('0,0,0', [1, 0.9, 0.6]), 1);
+      g.globalCompositeOperation = 'source-over'; line(5.5, wallFade(pal.lit, [0.9, 0.7, 0.4]), 0.065 * pal.wall * (1 - 0.5 * turned));   // (half of it on the last tab's thin rim)
+      line(1.2, wallFade(pal.lit, [0.9, 0.7, 0.4]), 0.03 * pal.wall);   // and the wall's own top edge, a shade brighter
+      g.restore();
+      // (the band stops short of the right wall, which is lit: all of it
+      // only for the last tab's pocket, whose top runs on to the bar's end)
+      const reach = footR[0] - centre;
+      const bandLit = fade(pal.lit, centre + reach * 0.2, 0, centre + reach * 0.55, 0, [[0, 1], [1, turned]]);
+      const bandDark = fade(pal.shade, centre + reach * 0.2, 0, centre + reach * 0.55, 0, [[0, 1], [1, turned]]);
+      line(5, bandLit, pal.band);
+      for (const wide of [4.3, 3.6, 2.9, 2.2, 1.5, 0.8]) line(wide, bandDark, 0.05 * pal.bandShade);
+    }
+    g.restore();
+  }, [w, h, mx, mb, low, dome, edge, right, endL, endR, bendR[0], bendR[1], pal, glintAt[0], glintAt[1], footR[0], footR[1], centre, turned]);
+  if (!w || !h) return null;
   return (
-    <svg aria-hidden="true" data-bottom-line="" width={w} height={h} className="absolute inset-0 z-[2] pointer-events-none">
-      <defs>
-        <clipPath id="bb-clip"><rect x="0" y="0" width={w} height={h} rx={h / 2} ry={h / 2} /></clipPath>
-        {paints.map(([id, c]) => (
-          <Fragment key={id}>
-            <linearGradient id={`bb-fade-${id}`} gradientUnits="userSpaceOnUse" x1={gx1} y1="0" x2={lineEnd} y2="0">
-              <stop offset="0" style={{ stopColor: c }} stopOpacity="0" />
-              <stop offset={at(startX + 4, lineEnd)} style={{ stopColor: c }} stopOpacity="1" />
-              <stop offset={Math.max(at(startX + 4, lineEnd), at(fadeOutFrom, lineEnd))} style={{ stopColor: c }} stopOpacity="1" />
-              <stop offset="1" style={{ stopColor: c }} stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id={`bb-full-${id}`}><stop offset="0" style={{ stopColor: c }} /><stop offset="1" style={{ stopColor: c }} /></linearGradient>
-            <linearGradient id={`bb-tail-${id}`} gradientUnits="userSpaceOnUse" x1={tail[0][0]} y1={tail[0][1]} x2={tail[24][0]} y2={tail[24][1]}>
-              <stop offset="0" style={{ stopColor: c }} stopOpacity="1" />
-              <stop offset="1" style={{ stopColor: c }} stopOpacity={tailTipO} />
-            </linearGradient>
-          </Fragment>
-        ))}
-        <mask id="bb-wall" maskUnits="userSpaceOnUse" x={-6} y={-6} width={w + 12} height={h + 12}>
-          <g>{pieces('w')}</g>
-          <g transform="translate(0.8 1)">{pieces('k')}</g>
-        </mask>
-        <mask id="bb-lipm" maskUnits="userSpaceOnUse" x={-6} y={-6} width={w + 12} height={h + 12}>
-          <g transform="translate(0.8 1)">{pieces('w')}</g>
-          <g>{pieces('k')}</g>
-        </mask>
-      </defs>
-      <g clipPath="url(#bb-clip)">
-        <g data-bb-lip="" mask="url(#bb-lipm)" style={{ opacity: 'var(--bb-lip-a)' }}><g transform="translate(0.8 1)">{pieces('l')}</g></g>
-        <g data-bb-groove="" style={{ opacity: 'var(--bb-groove-a)' }}>{pieces('g')}</g>
-        <g data-bb-wall="" mask="url(#bb-wall)" style={{ opacity: 'var(--bb-groove-a)' }}>{pieces('g')}</g>
-      </g>
-    </svg>
+    <canvas ref={canvas} aria-hidden="true" data-bottom-relief="" className="absolute pointer-events-none"
+      style={{ left: -mx, top: -MT, width: w + 2 * mx, height: h + MT + mb }} />
   );
 }
