@@ -173,7 +173,7 @@ function build(d, extra = {}) {
 const FLAT = ['price', 'mcap', 'pe', 'pb', 'peg', 'roe', 'roce', 'opm', 'npm', 'sales3', 'sales5', 'salesTTM', 'profit3', 'profit5', 'profitTTM', 'eps3', 'eps5', 'qSales', 'qProfit', 'de', 'icov', 'cashConv', 'cfo', 'fcf', 'divYield', 'promoter', 'promoterChg', 'fii', 'dii', 'pledge', 'dilution', 'avgVol', 'avgValue', 'high52', 'low52', 'eps', 'roa', 'leverage', 'roe3', 'opmAvg5', 'deChg3', 'fcfPos', 'ret1y', 'dma50', 'dma200', 'medPE'];
 const FLAT_V = 2; // bump when a field is added: the crawl then re-reads every stock
 function flat(d, built) {
-  const o = { n: d.name, p: d.path, s: d.nse || d.bse || d.path.split('/')[2], ind: d.industry || '', sec: d.sector || d.broadIndustry || '', fin: built.financial ? 1 : 0, v: FLAT_V };
+  const o = { n: d.name, p: d.path, s: d.nse || d.bse || d.path.split('/')[2], ind: d.industry || '', sec: d.sector || d.broadIndustry || '', fin: built.financial ? 1 : 0, v: FLAT_V, yr: built.periods.year, qd: built.periods.quarter, bsd: built.periods.balanceSheet };
   for (const k of FLAT) o[k] = built.metrics[k] ? built.metrics[k].v : null;
   return o;
 }

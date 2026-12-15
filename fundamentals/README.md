@@ -30,3 +30,13 @@ total at 49 or 64 whatever the rest says. `valuation()` reads P/E against the
 industry, the closest competitors and the stock's own 5-year median, PEG, and a
 labelled value estimate; "Undervalued" is never given on P/E alone. A new raw
 field means bumping `FLAT_V` in metrics.js, which makes the crawl re-read all.
+
+## Compare (Phase 3, 16 Dec 2026)
+
+`/api/compare?paths=` returns the same flat record and score for up to six
+companies (from the nightly store when it has them, read on demand otherwise).
+The page's Compare card starts with the four nearest competitors by market cap,
+lets up to five be chosen (kept per stock in the browser), marks the strongest
+figure in each row and writes the five-line assessment from the category marks
+by fixed rules. It warns when bases differ: standalone vs consolidated,
+different year-ends or latest quarters, lenders mixed with others.

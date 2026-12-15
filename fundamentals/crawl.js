@@ -68,20 +68,27 @@ async function crawlLists() {
 }
 
 const lastOf = (a) => (a && a.length ? a[a.length - 1][1] : null);
-async function deepOne(p) {
-  const d = await scr.company(p, { fresh: true });
-  if (!d) { store.fail(p); return; }
+// One company's flat record. The crawl reads fresh pages; the comparison (o.fresh
+// false) may use pages read in the last 6 hours.
+async function readFlat(p, o = { fresh: true }) {
+  const d = await scr.company(p, o);
+  if (!d) return null;
   const stop = (e) => { if (e.status === 429 || e.status === 403) throw e; return null; }; // otherwise the figure stays unavailable
-  const ch = await scr.chart(d.id, 'Price-DMA50-DMA200-Volume', 30, { fresh: true }).catch(stop);
-  // A 5-year median P/E moves slowly: read it once a week, not every night.
+  const ch = await scr.chart(d.id, 'Price-DMA50-DMA200-Volume', 30, o).catch(stop);
+  // A 5-year median P/E moves slowly: the crawl reads it once a week, not every night.
   const prev = store.get(p)?.deep;
   let medPE = prev?.medPE ?? null, medPEAt = prev?.medPEAt || null;
   if (!medPEAt || Date.now() - new Date(medPEAt).getTime() > 7 * 864e5) {
-    const pe = await scr.chart(d.id, 'Price to Earning-Median PE', 1825, { fresh: true }).catch(stop);
+    const pe = await scr.chart(d.id, 'Price to Earning-Median PE', 1825, o).catch(stop);
     if (pe) { medPE = lastOf(pe['Median PE']); medPEAt = new Date().toISOString(); }
   }
   const b = build(d, Object.assign({ medPE }, ch ? { volume: ch.Volume, price: ch.Price, dma: { dma50: lastOf(ch.DMA50), dma200: lastOf(ch.DMA200) } } : {}));
   const f = flat(d, b); f.medPEAt = medPEAt;
+  return f;
+}
+async function deepOne(p) {
+  const f = await readFlat(p);
+  if (!f) { store.fail(p); return; }
   store.saveDeep(p, f);
 }
 
@@ -90,7 +97,9 @@ async function run(opts = {}) {
   Object.assign(state, { running: true, errors: 0, done: 0, total: 0, startedAt: new Date().toISOString(), note: '' });
   try {
     await waitForQuiet();
-    await crawlLists();
+    // The lists take ten minutes; a restart (every deploy) within 12 hours of the last read skips them.
+    const la = store.meta('lists_at');
+    if (opts.all || !la || Date.now() - new Date(la).getTime() > 12 * 3600 * 1000 || !store.counts().total) await crawlLists();
     state.phase = 'companies';
     // Everything not refreshed in the last 20 hours, never-read ones first.
     const todo = store.todo(opts.all ? '9999' : new Date(Date.now() - 20 * 3600 * 1000).toISOString(), FLAT_V);
@@ -120,4 +129,4 @@ function schedule() {
 
 function status() { const c = store.counts(); return Object.assign({}, state, { stocks: c.total, deep: c.deep || 0, oldest: c.oldest, newest: c.newest, listAt: c.listAt }); }
 
-module.exports = { run, schedule, status };
+module.exports = { run, schedule, status, readFlat };

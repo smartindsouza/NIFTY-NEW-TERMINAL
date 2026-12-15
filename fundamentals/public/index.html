@@ -221,6 +221,18 @@ td.nm{max-width:170px;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .vpill{display:inline-block;padding:3px 12px;border-radius:99px;font-size:12px;font-weight:700;box-shadow:2px 2px 4px var(--shade),-2px -2px 4px var(--glow)}
 .ivbox{margin-top:12px;padding:12px;border-radius:14px;box-shadow:inset 2px 2px 5px var(--shade),inset -2px -2px 5px var(--glow)}
 .ivbox .big{font-size:15px;font-weight:700}
+/* COMPARE (Phase 3, 16 Dec 2026): company chips that wrap, an add field with
+   its own results panel, and a table with the best figure in each row marked. */
+.cmpchips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.cmpadd{position:relative;margin-bottom:12px}
+.cmpadd .field{width:100%}
+.cmpadd .results{z-index:5}
+td.best{color:var(--good);font-weight:700}
+tr.sep td{padding-top:14px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);font-weight:700;border-bottom:0}
+th.co{max-width:92px;white-space:normal;line-height:1.25;vertical-align:bottom;cursor:pointer;color:var(--ink);font-weight:700}
+th.co.me{color:var(--s1)}
+.assess{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.assess b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2)}
 /* In the terminal's frame: the page shows through, and room is kept round the
    cards for their shade and glow, which the frame's edge would otherwise cut. */
 body.embed{background:transparent}
@@ -381,6 +393,8 @@ function render(payload) {
     <div class="sub" style="margin-top:6px">₹ crore unless marked %.</div>
   </div>
 
+  <div class="card" id="cmp"><h2>Compare</h2><div class="sub">Loading its closest competitors…</div></div>
+
   ${peers && peers.length ? `<div class="card"><h2>Peers · ${esc(d.industry)}</h2><div class="scroll"><table>
     <tr><th>Company</th><th>P/E</th><th>Mkt cap (Cr)</th><th>ROCE %</th><th>Qtr sales YoY</th><th>Qtr profit YoY</th><th>Div yld %</th></tr>
     ${peers.map((p) => `<tr class="link ${p.symbol === d.path.split('/')[2] ? 'me' : ''}" data-s="${esc(p.path)}"><td>${esc(p.name)}</td><td>${fmt(p['Price to Earning'], 1)}</td><td>${fmt(p['Market Capitalization'])}</td><td>${fmt(p['Return on capital employed'], 1)}</td><td>${p['YOY Quarterly sales growth'] == null ? '—' : fmt(p['YOY Quarterly sales growth']) + '%'}</td><td>${p['YOY Quarterly profit growth'] == null ? '—' : fmt(p['YOY Quarterly profit growth']) + '%'}</td><td>${fmt(p['Dividend yield'], 2)}</td></tr>`).join('')}
@@ -412,6 +426,7 @@ function render(payload) {
   showTable($('#tabs button')?.dataset.t || 'pl');
 
   if (aiKeep) $('#ai').innerHTML = aiKeep;
+  startCompare(payload);
   drawCharts(a.series, a.financial, peHist);
 }
 
@@ -562,6 +577,130 @@ function reweigh(keepOpen) {
   if (U) for (const o of U.rows) o.score = o.sc ? weigh(o.sc, o.scap, o.scorable) : null;
   if (LAST) { render(LAST); if (keepOpen && $('#wpanel')) $('#wpanel').style.display = 'block'; }
 }
+
+
+// ============================ COMPARE (Phase 3) ============================
+// The stock against 1-5 others, every figure and score worked out the same way.
+let CMP = { main: null, others: [], rows: [], failed: [], busy: false, hits: [] };
+const CROWS = [
+  ['price', 'Share price ₹', null, 2], ['mcap', 'Market cap ₹ Cr', null, 0], ['pe', 'P/E', 'low', 1], ['pb', 'P/B', 'low', 2],
+  ['roe', 'ROE %', 'high', 1], ['roce', 'ROCE %', 'high', 1], ['sales3', 'Sales growth 3y %', 'high', 0], ['profit3', 'Profit growth 3y %', 'high', 0],
+  ['de', 'Debt to equity', 'low', 2], ['opm', 'Operating margin %', 'high', 0], ['promoter', 'Promoter holding %', 'high', 1], ['score', 'Overall score', 'high', 0],
+];
+const short = (n) => String(n).replace(/\s+(Ltd\.?|Limited)$/i, '');
+function startCompare(payload) {
+  const main = payload.data.path;
+  if (CMP.main === main && CMP.rows.length) return drawCompare();
+  let others = null;
+  try { others = JSON.parse(localStorage.getItem('cmp:' + main) || 'null'); } catch { }
+  if (!Array.isArray(others) || !others.length) others = (payload.rivalPaths || []).slice(0, 4);
+  CMP = { main, others: others.filter((p) => p !== main).slice(0, 5), rows: [], failed: [], busy: false, hits: [] };
+  loadCompare();
+}
+async function loadCompare() {
+  const box = $('#cmp'); if (!box) return;
+  const main = CMP.main;
+  if (!CMP.others.length) { CMP.rows = []; return drawCompare(); }
+  CMP.busy = true; drawCompare();
+  try {
+    const r = await fetch('/api/compare?paths=' + encodeURIComponent([main].concat(CMP.others).join(',')));
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Failed');
+    if (CMP.main !== main) return;
+    CMP.rows = j.rows; CMP.failed = j.failed || [];
+  } catch (e) { CMP.err = e.message; }
+  CMP.busy = false; drawCompare();
+}
+function bestOf(rows, k, dir) {
+  if (!dir) return null;
+  const v = rows.map((o) => o[k]).filter((x) => x != null && (k !== 'pe' && k !== 'pb' || x > 0) && (k !== 'promoter' || x > 0));
+  if (v.length < 2) return null;
+  return dir === 'high' ? Math.max(...v) : Math.min(...v);
+}
+function assess(rows) {
+  const lead = (k) => rows.filter((o) => o.sc && o.sc[k] != null).sort((a, b) => b.sc[k] - a.sc[k]);
+  const f = (v, d = 0) => fmt(v, d);
+  const say = (k, fact) => {
+    const L = lead(k); if (L.length < 2) return 'Not enough data to compare.';
+    const a = L[0], b = L[1];
+    const tie = L.filter((o) => a.sc[k] - o.sc[k] <= 3), rest = L.filter((o) => !tie.includes(o));
+    if (tie.length > 1) return `Close between ${tie.map((o) => `${short(o.n)} (${o.sc[k]})`).join(', ')}. For ${short(a.n)}: ` + fact(a) + (rest.length ? ` Weakest: ${short(rest[rest.length - 1].n)} (${rest[rest.length - 1].sc[k]}).` : '');
+    return (false ? '' : `${short(a.n)}, marked ${a.sc[k]} out of 100 against ${b.sc[k]} for ${short(b.n)}, the next best. `) + fact(a) + (L.length > 2 ? ` Weakest: ${short(L[L.length - 1].n)} (${L[L.length - 1].sc[k]}).` : '');
+  };
+  const scored = rows.filter((o) => o.score != null).sort((a, b) => b.score - a.score);
+  const clean = scored.filter((o) => !o.caps.length);
+  let risk = 'Not enough data to compare.';
+  if (scored.length >= 2) {
+    const top = scored[0], pick = clean[0];
+    if (pick && pick === top) risk = `${short(top.n)}: the highest overall score (${top.score}) and no red flags holding it down.`;
+    else if (pick) risk = `${short(pick.n)}: the highest score (${pick.score}) among those with no red flags. ${short(top.n)} scores ${top.score} but is held down by: ${top.caps[0]}`;
+    else risk = `None is free of red flags. ${short(top.n)} scores highest (${top.score}) but is held down by: ${top.caps[0]}`;
+    const liq = rows.filter((o) => o.avgValue != null && o.avgValue < 1).map((o) => short(o.n));
+    if (liq.length) risk += ` Thinly traded (under ₹1 Cr a day): ${liq.join(', ')}.`;
+  }
+  return [
+    ['Better financial health', say('h', (a) => a.fin ? `Its assets are ${f(a.leverage, 1)}× its equity.` : `Debt is ${f(a.de, 2)}× equity${a.cashConv != null ? ` and ${f(a.cashConv)}% of profit arrives as cash` : ''}.`)],
+    ['Stronger growth', say('g', (a) => `Sales grew ${f(a.sales3)}% and profit ${f(a.profit3)}% a year over 3 years.`)],
+    ['More reasonable valuation', say('v', (a) => `Verdict: ${a.val}${a.pe ? `, P/E ${f(a.pe, 1)}` : ''}${a.peg != null ? `, PEG ${f(a.peg, 2)}` : ''}.`)],
+    ['Better management and governance marks', say('m', (a) => (a.promoter ? `Promoters hold ${f(a.promoter, 1)}%${a.promoterChg != null ? ` (${a.promoterChg >= 0 ? '+' : ''}${f(a.promoterChg, 2)} points in a year)` : ''}.` : 'It has no promoter group.') + ' This covers ownership only: auditor and related-party issues are not in the data.')],
+    ['Better risk-adjusted profile', risk],
+  ];
+}
+function drawCompare() {
+  const box = $('#cmp'); if (!box) return;
+  const rows = CMP.rows; rows.forEach((o) => { o.score = weigh(o.sc, o.scap, o.scorable); });
+  const names = Object.fromEntries(rows.map((o) => [o.p, o.n]));
+  const chips = CMP.others.map((p) => `<button class="pillbtn" data-cmprm="${esc(p)}" aria-label="Remove">${esc(short(names[p] || p.split('/')[2]))} ✕</button>`).join('');
+  const head = `<h2>Compare</h2>
+    <div class="cmpchips">${chips || '<span class="sub">No competitors chosen yet.</span>'}</div>
+    ${CMP.others.length < 5 ? `<div class="cmpadd"><input class="field" id="cmpq" placeholder="Add a company to compare…" autocomplete="off"><div class="results" id="cmpres"></div></div>` : '<div class="sub" style="margin-bottom:10px">Five is the most. Remove one to add another.</div>'}`;
+  if (CMP.busy) { box.innerHTML = head + '<div class="sub">Reading the figures… a company not read tonight takes a few seconds.</div>'; return; }
+  if (CMP.err) { box.innerHTML = head + `<div class="sub err">Couldn't compare: ${esc(CMP.err)}</div>`; CMP.err = null; return; }
+  if (rows.length < 2) { box.innerHTML = head + '<div class="sub">Add a company above to compare it with this one.</div>'; return; }
+  const cell = (o, k, d, best) => { const v = o[k]; if (v == null) return '<td>—</td>'; const b = best != null && v === best; return `<td class="${b ? 'best' : ''}">${b ? '✓ ' : ''}${fmt(v, d)}</td>`; };
+  const tr = (label, k, dir, d, get) => { const vals = rows.map((o) => (get ? get(o) : o[k])); const tmp = rows.map((o, i) => ({ [k]: vals[i] })); const best = bestOf(tmp, k, dir); return `<tr><td>${label}</td>${tmp.map((o) => cell(o, k, d, best)).join('')}</tr>`; };
+  const notes = [];
+  const sa = rows.filter((o) => !o.cons);
+  if (sa.length && sa.length < rows.length) notes.push(`${sa.map((o) => short(o.n)).join(', ')} ${sa.length > 1 ? 'are' : 'is'} on standalone figures (no consolidated accounts); the rest are consolidated.`);
+  const yrs = [...new Set(rows.map((o) => o.yr).filter(Boolean))];
+  if (yrs.length > 1) notes.push('Financial years end at different times: ' + rows.map((o) => `${short(o.n)} ${o.yr}`).join(', ') + '.');
+  const qds = [...new Set(rows.map((o) => o.qd).filter(Boolean))];
+  if (qds.length > 1) notes.push('Latest results differ: ' + rows.map((o) => `${short(o.n)} ${o.qd}`).join(', ') + '. Those behind may not have reported yet.');
+  const nf = rows.filter((o) => o.fin).length;
+  if (nf && nf < rows.length) notes.push('Banks and lenders are mixed with other companies here: ROCE, debt to equity and operating margin do not carry across, and their health mark uses different measures.');
+  const inds = [...new Set(rows.map((o) => o.ind).filter(Boolean))];
+  if (inds.length > 1) notes.push('Not all in the same industry: ' + inds.join(', ') + '.');
+  if (CMP.failed.length) notes.push('Could not read: ' + CMP.failed.map((p) => p.split('/')[2]).join(', ') + '.');
+  box.innerHTML = head + `<div class="scroll"><table>
+      <tr><th></th>${rows.map((o) => `<th class="co ${o.p === CMP.main ? 'me' : ''}" data-s="${esc(o.p)}">${esc(short(o.n))}</th>`).join('')}</tr>
+      ${CROWS.map(([k, l, dir, d]) => tr(l, k, dir, d)).join('')}
+      <tr class="sep"><td colspan="${rows.length + 1}">Score by part</td></tr>
+      ${Object.keys(CATN).map((k) => tr(CATN[k], k, 'high', 0, (o) => (o.sc ? o.sc[k] : null))).join('')}
+      <tr><td>Valuation verdict</td>${rows.map((o) => `<td>${esc({ Undervalued: 'Under', 'Fairly valued': 'Fair', Overvalued: 'Over' }[o.val] || '—')}</td>`).join('')}</tr>
+    </table></div>
+    <div class="sub" style="margin-top:8px">✓ marks the strongest in each row: lowest for P/E, P/B and debt, highest for the rest. Price and market cap are not ranked. Growth is a year, over 3 years. Tap a name to analyse it.</div>
+    <ul class="assess">${assess(rows).map(([h, t]) => `<li><b>${h}</b>${esc(t)}</li>`).join('')}</ul>
+    ${notes.length ? `<div class="warnbox">${notes.map((n) => `<div>${esc(n)}</div>`).join('')}</div>` : `<div class="sub" style="margin-top:10px">All on ${rows[0].cons ? 'consolidated' : 'standalone'} figures, year to ${esc(rows[0].yr)}, latest results ${esc(rows[0].qd)}.</div>`}
+    <div class="sub" style="margin-top:8px">The assessment is worked out from the marks by fixed rules, not written by AI.</div>`;
+}
+const saveCmp = () => { try { localStorage.setItem('cmp:' + CMP.main, JSON.stringify(CMP.others)); } catch { } };
+let cmpTimer;
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'cmpq') return;
+  clearTimeout(cmpTimer); const v = e.target.value.trim(), res = $('#cmpres');
+  if (v.length < 2) { res.style.display = 'none'; return; }
+  cmpTimer = setTimeout(async () => {
+    try { CMP.hits = (await (await fetch('/api/search?q=' + encodeURIComponent(v))).json()).filter((x) => x.path !== CMP.main && !CMP.others.includes(x.path)); } catch { CMP.hits = []; }
+    const r2 = $('#cmpres'); if (!r2) return;
+    r2.innerHTML = CMP.hits.length ? CMP.hits.slice(0, 6).map((x, i) => `<button data-cmpadd="${i}"><span>${esc(x.name)}</span><small>${esc(x.symbol)}</small></button>`).join('') : '<button disabled><small>No matches</small></button>';
+    r2.style.display = 'block';
+  }, 220);
+});
+document.addEventListener('click', (e) => {
+  const add = e.target.closest('[data-cmpadd]'), rm = e.target.closest('[data-cmprm]');
+  if (add) { e.stopPropagation(); const h = CMP.hits[Number(add.dataset.cmpadd)]; if (h && CMP.others.length < 5) { CMP.others.push(h.path); saveCmp(); loadCompare(); } }
+  else if (rm) { CMP.others = CMP.others.filter((p) => p !== rm.dataset.cmprm); CMP.rows = CMP.rows.filter((o) => o.p !== rm.dataset.cmprm); saveCmp(); drawCompare(); }
+  else if (!e.target.closest('.cmpadd') && $('#cmpres')) $('#cmpres').style.display = 'none';
+}, true);
 
 // ======================= FUNDAMENTALS LIST (stock page) =======================
 const KIND = { reported: 'Reported', calc: 'Calculated', price: 'End-of-day price', approx: 'Approximate' };
