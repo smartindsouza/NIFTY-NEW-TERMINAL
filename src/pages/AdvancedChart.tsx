@@ -16920,7 +16920,17 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       }
       if (px > 0 && prev && prev > 0) {
         const d = px - prev, pct = (d / prev) * 100;
-        ct = `${d >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(2)}% (${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))})`;
+        // NO BRACKETS ROUND THE POINTS (15 Dec 2026). The price line does not
+        // wrap or shrink, and nor does the clock at its right, so on a big
+        // SENSEX day ("₹85,835.10 ▼ 1.20% (−1,050.75)") the change ran 12.3pt
+        // into the clock even after the "IST" label went. Asked whether to
+        // drop the clock's seconds or these brackets, Martin: "Drop the
+        // brackets because I need the seconds." Without them the line is
+        // 12.6pt shorter: that day just clears the clock (0.3pt), and his
+        // usual NIFTY line has 22pt to spare. The sign on the points stays,
+        // so they still read as the change. PinnedQuote copies only up to the
+        // "%", so the pinned line is unaffected.
+        ct = `${d >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(2)}% ${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}`;
         color = accentMapped(d >= 0 ? '#10b981' : '#f43f5e');
       }
       if (cEl.textContent !== ct) cEl.textContent = ct;
