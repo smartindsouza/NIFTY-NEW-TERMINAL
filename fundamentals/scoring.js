@@ -72,7 +72,7 @@ function valuation(o) {
     const value = (o.eps * Math.pow(1 + g / 100, 5) * exit) / Math.pow(1.12, 5);
     iv = { value: Math.round(value * 100) / 100, mos: Math.max(-100, Math.round(((value - o.price) / value) * 100)), growth: g, exitPE: Math.round(exit * 10) / 10, eps: o.eps, discount: 12, years: 5 };
   }
-  sig.push({ k: 'mos', label: 'Margin of safety (estimate)', value: iv ? `${iv.mos}%` : null, read: iv ? read(iv.mos, 25, -25, false) : 'na', note: iv ? (iv.mos >= 0 ? `Price is ${iv.mos}% under the estimated value of ₹${num(iv.value)}` : `Price is ${Math.round((o.price / iv.value - 1) * 100)}% over the estimated value of ₹${num(iv.value)}`) : 'Needs positive earnings, a growth record and a P/E to anchor on' });
+  sig.push({ k: 'mos', label: 'Margin of safety (estimate)', value: iv ? (iv.mos <= -100 ? 'None' : `${iv.mos}%`) : null, read: iv ? read(iv.mos, 25, -25, false) : 'na', note: iv ? (iv.mos >= 0 ? `Price is ${iv.mos}% under the estimated value of ₹${num(iv.value)}` : `Price is ${Math.round((o.price / iv.value - 1) * 100)}% over the estimated value of ₹${num(iv.value)}`) : 'Needs positive earnings, a growth record and a P/E to anchor on' });
 
   const avail = sig.filter((s) => s.read !== 'na');
   const cheap = avail.filter((s) => s.read === 'cheap'), rich = avail.filter((s) => s.read === 'rich');
