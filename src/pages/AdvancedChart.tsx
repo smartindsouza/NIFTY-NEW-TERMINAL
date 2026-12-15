@@ -3728,7 +3728,8 @@ function HLevelsEditorModal({
 
   return (
     // A tap outside closes it (see the line editor's box: the same rule).
-    <IndOverlay onClose={onClose}>
+    // (on the page's own colour, not see-through: see THE H LEVELS CARD STANDS ALONE in index.css)
+    <IndOverlay onClose={onClose} className="fixed inset-0 z-[100] flex items-center justify-center bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] animate-in fade-in duration-250">
       <div data-hlevels-card="" className="bg-card border border-0 rounded-lg w-full max-w-[420px] overflow-visible flex flex-col animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-0">
           <div className="flex items-center gap-2">
@@ -3739,12 +3740,38 @@ function HLevelsEditorModal({
           </button>
         </div>
 
-        <div className="p-4 space-y-4 max-h-[60vh] overflow-y-auto">
-          {spotPrice && spotPrice > 0 ? (
-            <div className="flex items-center bg-card/40 border border-0 rounded p-2 text-xs">
-              <span className="text-muted-foreground font-sans">Spot price: <span className="font-mono text-foreground/90 font-medium">{spotPrice.toFixed(2)}</span></span>
+        <div data-hl-body="" className="p-4 space-y-4 overflow-y-auto">
+          {/* THE 50% SWITCH WHERE THE SPOT PRICE WAS (15 Dec 2026; Martin:
+              "remove the spot price text and replace it with the 50% level
+              switch so that everything fits in the card without needing to
+              scroll"). It was the last thing in the card, under its own
+              heading and a rule; the spot price line above the zones is gone. */}
+          <div data-hl-fifty="" className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-foreground/90">Show 50% levels</span>
+              <button
+                onClick={() => setShowFifty(!showFifty)}
+                className={`w-10 h-5 rounded-full relative transition-colors ${showFifty ? 'bg-emerald-500' : 'bg-slate-700'}`}
+              >
+                <div className={`w-4 h-4 bg-white rounded-full absolute top-0.5 transition-transform ${showFifty ? 'translate-x-5' : 'translate-x-0.5'}`} />
+              </button>
             </div>
-          ) : null}
+            {showFifty && (
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-foreground/90">Color</span>
+                <div className="flex gap-2">
+                  {['#3b82f6', '#8b5cf6', '#a1a1aa', '#fbbf24', '#f87171'].map(c => (
+                    <div
+                      key={c}
+                      onClick={() => setFiftyColor(c)}
+                      className={`w-6 h-6 rounded-full cursor-pointer border-2 ${fiftyColor === c ? 'border-white' : 'border-transparent'}`}
+                      style={{ backgroundColor: c }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
 
           <div className="space-y-3">
             {/* Red zones */}
@@ -3897,34 +3924,6 @@ function HLevelsEditorModal({
               </div>
             </div>
 
-            {/* 50% levels customization */}
-            <div className="space-y-2 pt-1 border-t border-0 mt-2">
-              <div className="text-xs text-muted-foreground uppercase tracking-wider font-sans text-muted-foreground mt-2">50% Levels (Midpoints)</div>
-              <div className="flex items-center justify-between mt-2">
-                <span className="text-sm text-foreground/90">Show 50% levels</span>
-                <button
-                  onClick={() => setShowFifty(!showFifty)}
-                  className={`w-10 h-5 rounded-full relative transition-colors ${showFifty ? 'bg-emerald-500' : 'bg-slate-700'}`}
-                >
-                  <div className={`w-4 h-4 bg-white rounded-full absolute top-0.5 transition-transform ${showFifty ? 'translate-x-5' : 'translate-x-0.5'}`} />
-                </button>
-              </div>
-              {showFifty && (
-                <div className="flex items-center justify-between mt-2">
-                  <span className="text-sm text-foreground/90">Color</span>
-                  <div className="flex gap-2">
-                    {['#3b82f6', '#8b5cf6', '#a1a1aa', '#fbbf24', '#f87171'].map(c => (
-                      <div
-                        key={c}
-                        onClick={() => setFiftyColor(c)}
-                        className={`w-6 h-6 rounded-full cursor-pointer border-2 ${fiftyColor === c ? 'border-white' : 'border-transparent'}`}
-                        style={{ backgroundColor: c }}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
 
           </div>
         </div>

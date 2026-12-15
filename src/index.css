@@ -3791,10 +3791,30 @@ html.neu [data-hlevels-card] input[type='number']:focus {
    bottom bar need), still scrolls for what lies below the zones (line
    thickness, style, the 50% levels), and has room under its last row for a
    tile's shadow. */
-html.neu [data-hlevels-card] > .overflow-y-auto {
-    max-height: calc(100dvh - 300px);
-    padding-bottom: 22px;
+/* THE H LEVELS CARD STANDS ALONE, AND ALL OF IT FITS (Martin, 15 Dec 2026,
+   with thin green chart lines and a shadow ringed round the card's edges:
+   "Remove these additional lines and shadows outside the H levels card ...
+   so that everything fits in the card without needing to scroll. Remove
+   every[thing] behind the card"). The layer under the card was
+   see-through, so the chart's lines and the tab row's shadow showed in the
+   gaps round it; it is the page's own colour now (bg-background on its
+   IndOverlay), over the bottom bar as well. The list no longer has a
+   height of its own: the spot price line is gone, the 50% switch is at the
+   top, and the spacing is tighter, so the card fits a phone whole. It
+   still scrolls on a screen too short for it. */
+html.neu [data-hlevels-card] { max-height: 100%; }
+html.neu [data-hlevels-card] > [data-hl-body] {
+    max-height: none;
+    padding: 12px 16px 16px;
+    min-height: 0;
 }
+html.neu [data-hlevels-card] > [data-hl-body] > * + * { margin-top: 12px !important; }
+html.neu [data-hlevels-card] > [data-hl-body] .space-y-3 > .rounded-lg { padding: 10px 14px 12px; }
+html.neu [data-hlevels-card] > [data-hl-body] .space-y-3 > .rounded-lg > * + * { margin-top: 8px; }
+html.neu [data-hlevels-card] > [data-hl-body] .space-y-3 > .rounded-lg + .rounded-lg { margin-top: 12px; }
+html.neu [data-hlevels-card] > [data-hl-body] .space-y-3 > .space-y-2 { margin-top: 10px; }
+html.neu [data-hlevels-card] > div:last-child { padding-block: 10px 14px; margin-top: 0; }
+html.neu [data-hlevels-card] > div:first-child { padding-block: 12px; }
 html.neu [data-hlevels-card] > div:has(> [data-ind-cancel]) {
     border-top: 0 !important;
     background: transparent !important;
