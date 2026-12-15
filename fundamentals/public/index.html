@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fundamentals</title>
+<meta name="theme-color" content="#0b0b0b">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  color-scheme:dark;
+  --page:#0b0b0b; --surface:#191919; --surface2:#222; --line:#303030;
+  --ink:#efefef; --ink2:#9c9c9c;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05;
+  --good:#0aac23; --warn:#fbb315; --bad:#dc3c3d;
+  --r:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1100px;margin:0 auto;padding:12px 14px 60px}
+header.bar{position:sticky;top:0;z-index:10;background:rgba(11,11,11,.92);backdrop-filter:blur(8px);padding:10px 0;margin:-12px 0 8px}
+.search{position:relative}
+.search input{width:100%;padding:13px 14px 13px 40px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:16px;outline:none}
+.search input:focus{border-color:var(--s1)}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);opacity:.6}
+.results{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--surface2);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:none}
+.results button{display:flex;justify-content:space-between;width:100%;padding:12px 14px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);text-align:left;font-size:15px;cursor:pointer}
+.results button:last-child{border-bottom:0}
+.results button:hover,.results button.on{background:#2c2c2c}
+.results small{color:var(--ink2)}
+.card{background:var(--surface);border-radius:var(--r);padding:16px;margin-top:12px}
+h1{font-size:22px;margin:0 0 2px}
+h2{font-size:16px;margin:0 0 12px;font-weight:600}
+.sub{color:var(--ink2);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-top:14px}
+.kpi .l{color:var(--ink2);font-size:12px}
+.kpi .v{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.top{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:860px){.top{grid-template-columns:320px 1fr}}
+.score{display:flex;align-items:center;gap:16px}
+.ring{--p:0;width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex:none}
+.ring div{width:78px;height:78px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:26px;font-weight:700}
+.verdict{font-size:22px;font-weight:700}
+.legend3{display:flex;gap:12px;margin-top:6px;font-size:13px;color:var(--ink2)}
+.checks{display:grid;grid-template-columns:1fr;gap:2px}
+@media(min-width:700px){.checks{grid-template-columns:1fr 1fr;column-gap:20px}}
+.chk{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;margin-top:1px}
+.ic.g{background:var(--good)} .ic.a{background:var(--warn);color:#0b0b0b} .ic.r{background:var(--bad)} .ic.na{background:var(--line);color:var(--ink2)}
+.chk .t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.chk .lab{font-weight:600;font-size:14px}
+.chk .val{font-variant-numeric:tabular-nums;font-size:14px}
+.chk .note{color:var(--ink2);font-size:13px}
+.tag{font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;margin-left:6px}
+.tag.g{color:var(--good)} .tag.a{color:var(--warn)} .tag.r{color:#eb6263}
+.ai p{margin:0 0 10px}
+.ai ul{margin:4px 0 12px;padding-left:20px} .ai li{margin:3px 0}
+.ai h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);margin:14px 0 4px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--surface2);font-size:13px;font-weight:600}
+.charts{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:700px){.charts{grid-template-columns:1fr 1fr}}
+.chart{background:var(--surface);border-radius:var(--r);padding:14px}
+.chart h3{margin:0;font-size:14px}
+.chart .sub{margin-bottom:8px}
+.chart .box{position:relative;height:200px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
+th{color:var(--ink2);font-weight:500}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+tr.me td{color:var(--s1);font-weight:600}
+tr.link{cursor:pointer} tr.link:hover td{background:#202020}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{background:var(--surface2);border:0;color:var(--ink2);padding:6px 12px;border-radius:99px;font-size:13px;cursor:pointer}
+.tabs button.on{background:var(--s1);color:#fff}
+.pc{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:700px){.pc{grid-template-columns:1fr 1fr}}
+.pc ul{margin:0;padding-left:18px;color:var(--ink2);font-size:14px}
+.empty{text-align:center;color:var(--ink2);padding:70px 10px}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.chips button{background:var(--surface);border:1px solid var(--line);color:var(--ink);padding:8px 14px;border-radius:99px;cursor:pointer;font-size:14px}
+.loading{color:var(--ink2);padding:40px;text-align:center}
+.err{color:#eb6263}
+a{color:var(--s1)}
+.foot{color:var(--ink2);font-size:12px;margin-top:20px;text-align:center}
+.embed body,body.embed{background:transparent}
+body.embed .wrap{padding:0 0 8px}
+body.embed header.bar{position:static;background:none;backdrop-filter:none;margin:0;padding:0 0 4px}
+.btn{background:var(--s1);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" placeholder="Search any NSE / BSE stock…" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <div class="results" id="res"></div>
+    </div>
+  </header>
+  <main id="main">
+    <div class="empty"><b>Fundamental analysis</b>Search a company by name or NSE symbol.
+      <div class="chips">
+        <button data-s="/company/TCS/consolidated/">TCS</button>
+        <button data-s="/company/HDFCBANK/consolidated/">HDFC Bank</button>
+        <button data-s="/company/RELIANCE/consolidated/">Reliance</button>
+        <button data-s="/company/IRCTC/">IRCTC</button>
+      </div>
+    </div>
+  </main>
+  <div class="foot">Data: Screener.in (refreshed every 6 hours). Not investment advice.</div>
+</div>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (n, d = 0) => n == null || !isFinite(n) ? '—' : Number(n).toLocaleString('en-IN', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const cr = (n) => n == null ? '—' : '₹' + fmt(n) + ' Cr';
+const C = { s1: '#338ced', s2: '#e76624', s3: '#00a888', s4: '#d28e05', ink2: '#9c9c9c', grid: '#303030', surface: '#191919' };
+let charts = [];
+
+// ---------- search ----------
+const q = $('#q'), res = $('#res');
+let timer, items = [], sel = -1;
+q.addEventListener('input', () => {
+  clearTimeout(timer);
+  const v = q.value.trim();
+  if (v.length < 2) { res.style.display = 'none'; return; }
+  timer = setTimeout(async () => {
+    try {
+      items = await (await fetch('/api/search?q=' + encodeURIComponent(v))).json();
+      sel = -1; drawResults();
+    } catch { }
+  }, 220);
+});
+q.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, items.length - 1); drawResults(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); drawResults(); e.preventDefault(); }
+  else if (e.key === 'Enter') { const it = items[sel < 0 ? 0 : sel]; if (it) open(it.path); }
+  else if (e.key === 'Escape') res.style.display = 'none';
+});
+document.addEventListener('click', (e) => { if (!e.target.closest('.search')) res.style.display = 'none'; });
+function drawResults() {
+  if (!items.length) { res.innerHTML = '<button disabled><small>No matches</small></button>'; res.style.display = 'block'; return; }
+  res.innerHTML = items.map((it, i) => `<button class="${i === sel ? 'on' : ''}" data-s="${esc(it.path)}"><span>${esc(it.name)}</span><small>${esc(it.symbol)}</small></button>`).join('');
+  res.style.display = 'block';
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-s]');
+  if (b) { e.preventDefault(); open(b.dataset.s); }
+});
+
+// ---------- load ----------
+async function open(path, push = true) {
+  res.style.display = 'none'; q.value = ''; q.blur();
+  if (push) history.pushState({ path }, '', '?s=' + encodeURIComponent(path));
+  const main = $('#main');
+  main.innerHTML = '<div class="loading">Reading the numbers…</div>';
+  window.scrollTo(0, 0);
+  try {
+    const r = await fetch('/api/stock?path=' + encodeURIComponent(path));
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Failed');
+    render(j);
+    loadVerdict(path);
+  } catch (e) {
+    main.innerHTML = `<div class="card err">Couldn't load this stock: ${esc(e.message)}</div>`;
+  }
+}
+window.addEventListener('popstate', () => { const s = new URLSearchParams(location.search).get('s'); if (s) open(s, false); });
+
+const TAG = { g: ['✓', 'Good'], a: ['!', 'OK'], r: ['✕', 'Weak'], na: ['–', 'N/A'] };
+
+function render({ data: d, analysis: a, peers }) {
+  charts.forEach((c) => c.destroy()); charts = [];
+  document.title = d.name + ' · Fundamentals';
+  const t = d.top;
+  const col = a.score >= 70 ? 'var(--good)' : a.score >= 50 ? 'var(--warn)' : 'var(--bad)';
+  const counts = { g: 0, a: 0, r: 0 }; a.checks.forEach((c) => counts[c.status] !== undefined && counts[c.status]++);
+  const range = t['52w High'] && t['Current Price'] ? Math.round((t['Current Price'] / t['52w High'] - 1) * 100) : null;
+
+  $('#main').innerHTML = `
+  <div class="card">
+    <h1>${esc(d.name)}</h1>
+    <div class="sub">${esc([d.nse && 'NSE: ' + d.nse, d.bse && 'BSE: ' + d.bse, d.broadIndustry, d.industry].filter(Boolean).join(' · '))} · ${d.consolidated ? 'Consolidated' : 'Standalone'} · <a href="${esc(d.url)}" target="_blank" rel="noopener">Screener ↗</a></div>
+    <div class="kpis">
+      <div class="kpi"><div class="l">Price</div><div class="v">₹${fmt(t['Current Price'], 2)}</div></div>
+      <div class="kpi"><div class="l">Market cap</div><div class="v">${cr(t['Market Cap'])}</div></div>
+      <div class="kpi"><div class="l">P/E</div><div class="v">${fmt(t['Stock P/E'], 1)}</div></div>
+      <div class="kpi"><div class="l">Price / Book</div><div class="v">${t['Book Value'] ? fmt(t['Current Price'] / t['Book Value'], 2) : '—'}</div></div>
+      <div class="kpi"><div class="l">ROE</div><div class="v">${fmt(t.ROE, 1)}%</div></div>
+      <div class="kpi"><div class="l">ROCE</div><div class="v">${fmt(t.ROCE, 1)}%</div></div>
+      <div class="kpi"><div class="l">Dividend yield</div><div class="v">${fmt(t['Dividend Yield'], 2)}%</div></div>
+      <div class="kpi"><div class="l">52-week range</div><div class="v">₹${fmt(t['52w Low'])}–${fmt(t['52w High'])}</div><div class="sub">${range != null ? range + '% from high' : ''}</div></div>
+    </div>
+  </div>
+
+  <div class="top">
+    <div class="card">
+      <h2>Health score</h2>
+      <div class="score">
+        <div class="ring" style="--p:${a.score ?? 0};--c:${col}"><div>${a.score ?? '—'}</div></div>
+        <div><div class="verdict">${esc(a.verdict)}</div>
+          <div class="legend3"><span><span class="tag g">✓</span>${counts.g} good</span><span><span class="tag a">!</span>${counts.a} OK</span><span><span class="tag r">✕</span>${counts.r} weak</span></div>
+          <div class="sub" style="margin-top:6px">Out of 100, from ${a.checks.filter((c) => c.status !== 'na').length} checks${a.financial ? ' (bank / lender rules)' : ''}.</div>
+        </div>
+      </div>
+    </div>
+    <div class="card ai" id="ai"><h2>AI analysis</h2><div class="loading" style="padding:10px;text-align:left">Claude is reading the numbers…</div></div>
+  </div>
+
+  <div class="card"><h2>Scorecard</h2><div class="checks">
+    ${a.checks.map((c) => `<div class="chk"><div class="ic ${c.status}" aria-hidden="true">${TAG[c.status][0]}</div><div style="flex:1">
+      <div class="t"><span class="lab">${esc(c.label)}</span><span class="val">${esc(c.value)}<span class="tag ${c.status}">${TAG[c.status][1]}</span></span></div>
+      <div class="note">${esc(c.note)}</div></div></div>`).join('')}
+  </div></div>
+
+  <div class="charts" id="charts"></div>
+
+  <div class="card"><h2>Financials</h2>
+    <div class="tabs" id="tabs">
+      ${[['quarters', 'Quarterly'], ['pl', 'Profit & loss'], ['bs', 'Balance sheet'], ['cf', 'Cash flow'], ['ratios', 'Ratios']].filter(([k]) => d[k]).map(([k, l], i) => `<button data-t="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}
+    </div>
+    <div class="scroll" id="tbl"></div>
+    <div class="sub" style="margin-top:6px">₹ crore unless marked %.</div>
+  </div>
+
+  ${peers && peers.length ? `<div class="card"><h2>Peers · ${esc(d.industry)}</h2><div class="scroll"><table>
+    <tr><th>Company</th><th>P/E</th><th>Mkt cap (Cr)</th><th>ROCE %</th><th>Qtr sales YoY</th><th>Qtr profit YoY</th><th>Div yld %</th></tr>
+    ${peers.map((p) => `<tr class="link ${p.symbol === d.path.split('/')[2] ? 'me' : ''}" data-s="${esc(p.path)}"><td>${esc(p.name)}</td><td>${fmt(p['Price to Earning'], 1)}</td><td>${fmt(p['Market Capitalization'])}</td><td>${fmt(p['Return on capital employed'], 1)}</td><td>${p['YOY Quarterly sales growth'] == null ? '—' : fmt(p['YOY Quarterly sales growth']) + '%'}</td><td>${p['YOY Quarterly profit growth'] == null ? '—' : fmt(p['YOY Quarterly profit growth']) + '%'}</td><td>${fmt(p['Dividend yield'], 2)}</td></tr>`).join('')}
+  </table></div><div class="sub" style="margin-top:6px">Industry median P/E ${fmt(a.peerMedianPE, 1)}. Tap a company to analyse it.</div></div>` : ''}
+
+  ${(d.pros.length || d.cons.length) ? `<div class="card pc">
+    <div><h2>Screener pros</h2><ul>${d.pros.map((x) => `<li>${esc(x)}</li>`).join('') || '<li>None listed</li>'}</ul></div>
+    <div><h2>Screener cons</h2><ul>${d.cons.map((x) => `<li>${esc(x)}</li>`).join('') || '<li>None listed</li>'}</ul></div>
+  </div>` : ''}
+
+  ${d.about ? `<div class="card"><h2>About</h2><div class="sub" style="font-size:14px">${esc(d.about)}</div></div>` : ''}
+  `;
+
+  // tables
+  const showTable = (k) => {
+    const tb = d[k];
+    const n = k === 'quarters' ? 10 : 12;
+    const s = Math.max(0, tb.dates.length - n);
+    const names = tb.order || Object.keys(tb.rows);
+    $('#tbl').innerHTML = `<table><tr><th></th>${tb.dates.slice(s).map((x) => `<th>${esc(x)}</th>`).join('')}</tr>
+      ${names.map((nm) => `<tr><td>${esc(nm)}</td>${tb.rows[nm].slice(s).map((v) => `<td>${fmt(v, Math.abs(v) < 100 ? 1 : 0)}</td>`).join('')}</tr>`).join('')}</table>`;
+    const sc = $('#tbl'); sc.scrollLeft = sc.scrollWidth;
+  };
+  $('#tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('#tabs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    showTable(b.dataset.t);
+  });
+  showTable($('#tabs button')?.dataset.t || 'pl');
+
+  drawCharts(a.series, a.financial);
+}
+
+// ---------- charts ----------
+Chart.defaults.color = C.ink2;
+Chart.defaults.font.family = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+Chart.defaults.font.size = 11;
+Chart.defaults.plugins.tooltip.backgroundColor = '#2c2c2c';
+Chart.defaults.plugins.tooltip.titleColor = '#efefef';
+Chart.defaults.plugins.tooltip.bodyColor = '#efefef';
+Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.tooltip.boxPadding = 4;
+
+function addChart(title, sub, cfg) {
+  const div = document.createElement('div');
+  div.className = 'chart';
+  div.innerHTML = `<h3>${esc(title)}</h3><div class="sub">${esc(sub)}</div><div class="box"><canvas></canvas></div>`;
+  $('#charts').appendChild(div);
+  const multi = cfg.data.datasets.length > 1;
+  cfg.options = Object.assign({
+    responsive: true, maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { display: multi, position: 'top', align: 'start', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, color: '#efefef' } },
+      tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmt(c.parsed.y, Math.abs(c.parsed.y) < 100 ? 1 : 0)}${cfg.unit || ''}` } } },
+    scales: {
+      x: { grid: { display: false }, border: { color: C.grid }, ticks: { maxRotation: 0, autoSkipPadding: 8 } },
+      y: { beginAtZero: true, grid: { color: C.grid }, border: { display: false }, ticks: { maxTicksLimit: 5, callback: (v) => fmt(v, Math.abs(v) < 10 ? 1 : 0) + (cfg.unit || '') } },
+    },
+  }, cfg.options || {});
+  charts.push(new Chart($('canvas', div), cfg));
+}
+const bar = (label, data, color) => ({ label, data, backgroundColor: color, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 26, categoryPercentage: 0.8, barPercentage: 0.9 });
+const line = (label, data, color) => ({ label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, tension: 0.25, spanGaps: true });
+
+function drawCharts(s, fin) {
+  const y = s.years;
+  addChart(fin ? 'Revenue' : 'Sales', '₹ crore, yearly', { type: 'bar', data: { labels: y, datasets: [bar(fin ? 'Revenue' : 'Sales', s.sales, C.s1)] } });
+  addChart('Net profit', '₹ crore, yearly', { type: 'bar', data: { labels: y, datasets: [bar('Net profit', s.profit, C.s1)] } });
+  if (s.opm.some((v) => v != null)) addChart(fin ? 'Financing margin' : 'Operating margin', '% of sales', { type: 'line', unit: '%', data: { labels: y, datasets: [line(fin ? 'Financing margin' : 'Operating margin', s.opm, C.s1)] } });
+  if (s.roce && s.roce.values.length) addChart(s.roce.label.replace(' %', ''), 'Return, % a year', { type: 'line', unit: '%', data: { labels: s.roce.years.map(sh), datasets: [line(s.roce.label, s.roce.values, C.s1)] } });
+  addChart('EPS', 'Earnings per share, ₹', { type: 'bar', data: { labels: y, datasets: [bar('EPS', s.eps, C.s1)] } });
+  if (s.cash && s.cash.cfo.length) {
+    const yrs = s.cash.years.map(sh);
+    const npMap = Object.fromEntries(y.map((k, i) => [k, s.profit[i]]));
+    addChart('Cash vs profit', 'Operating cash flow and net profit, ₹ crore', { type: 'bar', data: { labels: yrs, datasets: [bar('Operating cash flow', s.cash.cfo, C.s1), bar('Net profit', yrs.map((k) => npMap[k] ?? null), C.s2)] } });
+  }
+  if (s.debt && s.debt.borrow.length) addChart('Debt vs own money', 'Borrowings and shareholders’ equity, ₹ crore', { type: 'bar', data: { labels: s.debt.years.map(sh), datasets: [bar('Equity', s.debt.equity, C.s1), bar('Borrowings', s.debt.borrow, C.s2)] } });
+  if (s.shareholding) {
+    const sh2 = s.shareholding, ks = ['Promoters', 'FIIs', 'DIIs', 'Public'].filter((k) => sh2.rows[k]);
+    const cols = [C.s1, C.s2, C.s3, C.s4];
+    addChart('Who owns it', '% of shares, quarterly', { type: 'line', unit: '%', data: { labels: sh2.dates.map(sh), datasets: ks.map((k, i) => line(k, sh2.rows[k], cols[i])) } });
+  }
+}
+function sh(x) { return String(x).replace(/^Mar 20/, "'").replace(/^(\w{3}) 20(\d\d)$/, "$1 '$2"); }
+
+// ---------- AI ----------
+async function loadVerdict(path) {
+  const box = $('#ai');
+  try {
+    const r = await fetch('/api/verdict', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) });
+    const v = await r.json();
+    if (!box.isConnected) return;
+    if (!r.ok) { box.innerHTML = `<h2>AI analysis</h2><div class="sub">${esc(v.error)}</div>`; return; }
+    const li = (a) => (a || []).map((x) => `<li>${esc(x)}</li>`).join('');
+    box.innerHTML = `<h2>AI analysis ${v.rating ? `<span class="pill">${esc(v.rating)}</span>` : ''}</h2>
+      <p>${esc(v.summary)}</p>
+      ${v.strengths ? `<h3>Strengths</h3><ul>${li(v.strengths)}</ul>` : ''}
+      ${v.risks ? `<h3>Risks</h3><ul>${li(v.risks)}</ul>` : ''}
+      ${v.valuation ? `<h3>Valuation</h3><p>${esc(v.valuation)}</p>` : ''}
+      ${v.watch ? `<h3>Watch next</h3><ul>${li(v.watch)}</ul>` : ''}`;
+  } catch (e) {
+    if (box.isConnected) box.innerHTML = `<h2>AI analysis</h2><div class="sub">Couldn't get the AI view right now.</div>`;
+  }
+}
+
+// Inside the NIFTY terminal: no sticky bar, and tell the terminal how tall we are
+// so its page scrolls instead of a box inside it.
+if (window.parent !== window) {
+  document.body.classList.add('embed');
+  let lastH = 0;
+  const send = () => { const h = document.documentElement.scrollHeight; if (h !== lastH) { lastH = h; parent.postMessage({ type: 'fundamentals-height', h }, '*'); } };
+  new ResizeObserver(send).observe(document.body);
+  window.addEventListener('load', send);
+}
+const start = new URLSearchParams(location.search).get('s');
+if (start) open(start, false);
+</script>
+</body>
+</html>

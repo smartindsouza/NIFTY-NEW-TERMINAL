@@ -59,6 +59,7 @@ const KiteLogin = lazyPage(() => import('./pages/KiteLogin').then(module => ({ d
 // Separate from /fii-dii, which is the F&O participant OI page. This one is the
 // CASH-market rupee flow — different dataset, different question.
 const InstitutionalFlow = lazyPage(() => import('./pages/InstitutionalFlow').then(module => ({ default: module.InstitutionalFlow })));
+const Fundamentals = lazyPage(() => import('./pages/Fundamentals').then(module => ({ default: module.Fundamentals })));
 const News = lazyPage(() => import('./pages/News').then(module => ({ default: module.News })));
 // The chart route now mounts the workspace, which decides between the desktop
 // split (spot left / options right) and — below md — the original single chart,
@@ -420,6 +421,7 @@ export default function App() {
                   replacement rather than a dead route. */}
               <Route path="/fii-dii" component={InstitutionalFlow} />
               <Route path="/institutional-flow" component={InstitutionalFlow} />
+              <Route path="/fundamentals" component={Fundamentals} />
               <Route path="/news" component={News} />
               <Route path="/advanced-chart" component={AdvancedChart} />
               <Route path="/backtesting" component={Backtesting} />

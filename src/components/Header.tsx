@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'wouter';
-import { Send, Home, Newspaper, Activity, LogIn, CheckCircle2, BarChart2, PlayCircle, LineChart, Settings2, Bell, Menu, BookOpen, Gauge, FlaskConical, Layers, Zap, Wind, ArrowUpDown, RotateCcw, GripVertical, Check, Cpu, Compass, Landmark, Scale } from 'lucide-react';
+import { Send, Home, Newspaper, Activity, LogIn, CheckCircle2, BarChart2, PlayCircle, LineChart, Settings2, Bell, Menu, BookOpen, Gauge, FlaskConical, Layers, Zap, Wind, ArrowUpDown, RotateCcw, GripVertical, Check, Cpu, Compass, Landmark, Scale, ScanSearch } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { FolderCard } from '@/components/ui/card';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -115,6 +115,7 @@ export function Header() {
     { href: '/research', label: 'Research', icon: Activity },
     { href: '/telegram-signals', label: 'Telegram Auto-Trade', icon: Send },
     { href: '/expiry-skew', label: 'Expiry Skew', icon: Scale },
+    { href: '/fundamentals', label: 'Fundamentals', icon: ScanSearch },
   ];
 
   // Apply the user's saved tab order; any tab not in the saved list (e.g. newly added features) is appended.
