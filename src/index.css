@@ -3870,3 +3870,29 @@ html.neu [data-gap-switch='off'] > span {
         1.5px 1.5px 3px var(--neu-shade),
         -1px -1px 2px var(--neu-glow) !important;
 }
+
+/* THE MODE SWITCH'S GROOVE (15 Dec 2026; Martin, with Expiry Skew's
+   Off/Practice switch: "Add a proper background to the switch"). Its tray
+   was bg-popover, a shade off the card that barely showed in the dark theme.
+   It is now a capsule pressed into the card, as the order bar's segmented
+   switch is (shade inside its top left, light inside its bottom right), and
+   the chosen option stands up out of it as a coloured button. */
+html.neu [data-mode-sw] {
+    background: var(--card) !important;
+    box-shadow:
+        inset 3px 4px 5px -2px var(--neu-shade),
+        inset -2px -3px 4px -2px var(--neu-glow),
+        0 0.5px 0 var(--neu-glow) !important;
+}
+/* The options not chosen lie flat in the groove: the theme raises every
+   uncoloured button (with a shade, a glow and a light ring drawn by
+   ::before/::after), which here stood a grey pill in the groove beside the
+   chosen one. Written heavier than the card rule that raises pill buttons (html.neu .fcard button.rounded-full) so it outranks it. */
+html.neu body [data-mode-sw][data-mode-sw] > button.rounded-full:not(.bg-primary) {
+    background: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+html.neu body [data-mode-sw][data-mode-sw] > button.rounded-full:not(.bg-primary)::before,
+html.neu body [data-mode-sw][data-mode-sw] > button.rounded-full:not(.bg-primary)::after { content: none !important; }

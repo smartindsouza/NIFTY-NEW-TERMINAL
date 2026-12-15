@@ -90,11 +90,22 @@ export default function ExpirySkew() {
       {/* header + switch */}
       <FolderCard title="Expiry Skew" icon={<Scale className="w-4 h-4" />} chip="Practice only" className="px-4 pb-4 flex flex-col items-center gap-3">
         <div className="text-center text-[11px] text-muted-foreground">Your own option-chain reading. It logs practice trades and never places an order.</div>
-        <div className="flex items-center gap-1 bg-popover rounded-xl p-1">
+        {/* THE MODE SWITCH (15 Dec 2026; Martin, with Expiry Skew's Off/Practice
+            and Telegram's Off/Practice/Live: "Add a proper background to the
+            switch ... change the switch design to a three way switch with a
+            design from the 1st image"). One look for both: a groove pressed
+            into the card ([data-mode-sw] in index.css) holding the chosen
+            option as a raised coloured pill. Every chosen option is bg-primary,
+            so it gets the coloured buttons' dome, rims and shade, and Off and
+            Live set --primary to their own colour on the button (rose, green)
+            so Live never reads as Practice. Telegram's Live was a flat
+            bg-emerald-500 with none of that. */}
+        <div data-mode-sw="" className="flex items-center gap-1 bg-popover rounded-full p-1">
           {[false, true].map(on => (
             <button key={String(on)} disabled={busy} onClick={() => setEnabled(on)}
-              className={cn('text-xs font-bold px-3 py-2 rounded-lg transition-colors disabled:opacity-40',
-                s.enabled === on ? (on ? 'bg-primary text-white' : 'bg-rose-500/80 text-white') : 'text-muted-foreground hover:text-foreground')}>
+              style={s.enabled === on && !on ? ({ '--primary': '#f43f5e' } as React.CSSProperties) : undefined}
+              className={cn('text-xs font-bold px-4 py-2 rounded-full transition-colors disabled:opacity-40',
+                s.enabled === on ? 'bg-primary text-white' : 'text-muted-foreground hover:text-foreground')}>
               {!on && <Power className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />}{on ? 'Practice' : 'Off'}
             </button>
           ))}
