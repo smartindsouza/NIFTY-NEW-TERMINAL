@@ -18340,7 +18340,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                   className={`flex-1 min-w-0 truncate text-left px-2.5 max-md:pl-3 max-md:pr-1 h-8 max-md:h-full text-xs font-mono font-bold transition-colors ${
                     !selectedInstrument ? 'text-primary max-md:text-foreground' : 'text-muted-foreground'}`}
                 >
-                  <span data-head="name">{indexLabel}</span>
+                  {/* data-text: the name again, for the bold ghost that keeps the
+                      name's place the same width on and off the pill (index.css,
+                      THE NAMES STAY PUT). */}
+                  <span data-head="name" data-text={indexLabel}>{indexLabel}</span>
                 </button>
                 <button
                   onClick={() => { setOptionMenuOpen(false); setIndexMenuOpen(o => !o); }}
@@ -18445,7 +18448,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                     className={`flex-1 min-w-0 truncate text-left px-2.5 max-md:pl-3 max-md:pr-1 h-8 max-md:h-full text-xs font-mono font-bold transition-colors ${
                       selectedInstrument ? 'text-primary max-md:text-foreground' : 'text-muted-foreground'}`}
                   >
-                    <span data-head="name">{optionTarget ? shortOptionName(optionTarget.tradingsymbol) : `Options (${tabCharts.length})`}</span>
+                    <span data-head="name" data-text={optionTarget ? shortOptionName(optionTarget.tradingsymbol) : `Options (${tabCharts.length})`}>{optionTarget ? shortOptionName(optionTarget.tradingsymbol) : `Options (${tabCharts.length})`}</span>
                   </button>
                   <button
                     onClick={() => { setIndexMenuOpen(false); setOptionMenuOpen(o => !o); }}

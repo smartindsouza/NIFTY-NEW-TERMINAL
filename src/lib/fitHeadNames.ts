@@ -31,6 +31,13 @@ function fit(head: HTMLElement) {
     name.style.removeProperty('font-size');
     if (!flat) return;
     let size = parseFloat(getComputedStyle(name).fontSize) || 12;
+    // Fitted as semibold, the weight it has on the pill, whichever state it
+    // is in: the name off the pill is lighter and narrower, and fitted at
+    // its own weight a long name came out a size bigger off the pill than
+    // on it, changing size (and so place) at every switch (Martin, 15 Dec
+    // 2026: "Keep the text and icons on the tab fixed"; index.css, THE NAMES
+    // STAY PUT). The weight is given back after measuring.
+    name.style.fontWeight = '600';
     // The text's own width against its box's, both to the fraction of a
     // pixel. scrollWidth and clientWidth are rounded to whole pixels, so
     // "BANK NIFTY 58500 PE" at 12.5px read as fitting (127 in 127) while
@@ -44,6 +51,7 @@ function fit(head: HTMLElement) {
       name.style.fontSize = `${size}px`;
     }
     range.detach();
+    name.style.removeProperty('font-weight');
   });
 }
 

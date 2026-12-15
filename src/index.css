@@ -3485,10 +3485,38 @@ html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: 
     html.neu body [data-flat-chart] [data-chart-head] [data-ctab] > button:has(> [data-head='name']) { flex: 0 1 auto !important; }
     html.neu body [data-flat-chart] [data-chart-head] [data-ctab] > button:last-child:not(:first-child) { margin-left: 8px !important; }
     html.neu body [data-flat-chart] [data-chart-head] [data-ctab] .lucide-chevron-down { width: 15px; height: 15px; stroke-width: 1.7; }
-    /* The name alone has no arrow and no pill's padding, so a whole contract
-       name ("NIFTY 26000 PE") fits beside the index's pill. */
-    html.neu body [data-flat-chart] [data-chart-head] [data-ctab][data-head-tab='off'] { padding: 0 !important; }
-    html.neu body [data-flat-chart] [data-chart-head] [data-ctab][data-head-tab='off'] > button:last-child:not(:first-child) { display: none !important; }
+    /* THE NAMES STAY PUT (15 Dec 2026). Martin, with the head both ways
+       round (SENSEX raised, then SENSEX 84800 CE raised): "When switching
+       between tabs the text moves a little. Keep the text and icons on the
+       tab fixed." Each name is centred in its place, and what was centred
+       changed with the pill: the name off the pill had no arrow (display:
+       none) and no pill's padding, so it was centred alone, and on the pill
+       the arrow and its gap joined it: the search icon and both names jumped
+       about 12pt sideways at every switch. And the name on the pill is
+       semibold, a little wider than off it.
+       Now a place is laid out the same on and off the pill: the arrow keeps
+       its room when it is not shown (hidden, not removed), the padding is
+       the pill's, and the name's box is always as wide as the name in
+       semibold (a hidden copy of it under the name, of no height, from
+       data-text), the name itself starting at the box's left. So the icon,
+       the name's first letter and the arrow's place do not move; only the
+       pill and the weight change. A long name is fitted at the semibold
+       width in both states too (lib/fitHeadNames.ts), so it is one size on
+       and off the pill. (The arrow was taken out on 14 Dec so "NIFTY 26000
+       PE" fitted beside the pill at 15px; the names are 12px since, and
+       what fits on the pill fits off it.) */
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab][data-head-tab='off'] > button:last-child:not(:first-child) { visibility: hidden !important; pointer-events: none; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab] [data-head='name'][data-text] { text-align: left !important; }
+    html.neu body [data-flat-chart] [data-chart-head] [data-ctab] [data-head='name'][data-text]::after {
+        content: attr(data-text);
+        display: block;
+        height: 0;
+        overflow: hidden;
+        visibility: hidden;
+        font-weight: 600;
+        white-space: nowrap;
+        pointer-events: none;
+    }
     /* The sparkle stands in the middle of the head's height, at his 395. */
     html.neu body [data-flat-chart] [data-chart-head] [data-head='context'] { align-self: center !important; margin-top: 0 !important; }
     /* The lists hang just under the pill. */
