@@ -4550,7 +4550,12 @@ const globalLogicalRangeCache: Record<string, any> = {};
 // So the range is remembered by the TIME of its left edge plus its width in
 // bars, and on restore the left edge is found again by time in the new data.
 // The same candles stay in view however the array has shifted underneath.
-type SavedRange = { from: number; to: number; fromTime?: number; liveEdge?: boolean };
+// `pad` is how far past the newest candle the right edge stood when the range
+// was saved. A view pinned to the live edge is put back as "this many bars
+// wide, this far past the newest one"; before `pad` that was worked out from a
+// bar count kept only while the chart was mounted, so it was lost with the
+// chart (see ALWAYS REMEMBERED, below).
+type SavedRange = { from: number; to: number; fromTime?: number; liveEdge?: boolean; pad?: number };
 function tagRangeWithTime(range: { from: number; to: number }, candles: any[]): SavedRange {
   const n = candles?.length || 0;
   if (!n) return { from: range.from, to: range.to };
@@ -4560,7 +4565,7 @@ function tagRangeWithTime(range: { from: number; to: number }, candles: any[]): 
   // Pinned to the live edge if the right edge is within a couple of bars of the
   // newest candle: that view should follow new candles rather than a fixed time.
   const liveEdge = range.to >= n - 2;
-  return { from: range.from, to: range.to, fromTime, liveEdge };
+  return { from: range.from, to: range.to, fromTime, liveEdge, pad: range.to - n };
 }
 function indexOfTime(candles: any[], time: number): number {
   // candles are time-ascending; binary search for the first bar at or after `time`
@@ -4574,12 +4579,45 @@ function indexOfTime(candles: any[], time: number): number {
   return ans;
 }
 
-// True only until the chart mounts for the first time this session. On that first
-// mount we always jump to the latest candles (today) and ignore any persisted
-// logical range, which is a stale bar-index window from a previous session and
-// would otherwise drop the user in the past. Restored ranges still apply on later
-// in-session rebuilds (timeframe/symbol switches).
+// True only until the chart mounts for the first time this session. A range
+// kept from a previous session is a stale bar-index window that could drop the
+// user in the past, so on that first mount the view always ends at the latest
+// candles; since 16 Dec 2026 it keeps the ZOOM it was left at (its width in
+// bars) rather than the default one. See ALWAYS REMEMBERED.
 let chartFirstLoadDone = false;
+
+// ALWAYS REMEMBERED (Martin, 16 Dec 2026: "Always remember the scalper x
+// adjusted chart sizes and zoom levels. Sometimes I go back to some other page
+// and when I come back to scalper x screen, the entire chart layout and zoom is
+// reset to default"). The zoom was kept per instrument and timeframe, and lost
+// three ways:
+//  1. A view at the live edge (nearly every view) was put back from a bar
+//     count held only while the chart was mounted. Coming back from another
+//     page that count was 0, the sum put the view thousands of bars past the
+//     data, it was thrown out as "off data" and the default zoom drawn.
+//  2. The first chart of a session ignored what was saved (above), then filed
+//     its default zoom over it. The home-screen app is restarted by the phone
+//     whenever it has been in the background for a while, so that is "sometimes".
+//  3. An option never opened before had nothing saved, and ScalperX opens a
+//     new strike most days: its chart came up at the default zoom.
+// So: `pad` on the saved range (1); the first load restores the zoom at the
+// live edge (2); and each pane also keeps the zoom it was last left at, per
+// timeframe, which a chart with nothing saved of its own starts from (3).
+function paneZoomKey(scalp: boolean, role: string | undefined, timeframe: string) {
+  return `zoom:${scalp ? 'sx' : 'page'}:${role || 'one'}_${timeframe}`;
+}
+// Filed at the END of the cache: persistLogicalRanges keeps the last twenty
+// keys, and a key written again used to keep its old place, so the chart used
+// every day was the first to be dropped once twenty others had been opened.
+function rememberRange(key: string, tagged: SavedRange, paneKey: string) {
+  delete globalLogicalRangeCache[key];
+  globalLogicalRangeCache[key] = tagged;
+  const span = tagged.to - tagged.from;
+  if (span > 1 && Number.isFinite(span)) {
+    delete globalLogicalRangeCache[paneKey];
+    globalLogicalRangeCache[paneKey] = { from: 0, to: span, liveEdge: true, pad: tagged.liveEdge && typeof tagged.pad === 'number' ? tagged.pad : 8 };
+  }
+}
 
 // Persist the X-axis (time zoom) across refreshes: hydrate the in-memory cache
 // from localStorage at load, and write it back (debounced) whenever it changes.
@@ -6825,7 +6863,15 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     return () => window.removeEventListener('terminal:open-option', onOpen as any);
   }, [isOptionPane]);
 
-  const cacheKey = `${selectedInstrument?.instrument_token}_${timeframe}`;
+  // SCALPERX KEEPS ITS OWN (16 Dec 2026; ALWAYS REMEMBERED, at the top of the
+  // file). The view was filed under the instrument and timeframe alone, so the
+  // chart page and ScalperX shared one entry for the same option: leaving
+  // ScalperX for the chart page, whose chart is another size and was left at
+  // another zoom, wrote the chart page's view over ScalperX's, and that is what
+  // ScalperX opened with next time. Each ScalperX chart (the index's and the
+  // option's) now has an entry of its own per timeframe, whichever option is
+  // on it, so the zoom set there is the zoom found there.
+  const cacheKey = scalp ? `sx:${paneRole || 'one'}_${timeframe}` : `${selectedInstrument?.instrument_token}_${timeframe}`;
   // The range subscriptions are created once per chart build and capture these
   // in a closure, so an instrument that resolves a moment later had its range
   // filed under the previous key and never read back. Refs are read at fire time.
@@ -6850,8 +6896,12 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     try { mainSeriesRef.current?.priceScale()?.applyOptions({ autoScale: true }); } catch (e) {}
   };
 
+  const paneKey = paneZoomKey(scalp, paneRole, timeframe);
+  const paneKeyRef = useRef(paneKey);
+  paneKeyRef.current = paneKey;
   useEffect(() => {
-    logicalRangeRef.current = globalLogicalRangeCache[cacheKey] || null;
+    // Its own saved view, or failing that the zoom this pane was last left at.
+    logicalRangeRef.current = globalLogicalRangeCache[cacheKey] || globalLogicalRangeCache[paneKey] || null;
     // The bar count belongs to the range; carrying one from the previous timeframe
     // made the live-edge shift meaningless (60 bars of 1h vs 400 bars of 5m).
     rangeBarCountRef.current = 0;
@@ -14187,9 +14237,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     const dataMatchesTf = typeof (chartData as any).timeframe !== 'number'
       || (chartData as any).timeframe === tfNow;
     if (!logicalRangeRef.current) { zoomDiag.decision = 'DEFAULT'; zoomDiag.reason = 'no saved range'; }
-    else if (isFirstChartLoad) { zoomDiag.decision = 'DEFAULT'; zoomDiag.reason = 'first load'; }
     else if (!dataMatchesTf) { zoomDiag.decision = 'DEFAULT'; zoomDiag.reason = 'tf mismatch'; }
-    if (logicalRangeRef.current && !isFirstChartLoad && dataMatchesTf) {
+    if (logicalRangeRef.current && dataMatchesTf) {
       try {
         // If the user was pinned to the live edge when the range was captured,
         // slide the window along by however many candles arrived, so the newest
@@ -14200,11 +14249,17 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
         const nextCount = candleData.length;
         const span = saved.to - saved.from;
         let from: number, to: number, shift = 0;
-        const pinned = saved.liveEdge ?? (prevCount > 0 && saved.to >= prevCount - 2);
+        // The first chart of a session always ends at the live edge, at the
+        // zoom it was left at (ALWAYS REMEMBERED, at the top of the file).
+        const pinned = isFirstChartLoad || (saved.liveEdge ?? (prevCount > 0 && saved.to >= prevCount - 2));
         if (pinned) {
           // Following the live edge: keep the same width, anchored to the NEWEST
           // candle, so new bars stay in view whatever happened to the front.
-          to = nextCount + Math.max(0, saved.to - prevCount);
+          // With no bar count from this mount (the chart has just come back),
+          // the gap past the newest candle is the one saved with the range.
+          const pad = prevCount > 0 ? Math.max(0, saved.to - prevCount)
+            : saved.liveEdge && typeof saved.pad === 'number' ? Math.max(0, Math.min(span, saved.pad)) : RIGHT_OFFSET;
+          to = nextCount + pad;
           from = to - span;
           shift = nextCount - prevCount;
         } else if (typeof saved.fromTime === 'number') {
@@ -14408,13 +14463,12 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     }));
     rsiSeries.setData(rsiData);
     
-    if (logicalRangeRef.current && !isFirstChartLoad) {
-      try {
-        rsiChart.timeScale().setVisibleLogicalRange(logicalRangeRef.current);
-      } catch (e) {}
-    } else {
-      focusRecentCandles(rsiChart, chartData.candles);
-    }
+    // The RSI pane shows the same bars as the chart above it, whatever that
+    // was just given (a restored view or the default one).
+    try {
+      const lrMain = mainChart.timeScale().getVisibleLogicalRange();
+      if (lrMain) rsiChart.timeScale().setVisibleLogicalRange(lrMain); else focusRecentCandles(rsiChart, chartData.candles);
+    } catch (e) { focusRecentCandles(rsiChart, chartData.candles); }
 
     const rsiLevels = [
       { price: rsiOversold1, color: hexToRgba(rsiOversoldColor, 0.45) },
@@ -14514,7 +14568,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
           timeScale2.setVisibleLogicalRange(range);
           const tagged = tagRangeWithTime(range, (chartDataRef.current?.candles) || chartData.candles);
           logicalRangeRef.current = tagged;
-          globalLogicalRangeCache[cacheKeyRef.current] = tagged;
+          rememberRange(cacheKeyRef.current, tagged, paneKeyRef.current);
           persistLogicalRanges();
         } catch(e) {}
         isSyncing = false;
@@ -14527,7 +14581,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
           timeScale1.setVisibleLogicalRange(range);
           const tagged = tagRangeWithTime(range, (chartDataRef.current?.candles) || chartData.candles);
           logicalRangeRef.current = tagged;
-          globalLogicalRangeCache[cacheKeyRef.current] = tagged;
+          rememberRange(cacheKeyRef.current, tagged, paneKeyRef.current);
           persistLogicalRanges();
         } catch(e) {}
         isSyncing = false;
