@@ -419,7 +419,19 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
     const key = `${chain?.expiryDate || ''}`;
     if (!el || !strikes.length || opened.current === key) return;
     opened.current = key;
-    el.scrollTop = Math.max(0, below * rowH + spotH / 2 - el.clientHeight / 2);
+    // A WHOLE ROW AT THE TOP (Martin, 15 Dec 2026, a picture of the chain just
+    // opened: "the top most strike price shown sits half behind its top card.
+    // Fix it to show it fully"). The list opened with the index's pill exactly
+    // in its middle, which leaves the top at any point of a row: the first
+    // strike was cut by the column names above it, its prices half gone. The
+    // top now comes to rest on the nearest row's edge, so the first row is
+    // whole; the index stays within half a row of the middle.
+    // The list must then keep still by itself: the browser's scroll anchoring
+    // (overflow-anchor, on the list below) moved it by a part of a row each
+    // time the index crossed a strike and its pill hopped a row, which cut
+    // the top row again a second after opening.
+    const centre = Math.max(0, below * rowH + spotH / 2 - el.clientHeight / 2);
+    el.scrollTop = rowTop(Math.min(strikes.length - 1, Math.round(centre / rowH)));
     if (!introRan.current) { introRan.current = true; markRowsOnScreen(boxRef.current); intro('rows'); }
   }, [strikes.length, below, chain?.expiryDate]);
   // THE CHAIN COMES UP FROM BELOW, ALL AT ONCE (Martin, 15 Dec 2026, with a
@@ -642,7 +654,7 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
         </div>
         {/* The list is a scroller of its own, so it must say for itself that only
             up and down is the browser's: what its parent says stops at it. */}
-        <div ref={listRef} data-chain="list" className="flex-1 min-h-0 overflow-y-auto overscroll-contain" style={{ touchAction: 'pan-y', paddingBottom: !wide && onClose ? (basket.on ? 62 : 'calc(64px + env(safe-area-inset-bottom))') : undefined }}>
+        <div ref={listRef} data-chain="list" className="flex-1 min-h-0 overflow-y-auto overscroll-contain" style={{ touchAction: 'pan-y', overflowAnchor: 'none', paddingBottom: !wide && onClose ? (basket.on ? 62 : 'calc(64px + env(safe-area-inset-bottom))') : undefined }}>
           {!strikes.length
             ? <LoadingBars variant="list" rows={8} className="px-4 py-4" label="Loading the option chain" />
             : (
