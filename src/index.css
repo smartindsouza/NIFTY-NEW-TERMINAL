@@ -3723,3 +3723,102 @@ html.neu [data-more-sheet] [data-more-ico][data-on] {
 html.neu.dark [data-more-sheet] [data-more-ico][data-on] {
     box-shadow: 3.6px 4px 9px rgba(0, 0, 0, 0.5), -2px -2.5px 7px rgba(255, 255, 255, 0.07) !important;
 }
+
+/* CANCEL AND OK IN THE INDICATOR SETTINGS ARE RAISED PILLS (Martin, 15 Dec
+   2026, with the Support/Resistance settings card: "make the cancel and ok
+   buttons of all indicator settings pill shaped and neumorphic design").
+   They were small rounded rectangles: Ok a flat block of the accent, Cancel
+   bare text with no shape at all. Both are pills now (rounded-full, in
+   AdvancedChart.tsx). Ok takes the accent buttons' domed finish from the
+   rule for every button.bg-primary; Cancel, which has no fill, stands up off
+   the card by a shade and a glow like the theme's other uncoloured buttons,
+   and is pressed in while it is held. !important because the light theme
+   strips every shadow that is not. */
+html.neu [data-ind-cancel] {
+    background: var(--card) !important;
+    border-color: transparent !important;
+    box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow), var(--neu-btn-hi, inset 0 0 0 transparent) !important;
+}
+html.neu [data-ind-cancel]:active {
+    box-shadow: inset 2px 2px 5px var(--neu-shade), inset -2px -2px 5px var(--neu-glow) !important;
+}
+/* (room for the two pills' shadows: the foot of the card had 8px between them) */
+html.neu :is([data-ind-settings], [data-box-footer]) :is(div:has(> [data-ind-cancel])) { gap: 14px; }
+
+/* THE H LEVELS CARD'S CONTENTS ARE NEUMORPHIC (Martin, 15 Dec 2026, with the
+   card open: "change this H levels cards contents to neumorphism except for
+   the outer card"). Its three zone boxes were flat tinted panels with a
+   coloured outline (red, the accent, green), and its six number fields
+   white boxes with a coloured outline: the old theme's look inside a
+   neumorphic card. Now each zone box is a raised tile of the card's own
+   colour (a shade down-right, a glow up-left, no outline, no tint), a
+   rectangle with curved corners since it holds several lines; and each
+   field is a well pressed into its tile, a pill since it holds one line.
+   The zones keep their colour where it says which is which: the dot and
+   the heading. The outer card is as it was. */
+html.neu [data-hlevels-card] .space-y-3 > .rounded-lg {
+    background: var(--card) !important;
+    border-color: transparent !important;
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: 4px 4px 8px var(--neu-shade), -4px -4px 8px var(--neu-glow), var(--neu-btn-hi, inset 0 0 0 transparent) !important;
+}
+html.neu [data-hlevels-card] .space-y-3 { row-gap: 0; }
+html.neu [data-hlevels-card] .space-y-3 > .rounded-lg + .rounded-lg { margin-top: 18px; }
+html.neu [data-hlevels-card] input[type='number'] {
+    background: var(--card) !important;
+    border-color: transparent !important;
+    border-radius: 9999px;
+    padding-inline: 14px;
+    box-shadow: inset 2px 2px 5px var(--neu-shade), inset -2px -2px 5px var(--neu-glow) !important;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+html.neu [data-hlevels-card] input[type='number']::-webkit-inner-spin-button,
+html.neu [data-hlevels-card] input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+html.neu [data-hlevels-card] input[type='number']:focus {
+    box-shadow: inset 2px 2px 5px var(--neu-shade), inset -2px -2px 5px var(--neu-glow), 0 0 0 1.5px color-mix(in srgb, var(--primary) 55%, transparent) !important;
+}
+
+/* NOTHING ACROSS THE FOOT OF THE H LEVELS CARD (Martin, 15 Dec 2026, with
+   the card's foot ringed: "Remove these bottom lines and colors that block
+   the green zone card at the bottom"). Under the list of zones the Cancel /
+   Ok row had a line along its top and a band of its own shade, so the tile
+   that the list was scrolled to ran in under a line and a strip of colour.
+   The row has no line and no fill now: it is just the card. The list is
+   taller (it was 60% of the screen, which cut the third tile on a phone;
+   now it is the screen less the room the card's head, its foot and the
+   bottom bar need), still scrolls for what lies below the zones (line
+   thickness, style, the 50% levels), and has room under its last row for a
+   tile's shadow. */
+html.neu [data-hlevels-card] > .overflow-y-auto {
+    max-height: calc(100dvh - 300px);
+    padding-bottom: 22px;
+}
+html.neu [data-hlevels-card] > div:has(> [data-ind-cancel]) {
+    border-top: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    margin-top: 0;
+}
+/* Its two three-way switches (line thickness, line style) were a row of
+   flat boxes with the chosen one a block of the accent. Each is now a
+   groove pressed into the card, a pill, and the chosen one a raised pill
+   in the accent inside it, like the theme's other switches. */
+html.neu [data-hlevels-card] .flex.border.rounded.overflow-hidden {
+    background: var(--card) !important;
+    border-radius: 9999px;
+    padding: 4px;
+    gap: 4px;
+    box-shadow: inset 2px 2px 5px var(--neu-shade), inset -2px -2px 5px var(--neu-glow) !important;
+}
+html.neu [data-hlevels-card] .flex.border.rounded.overflow-hidden > div {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 9999px;
+    box-shadow: none !important;
+}
+html.neu [data-hlevels-card] .flex.border.rounded.overflow-hidden > div.bg-primary {
+    background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 82%, white), var(--primary) 55%, color-mix(in srgb, var(--primary) 85%, black)) !important;
+    box-shadow: 2px 2px 5px var(--neu-shade), inset 0 1px 0 color-mix(in srgb, white 40%, transparent) !important;
+}

@@ -906,7 +906,7 @@ function LineEditorModal({
     // 2026; Martin: "whenever i tap on any part of the chart, any list or setting
     // that was open has to disappear"). This one and the H Levels box were the
     // two that stayed until their own Cancel was found. Closing is Cancel.
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+    <IndOverlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClose={onClose}>
       <div ref={cardRef} data-line-card="" className="bg-card border border-0 rounded-lg w-full max-w-[400px] overflow-visible flex flex-col animate-in zoom-in-95 duration-200 relative" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-0">
           <div className="flex items-center gap-2">
@@ -1016,12 +1016,12 @@ function LineEditorModal({
             has one. */}
         <div data-line-card-foot="" className="flex items-center justify-end p-4 border-t border-0 bg-muted rounded-b-lg">
            <div className="flex gap-2">
-             <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded text-foreground transition-colors">Cancel</button>
-             <button onClick={() => onApply(price, color, lineWidth, lineStyle, labelVisible, title, alertOn)} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors font-medium">Ok</button>
+             <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded-full text-foreground transition-colors" data-ind-cancel="">Cancel</button>
+             <button onClick={() => onApply(price, color, lineWidth, lineStyle, labelVisible, title, alertOn)} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded-full transition-colors font-medium">Ok</button>
            </div>
         </div>
       </div>
-    </div>
+    </IndOverlay>
   );
 }
 
@@ -1105,7 +1105,7 @@ function PositionEditorModal({ kind, value, onApply, onClose }: {
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" data-pos-settings={kind} onClick={onClose}>
+    <IndOverlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" kind={kind} onClose={onClose}>
       <div ref={cardRef} className="bg-card border border-0 rounded-lg w-full max-w-[400px] overflow-visible flex flex-col animate-in zoom-in-95 duration-200 relative" onClick={(ev) => ev.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-0">
           <div className="flex items-center gap-2">
@@ -1162,12 +1162,12 @@ function PositionEditorModal({ kind, value, onApply, onClose }: {
             position's tool bar removes it. */}
         <div className="flex items-center justify-end p-4 border-t border-0 bg-muted rounded-b-lg">
            <div className="flex gap-2">
-             <button onClick={onClose} data-pos-cancel="" className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded text-foreground transition-colors">Cancel</button>
-             <button onClick={apply} data-pos-apply="" disabled={!!error} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors font-medium disabled:opacity-50">Ok</button>
+             <button onClick={onClose} data-pos-cancel="" className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded-full text-foreground transition-colors" data-ind-cancel="">Cancel</button>
+             <button onClick={apply} data-pos-apply="" disabled={!!error} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded-full transition-colors font-medium disabled:opacity-50">Ok</button>
            </div>
         </div>
       </div>
-    </div>
+    </IndOverlay>
   );
 }
 
@@ -1373,6 +1373,34 @@ const SCALP_NAME_LINE: React.CSSProperties = {
   backgroundImage: 'linear-gradient(currentColor, currentColor)', backgroundRepeat: 'no-repeat',
   backgroundSize: '100% 0.5px', backgroundPosition: '0 15.6px',
 };
+
+// THE INDICATOR SETTINGS CARD STANDS OVER THE WHOLE SCREEN (15 Dec 2026).
+// Martin, with OI Bars Settings half under the "Your Positions" card and
+// sliding up with the page: "The indicator settings card appears below the
+// other cards when scrolling. So bring it above them and prevent screen
+// scrolling when the indicator settings card is displayed." Each settings
+// card was a position:fixed layer written inside the chart page, and a fixed
+// layer is only fixed to the screen while none of its ancestors is a frame
+// for it: the page's raised shapes are (a filter or a transform makes an
+// element the frame for its fixed children, and gives it a stacking order of
+// its own), so the card was fixed to the page instead, moved with it, and
+// the cards further down the page were drawn over it. Now every one of them
+// is drawn on the document's body, outside the page, where fixed means the
+// screen and nothing in the page can be above it; and while one is open the
+// page behind does not scroll (the lock is counted, so two open at once
+// cannot let it go early, and what was there before is put back).
+let indOverlayLocks = 0, indOverlayWas: [string, string] = ['', ''];
+function IndOverlay({ onClose, children, className, kind }: { onClose: () => void; children: React.ReactNode; className?: string; kind?: string }) {
+  useEffect(() => {
+    const h = document.documentElement, b = document.body;
+    if (indOverlayLocks++ === 0) { indOverlayWas = [h.style.overflow, b.style.overflow]; h.style.overflow = 'hidden'; b.style.overflow = 'hidden'; }
+    return () => { if (--indOverlayLocks === 0) { h.style.overflow = indOverlayWas[0]; b.style.overflow = indOverlayWas[1]; } };
+  }, []);
+  return createPortal(
+    <div data-ind-settings="" data-pos-settings={kind} className={(className || 'fixed inset-0 z-[100] flex items-center justify-center bg-transparent p-4 animate-in fade-in duration-250') + ' overscroll-contain'} onClick={onClose}>
+      {children}
+    </div>, document.body);
+}
 
 // Draws its children inside `to` when there is one, and where they are written
 // when there is not. It is how a list that belongs to the chart's tool bar is
@@ -2596,7 +2624,7 @@ function BBEditorModal({
   const [color, setColor] = useState(initialColor);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4 animate-in fade-in duration-250" onClick={onClose}>
+    <IndOverlay onClose={onClose}>
       <div 
         className="bg-card border border-0 rounded-lg w-full max-w-[320px] overflow-visible flex flex-col pt-1 relative"
         onClick={e => e.stopPropagation()}
@@ -2652,11 +2680,11 @@ function BBEditorModal({
         </div>
 
         <div className="flex items-center justify-end p-4 border-t border-0 bg-muted gap-2 mt-2">
-          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded text-foreground transition-colors">Cancel</button>
-          <button onClick={() => onApply(period, stdDev, color)} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors font-medium">Ok</button>
+          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded-full text-foreground transition-colors" data-ind-cancel="">Cancel</button>
+          <button onClick={() => onApply(period, stdDev, color)} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded-full transition-colors font-medium">Ok</button>
         </div>
       </div>
-    </div>
+    </IndOverlay>
   );
 }
 
@@ -2667,7 +2695,7 @@ function LineIndicatorModal({ title, lines, onClose, onApply }: { title: string;
   const [ls, setLs] = useState<LineSetting[]>(lines);
   const set = (i: number, patch: Partial<LineSetting>) => setLs((cur) => cur.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4 animate-in fade-in duration-250" onClick={onClose}>
+    <IndOverlay onClose={onClose}>
       <div className="bg-card border border-0 rounded-lg w-full max-w-[320px] overflow-visible flex flex-col pt-1 relative" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-0">
           <h2 className="text-lg font-medium text-foreground">{title}</h2>
@@ -2689,11 +2717,11 @@ function LineIndicatorModal({ title, lines, onClose, onApply }: { title: string;
           ))}
         </div>
         <div className="flex items-center justify-end p-4 border-t border-0 bg-muted gap-2 mt-2">
-          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded text-foreground transition-colors">Cancel</button>
-          <button onClick={() => onApply(ls)} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors font-medium">Ok</button>
+          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded-full text-foreground transition-colors" data-ind-cancel="">Cancel</button>
+          <button onClick={() => onApply(ls)} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded-full transition-colors font-medium">Ok</button>
         </div>
       </div>
-    </div>
+    </IndOverlay>
   );
 }
 
@@ -2729,7 +2757,7 @@ function OiBarsEditorModal({
   }, [maxBarWidth, gap, barThickness, callColor, putColor, onChange]);
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-transparent p-4 animate-in fade-in duration-250" onClick={onClose}>
+    <IndOverlay onClose={onClose}>
       <div 
         className="bg-card border border-0 rounded-lg w-full max-w-[320px] overflow-visible flex flex-col pt-1 relative"
         onClick={e => e.stopPropagation()}
@@ -2810,11 +2838,11 @@ function OiBarsEditorModal({
         </div>
 
         <div className="flex items-center justify-end p-4 border-t border-0 bg-muted gap-2 mt-2">
-          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded text-foreground transition-colors">Cancel</button>
-          <button onClick={() => onApply(maxBarWidth, gap, barThickness, callColor, putColor)} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors font-medium">Ok</button>
+          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded-full text-foreground transition-colors" data-ind-cancel="">Cancel</button>
+          <button onClick={() => onApply(maxBarWidth, gap, barThickness, callColor, putColor)} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded-full transition-colors font-medium">Ok</button>
         </div>
       </div>
-    </div>
+    </IndOverlay>
   );
 }
 
@@ -3102,7 +3130,7 @@ function BreakerSettingsModal({ value, onChange, onClose, onApply }: {
   );
   const sec = (t: string) => <div className="pt-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{t}</div>;
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-3" onClick={onClose}>
+    <IndOverlay className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-3" onClose={onClose}>
       <div className="bg-card border border-border rounded-xl w-full max-w-[400px] max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <h2 className="text-base font-semibold">Breaker Blocks & Liquidity Grabs</h2>
@@ -3129,12 +3157,12 @@ function BreakerSettingsModal({ value, onChange, onClose, onApply }: {
         <div className="flex justify-between gap-2 px-4 py-3 border-t border-border">
           <button onClick={() => onChange({ ...BL_DEFAULTS })} className="px-3 h-9 rounded-md text-sm text-muted-foreground hover:text-foreground">Defaults</button>
           <div className="flex gap-2">
-            <button onClick={onClose} className="px-3 h-9 rounded-md bg-muted text-sm">Cancel</button>
-            <button onClick={onApply} className="px-4 h-9 rounded-md bg-primary text-primary-foreground text-sm font-semibold">OK</button>
+            <button onClick={onClose} data-ind-cancel="" className="px-4 h-9 rounded-full bg-transparent text-sm">Cancel</button>
+            <button onClick={onApply} className="px-4 h-9 rounded-full bg-primary text-primary-foreground text-sm font-semibold">OK</button>
           </div>
         </div>
       </div>
-    </div>
+    </IndOverlay>
   );
 }
 
@@ -3195,7 +3223,7 @@ function InstitutionalLevelsEditorModal({ value, onChange, onClose, onApply }: {
     </div>
   );
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-transparent p-4 animate-in fade-in duration-250" onClick={onClose}>
+    <IndOverlay onClose={onClose}>
       <div className="bg-card border border-0 rounded-lg w-full max-w-[380px] max-h-[88vh] flex flex-col pt-1 relative" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-0">
           <h2 className="text-lg font-medium text-foreground">Institutional Levels</h2>
@@ -3266,12 +3294,12 @@ function InstitutionalLevelsEditorModal({ value, onChange, onClose, onApply }: {
         <div className="flex items-center justify-between p-4 border-t border-0 bg-muted gap-2">
           <button onClick={() => onChange({ ...IL_DEFAULTS })} className="px-3 py-1.5 text-sm bg-transparent border border-border rounded text-foreground/80 hover:text-foreground">Defaults</button>
           <div className="flex gap-2">
-            <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded text-foreground transition-colors">Cancel</button>
-            <button onClick={onApply} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors font-medium">Ok</button>
+            <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded-full text-foreground transition-colors" data-ind-cancel="">Cancel</button>
+            <button onClick={onApply} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded-full transition-colors font-medium">Ok</button>
           </div>
         </div>
       </div>
-    </div>
+    </IndOverlay>
   );
 }
 
@@ -3282,7 +3310,7 @@ function SessionBreaksEditorModal({ onClose, value, onChange, onApply }: {
   onApply: () => void,
 }) {
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-transparent p-4 animate-in fade-in duration-250" onClick={onClose}>
+    <IndOverlay onClose={onClose}>
       <div className="bg-card border border-0 rounded-lg w-full max-w-[320px] overflow-visible flex flex-col pt-1 relative" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-0">
           <h2 className="text-lg font-medium text-foreground">Session Breaks</h2>
@@ -3323,11 +3351,11 @@ function SessionBreaksEditorModal({ onClose, value, onChange, onApply }: {
           </button>
         </div>
         <div className="flex items-center justify-end p-4 border-t border-0 bg-muted gap-2 mt-2">
-          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded text-foreground transition-colors">Cancel</button>
-          <button onClick={onApply} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors font-medium">Ok</button>
+          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded-full text-foreground transition-colors" data-ind-cancel="">Cancel</button>
+          <button onClick={onApply} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded-full transition-colors font-medium">Ok</button>
         </div>
       </div>
-    </div>
+    </IndOverlay>
   );
 }
 
@@ -3358,7 +3386,7 @@ function DirectionalZonesEditorModal({
     ['old_external_tapped', 'Tapped zone'],
   ];
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-transparent p-4 animate-in fade-in duration-250" onClick={onClose}>
+    <IndOverlay onClose={onClose}>
       <div
         className="bg-card border border-0 rounded-lg w-full max-w-[320px] overflow-visible flex flex-col pt-1 relative"
         onClick={e => e.stopPropagation()}
@@ -3417,11 +3445,11 @@ function DirectionalZonesEditorModal({
         </div>
 
         <div className="flex items-center justify-end p-4 border-t border-0 bg-muted gap-2 mt-2">
-          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded text-foreground transition-colors">Cancel</button>
-          <button onClick={() => onApply(style)} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors font-medium">Ok</button>
+          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded-full text-foreground transition-colors" data-ind-cancel="">Cancel</button>
+          <button onClick={() => onApply(style)} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded-full transition-colors font-medium">Ok</button>
         </div>
       </div>
-    </div>
+    </IndOverlay>
   );
 }
 
@@ -3504,7 +3532,7 @@ function RsiEditorModal({
   }, [color, lineWidth, lineStyle, smaLineWidth, smaLineStyle, overbought1, overbought2, oversold1, oversold2, smaColor, overboughtColor, oversoldColor, onChange]);
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-transparent p-4 animate-in fade-in duration-250" onClick={onClose}>
+    <IndOverlay onClose={onClose}>
       <div 
         className="bg-card border border-0 rounded-lg w-full max-w-[420px] overflow-visible flex flex-col pt-1 relative text-foreground"
         onClick={e => e.stopPropagation()}
@@ -3636,16 +3664,16 @@ function RsiEditorModal({
         </div>
 
         <div className="flex items-center justify-end p-4 border-t border-0 bg-muted gap-2">
-          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded text-foreground transition-colors">Cancel</button>
+          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded-full text-foreground transition-colors" data-ind-cancel="">Cancel</button>
           <button 
             onClick={() => onApply(color, lineWidth, lineStyle, smaLineWidth, smaLineStyle, overbought1, overbought2, oversold1, oversold2, smaColor, overboughtColor, oversoldColor)} 
-            className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors font-medium"
+            className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded-full transition-colors font-medium"
           >
             Ok
           </button>
         </div>
       </div>
-    </div>
+    </IndOverlay>
   );
 }
 
@@ -3700,8 +3728,8 @@ function HLevelsEditorModal({
 
   return (
     // A tap outside closes it (see the line editor's box: the same rule).
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4 animate-in fade-in duration-250" onClick={onClose}>
-      <div className="bg-card border border-0 rounded-lg w-full max-w-[420px] overflow-visible flex flex-col animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+    <IndOverlay onClose={onClose}>
+      <div data-hlevels-card="" className="bg-card border border-0 rounded-lg w-full max-w-[420px] overflow-visible flex flex-col animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-0">
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-medium text-foreground">H Levels Settings</h2>
@@ -3902,16 +3930,16 @@ function HLevelsEditorModal({
         </div>
 
         <div className="flex items-center justify-end p-4 border-t border-0 bg-muted gap-2 mt-2">
-          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded text-foreground transition-colors font-sans">Cancel</button>
+          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded-full text-foreground transition-colors" data-ind-cancel="">Cancel</button>
           <button 
             onClick={() => onApply(levels, lineStyle, lineWidth, showFifty, fiftyColor)} 
-            className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors font-medium font-sans"
+            className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded-full transition-colors font-medium font-sans"
           >
             Ok
           </button>
         </div>
       </div>
-    </div>
+    </IndOverlay>
   );
 }
 
@@ -3936,7 +3964,7 @@ function PdhPdlEditorModal({
   const [lineStyle, setLineStyle] = useState(initialLineStyle);
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-transparent p-4 animate-in fade-in duration-250" onClick={onClose}>
+    <IndOverlay onClose={onClose}>
       <div 
         className="bg-card border border-0 rounded-lg w-full max-w-[320px] overflow-visible flex flex-col pt-1 relative"
         onClick={e => e.stopPropagation()}
@@ -3980,11 +4008,11 @@ function PdhPdlEditorModal({
         </div>
 
         <div className="flex items-center justify-end p-4 border-t border-0 bg-muted gap-2 mt-2">
-          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded text-foreground transition-colors">Cancel</button>
-          <button onClick={() => onApply(pdhColor, pdlColor, lineWidth, lineStyle)} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors font-medium">Ok</button>
+          <button onClick={onClose} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded-full text-foreground transition-colors" data-ind-cancel="">Cancel</button>
+          <button onClick={() => onApply(pdhColor, pdlColor, lineWidth, lineStyle)} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded-full transition-colors font-medium">Ok</button>
         </div>
       </div>
-    </div>
+    </IndOverlay>
   );
 }
 
@@ -4021,7 +4049,7 @@ function SnREditorModal({
   const [lineStyle, setLineStyle] = useState(initialLineStyle);
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-transparent p-4 animate-in fade-in duration-250" onClick={onClose}>
+    <IndOverlay onClose={onClose}>
       <div 
         className="bg-card border border-0 rounded-lg w-full max-w-[320px] overflow-visible flex flex-col pt-1"
         onClick={e => e.stopPropagation()}
@@ -4060,16 +4088,16 @@ function SnREditorModal({
         </div>
 
         <div className="flex bg-muted p-4 gap-2 border-t border-0 mt-2">
-          <button onClick={onClose} className="flex-1 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded text-foreground transition-colors">Cancel</button>
+          <button onClick={onClose} className="flex-1 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded-full text-foreground transition-colors" data-ind-cancel="">Cancel</button>
           <button 
-            className="flex-1 py-1.5 rounded bg-primary text-primary-foreground hover:bg-primary/90 font-medium text-sm transition-colors"
+            className="flex-1 py-1.5 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-medium text-sm transition-colors"
             onClick={() => onApply(supportColor, resistanceColor, lineWidth, lineStyle)}
           >
             Ok
           </button>
         </div>
       </div>
-    </div>
+    </IndOverlay>
   );
 }
 
@@ -11487,8 +11515,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   };
   const BoxFooter = ({ name }: { name: string }) => (
     <div data-box-footer={name} className="mt-4 flex justify-end gap-2">
-      <button type="button" onClick={() => cancelEdit(name)} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded text-foreground transition-colors">Cancel</button>
-      <button type="button" onClick={() => editBoxes[name]?.close()} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded transition-colors font-medium">Ok</button>
+      <button type="button" onClick={() => cancelEdit(name)} className="px-4 py-1.5 text-sm bg-transparent border border-0 hover:bg-accent hover:text-accent-foreground rounded-full text-foreground transition-colors" data-ind-cancel="">Cancel</button>
+      <button type="button" onClick={() => editBoxes[name]?.close()} className="px-4 py-1.5 text-sm bg-primary text-primary-foreground hover:bg-primary/90 rounded-full transition-colors font-medium">Ok</button>
     </div>
   );
 
@@ -21677,8 +21705,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
           and left the controls squeezed into the menu's width. Each opens as its
           own box now, like the older indicators already did. */}
       {isEditingOpeningRange && (
-        <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4"
-             onClick={() => cancelEdit('OpeningRange')}>
+        <IndOverlay className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4" onClose={() => cancelEdit('OpeningRange')}>
           <div className="w-full md:max-w-sm rounded-t-2xl md:rounded-xl border border-border bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-4 max-h-[75vh] overflow-y-auto"
                onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
@@ -21712,11 +21739,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             </div>
             <BoxFooter name="OpeningRange" />
           </div>
-        </div>
+        </IndOverlay>
       )}
       {isEditingStruct && (
-        <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4"
-             onClick={() => cancelEdit('Struct')}>
+        <IndOverlay className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4" onClose={() => cancelEdit('Struct')}>
           <div className="w-full md:max-w-sm rounded-t-2xl md:rounded-xl border border-border bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-4 max-h-[75vh] overflow-y-auto"
                onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
@@ -21773,11 +21799,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             </div>
             <BoxFooter name="Struct" />
           </div>
-        </div>
+        </IndOverlay>
       )}
       {isEditingFvg && (
-        <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4"
-             onClick={() => cancelEdit('Fvg')}>
+        <IndOverlay className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4" onClose={() => cancelEdit('Fvg')}>
           <div className="w-full md:max-w-sm rounded-t-2xl md:rounded-xl border border-border bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-4 max-h-[75vh] overflow-y-auto"
                onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
@@ -21823,11 +21848,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             </div>
             <BoxFooter name="Fvg" />
           </div>
-        </div>
+        </IndOverlay>
       )}
       {isEditingDsZones && (
-        <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4"
-             onClick={() => cancelEdit('DsZones')}>
+        <IndOverlay className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4" onClose={() => cancelEdit('DsZones')}>
           <div className="w-full md:max-w-sm rounded-t-2xl md:rounded-xl border border-border bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-4 max-h-[75vh] overflow-y-auto"
                onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
@@ -21850,11 +21874,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             </div>
             <BoxFooter name="DsZones" />
           </div>
-        </div>
+        </IndOverlay>
       )}
       {isEditingLevelAlerts && (
-        <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4"
-             onClick={() => cancelEdit('LevelAlerts')}>
+        <IndOverlay className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4" onClose={() => cancelEdit('LevelAlerts')}>
           <div className="w-full md:max-w-sm rounded-t-2xl md:rounded-xl border border-border bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-4 max-h-[75vh] overflow-y-auto"
                onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
@@ -21889,11 +21912,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             </div>
             <BoxFooter name="LevelAlerts" />
           </div>
-        </div>
+        </IndOverlay>
       )}
       {isEditingZoneTapAlerts && (
-        <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4"
-             onClick={() => cancelEdit('ZoneTapAlerts')}>
+        <IndOverlay className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4" onClose={() => cancelEdit('ZoneTapAlerts')}>
           <div className="w-full md:max-w-sm rounded-t-2xl md:rounded-xl border border-border bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-4 max-h-[75vh] overflow-y-auto"
                onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
@@ -21916,11 +21938,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             </div>
             <BoxFooter name="ZoneTapAlerts" />
           </div>
-        </div>
+        </IndOverlay>
       )}
       {isEditingBreakoutAlerts && (
-        <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4"
-             onClick={() => cancelEdit('BreakoutAlerts')}>
+        <IndOverlay className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4" onClose={() => cancelEdit('BreakoutAlerts')}>
           <div className="w-full md:max-w-sm rounded-t-2xl md:rounded-xl border border-border bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-4 max-h-[75vh] overflow-y-auto"
                onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
@@ -21944,11 +21965,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             </div>
             <BoxFooter name="BreakoutAlerts" />
           </div>
-        </div>
+        </IndOverlay>
       )}
       {isEditingVolume && (
-        <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4"
-             onClick={() => cancelEdit('Volume')}>
+        <IndOverlay className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-black/60 p-0 md:p-4" onClose={() => cancelEdit('Volume')}>
           <div className="w-full md:max-w-sm rounded-t-2xl md:rounded-xl border border-border bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-4 max-h-[75vh] overflow-y-auto"
                onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
@@ -21980,7 +22000,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             <p className="text-[9px] text-muted-foreground/70 mt-1">Shared with candle colours</p>
             <BoxFooter name="Volume" />
           </div>
-        </div>
+        </IndOverlay>
       )}
 
       {/* THE OPTION REALITY STRIP IS GONE (16 Nov 2026, Martin: "remove the In the
