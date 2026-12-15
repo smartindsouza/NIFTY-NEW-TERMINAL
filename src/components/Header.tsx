@@ -585,7 +585,7 @@ export function Header() {
 // across for each pt down) and are as far apart at mid-height as the tab is
 // wide; the top corners are big and round. At the foot each side turns out
 // in a round corner, which is the panel's own corner there (17pt along by 15
-// up on the left, 13 by 9 on the right), onto the panel's bottom edge. That
+// up on the left, 19 by 19 on the right), onto the panel's bottom edge. That
 // edge is 3.1pt above the bar's: under it, all along the bar, a strip of the
 // floor shows, shaded, and darkest beside each foot. The feet were first
 // drawn sweeping right out through the bar's bottom edge, which is how the
@@ -772,16 +772,29 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
       // foot, where the panel ends in a round corner of its own. The feet
       // are not alike in his picture and are drawn as they are there: the
       // left one leaves the side 15pt up and meets the panel's bottom edge
-      // 17pt along, the right one is tighter (9 and 13pt).
+      // 17pt along, the right one a round 19 by 19 (see THE RIGHT FOOT).
       const c = (shape.a + shape.b) / 2, tabW = shape.b - shape.a, half = tabW * 0.48;
       const LEAN = 0.182;
+      // THE RIGHT FOOT IS A BIG ROUND CORNER (15 Dec 2026). Martin, with his
+      // picture and his screen side by side, the right foot circled on each:
+      // "The marked area does not match exactly with the first image." It
+      // was drawn as a tight corner (9pt up the wall, 13pt along), read off
+      // the picture enlarged, where the dark line beyond the wall seems to
+      // run straight nearly to the bottom. At the size his phone shows it,
+      // the Home panel's corner there is plainly round: the wall stands
+      // straight to about the level of the tab's label and then sweeps round
+      // into the panel's bottom edge, and the tight corner read as the wall
+      // dropping straight down with a small hook at its foot. Drawn at 13,
+      // 15, 17, 19 and 21pt and set beside his picture at his phone's size,
+      // 19 is the one that matches.
+      const RFOOT = 19;
       const dTop = half - LEAN * (mid - top), dFoot = half + LEAN * (bot - mid);
       const Ltop = [c - dTop, top], Lfoot = [c - dFoot, bot], Rtop = [c + dTop, top], Rfoot = [c + dFoot, bot];
       const rT = Math.min(16.6 * u, dTop * 0.98);
       // (the first tab's left foot has the More button beside it, and no
       // room to sweep as far: it stops short of the bar's round end)
       const k1 = corner([Lfoot[0] - 99, bot], Lfoot, Ltop, Math.max(6 * u, Math.min(17 * u, Lfoot[0] - startX)), 15 * u), k2 = corner(Lfoot, Ltop, Rtop, rT);
-      const k3 = corner(Ltop, Rtop, Rfoot, rT), k4 = corner(Rtop, Rfoot, [Rfoot[0] + 99, bot], 9 * u, 13 * u);
+      const k3 = corner(Ltop, Rtop, Rfoot, rT), k4 = corner(Rtop, Rfoot, [Rfoot[0] + 99, bot], RFOOT * u, RFOOT * u);
       // THE LAST TAB (12 Dec 2026; "Modify the design to this when the flow
       // icon is indicated. Match it exactly with this image"): one smooth S
       // from the bottom to the top, its middle standing at the tab's left
