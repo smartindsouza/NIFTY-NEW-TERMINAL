@@ -4,90 +4,145 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fundamentals</title>
-<meta name="theme-color" content="#0b0b0b">
+<meta name="theme-color" content="#272a31">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap">
+<script>
+// The terminal's theme and accent, from the frame's address (see NEUMORPHIC, below).
+(function () {
+  var p = new URLSearchParams(location.search), th = p.get('theme'), ac = p.get('accent');
+  if (th === 'light') document.documentElement.dataset.theme = 'light';
+  if (ac && /^#[0-9a-f]{3,8}$/i.test(ac)) document.documentElement.style.setProperty('--acc', ac);
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
 <style>
+/* NEUMORPHIC, LIKE THE TERMINAL (15 Dec 2026). Martin, with screenshots of this
+   page in the terminal and a mock-up: "They don't use neumorphism currently.
+   Change its look as shown ... keep the fonts as font size similar to the other
+   screens of the app ... The search bar should be pill shaped". The terminal
+   passes its theme (?theme=dark|light) and accent (?accent=#hex) in the frame's
+   address; on its own the page is the dark theme with the green accent. The
+   colours are the terminal's own (src/index.css, html.neu.dark / .light): page
+   and cards one colour, cards raised off it by a shade below right and a glow
+   above left, the search field and the score ring's track pressed in, chips
+   and tabs raised pills, the chosen tab in the accent. Type is Manrope at the
+   terminal's sizes: card titles 14px, figures 15px, labels 11px, notes 12px. */
 :root{
   color-scheme:dark;
-  --page:#0b0b0b; --surface:#191919; --surface2:#222; --line:#303030;
-  --ink:#efefef; --ink2:#9c9c9c;
+  --page:#272a31; --card:#272a31; --ink:#f1f5f9; --ink2:#a7b0be;
+  --line:rgba(255,255,255,.06); --grid:rgba(255,255,255,.07);
+  --shade:rgba(0,0,0,.45); --glow:rgba(255,255,255,.07);
+  --acc:#2f9e5b;
   --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05;
-  --good:#0aac23; --warn:#fbb315; --bad:#dc3c3d;
-  --r:12px;
+  --good:#22c55e; --warn:#fbb315; --bad:#f05252;
+  --r:18px;
+}
+html[data-theme=light]{
+  color-scheme:light;
+  --page:#e4e8ee; --card:#e4e8ee; --ink:#101828; --ink2:#64748b;
+  --line:rgba(163,177,198,.35); --grid:rgba(100,116,139,.18);
+  --shade:rgba(163,177,198,.7); --glow:rgba(255,255,255,.95);
+  --good:#16a34a; --warn:#d97706; --bad:#dc2626;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--page);color:var(--ink);font:13px/1.45 Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{max-width:1100px;margin:0 auto;padding:12px 14px 60px}
-header.bar{position:sticky;top:0;z-index:10;background:rgba(11,11,11,.92);backdrop-filter:blur(8px);padding:10px 0;margin:-12px 0 8px}
+header.bar{position:sticky;top:0;z-index:10;background:var(--page);padding:10px 0;margin:-12px 0 8px}
 .search{position:relative}
-.search input{width:100%;padding:13px 14px 13px 40px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:16px;outline:none}
-.search input:focus{border-color:var(--s1)}
-.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);opacity:.6}
-.results{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--surface2);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:none}
-.results button{display:flex;justify-content:space-between;width:100%;padding:12px 14px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);text-align:left;font-size:15px;cursor:pointer}
+.search input{width:100%;height:40px;padding:0 16px 0 40px;border-radius:999px;border:0;background:var(--card);color:var(--ink);font:inherit;font-size:13px;outline:none;
+  box-shadow:inset 3px 3px 6px var(--shade),inset -3px -3px 6px var(--glow)}
+.search input::placeholder{color:var(--ink2)}
+.search input:focus{box-shadow:inset 3px 3px 6px var(--shade),inset -3px -3px 6px var(--glow),0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent)}
+.search svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--ink2)}
+.results{position:absolute;left:0;right:0;top:calc(100% + 8px);background:var(--card);border-radius:16px;overflow:hidden;display:none;
+  box-shadow:5px 5px 12px var(--shade),-4px -4px 10px var(--glow)}
+.results button{display:flex;justify-content:space-between;width:100%;padding:11px 16px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);text-align:left;font:inherit;font-size:13px;cursor:pointer}
 .results button:last-child{border-bottom:0}
-.results button:hover,.results button.on{background:#2c2c2c}
-.results small{color:var(--ink2)}
-.card{background:var(--surface);border-radius:var(--r);padding:16px;margin-top:12px}
-h1{font-size:22px;margin:0 0 2px}
-h2{font-size:16px;margin:0 0 12px;font-weight:600}
-.sub{color:var(--ink2);font-size:13px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-top:14px}
-.kpi .l{color:var(--ink2);font-size:12px}
-.kpi .v{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
-.top{display:grid;grid-template-columns:1fr;gap:12px}
+.results button:hover,.results button.on{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.results small{color:var(--ink2);font-size:11px}
+/* Cards: raised tiles, no tab of their own (the terminal's card holding this
+   frame carries the one tab: Martin, 15 Dec 2026, "Every card should have only
+   one tab at the top"). */
+.card,.chart{background:var(--card);border-radius:var(--r);padding:16px;margin-top:16px;
+  box-shadow:4px 4px 8px var(--shade),-4px -4px 8px var(--glow)}
+h1{font-size:17px;line-height:1.3;margin:0 0 4px;font-weight:700}
+h2{font-size:14px;margin:0 0 12px;font-weight:700;display:flex;align-items:center;gap:8px}
+.sub{color:var(--ink2);font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px 14px;margin-top:14px}
+.kpi .l{color:var(--ink2);font-size:11px}
+.kpi .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.top{display:grid;grid-template-columns:1fr;gap:0 16px}
 @media(min-width:860px){.top{grid-template-columns:320px 1fr}}
 .score{display:flex;align-items:center;gap:16px}
-.ring{--p:0;width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex:none}
-.ring div{width:78px;height:78px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:26px;font-weight:700}
-.verdict{font-size:22px;font-weight:700}
-.legend3{display:flex;gap:12px;margin-top:6px;font-size:13px;color:var(--ink2)}
+/* The ring: its track pressed into the card, the score's arc in colour round it. */
+.ring{--p:0;width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),transparent 0);display:grid;place-items:center;flex:none;position:relative;
+  box-shadow:inset 3px 3px 6px var(--shade),inset -3px -3px 6px var(--glow)}
+.ring div{width:66px;height:66px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:22px;font-weight:700;
+  box-shadow:3px 3px 6px var(--shade),-2px -2px 5px var(--glow)}
+.verdict{font-size:17px;font-weight:700}
+.legend3{display:flex;gap:10px;margin-top:4px;font-size:12px;color:var(--ink2);flex-wrap:wrap}
 .checks{display:grid;grid-template-columns:1fr;gap:2px}
 @media(min-width:700px){.checks{grid-template-columns:1fr 1fr;column-gap:20px}}
 .chk{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
-.ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;margin-top:1px}
-.ic.g{background:var(--good)} .ic.a{background:var(--warn);color:#0b0b0b} .ic.r{background:var(--bad)} .ic.na{background:var(--line);color:var(--ink2)}
+.chk:last-child{border-bottom:0}
+.ic{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;margin-top:1px}
+.ic.g{background:var(--good)} .ic.a{background:var(--warn);color:#1a1a1a} .ic.r{background:var(--bad)} .ic.na{background:var(--line);color:var(--ink2)}
 .chk .t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.chk .lab{font-weight:600;font-size:14px}
-.chk .val{font-variant-numeric:tabular-nums;font-size:14px}
-.chk .note{color:var(--ink2);font-size:13px}
-.tag{font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;margin-left:6px}
-.tag.g{color:var(--good)} .tag.a{color:var(--warn)} .tag.r{color:#eb6263}
+.chk .lab{font-weight:600;font-size:13px}
+.chk .val{font-variant-numeric:tabular-nums;font-size:13px}
+.chk .note{color:var(--ink2);font-size:12px}
+.tag{font-size:10px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;margin-left:6px}
+.tag.g{color:var(--good)} .tag.a{color:var(--warn)} .tag.r{color:var(--bad)}
 .ai p{margin:0 0 10px}
-.ai ul{margin:4px 0 12px;padding-left:20px} .ai li{margin:3px 0}
-.ai h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);margin:14px 0 4px}
-.pill{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--surface2);font-size:13px;font-weight:600}
-.charts{display:grid;grid-template-columns:1fr;gap:12px}
+.ai ul{margin:4px 0 12px;padding-left:18px} .ai li{margin:3px 0}
+.ai h3{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);margin:14px 0 4px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:700;color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card));
+  box-shadow:2px 2px 4px var(--shade),-2px -2px 4px var(--glow)}
+.charts{display:grid;grid-template-columns:1fr;gap:0 16px}
 @media(min-width:700px){.charts{grid-template-columns:1fr 1fr}}
-.chart{background:var(--surface);border-radius:var(--r);padding:14px}
-.chart h3{margin:0;font-size:14px}
+.chart{padding:16px 14px 12px}
+.chart h3{margin:0;font-size:14px;font-weight:700}
 .chart .sub{margin-bottom:8px}
 .chart .box{position:relative;height:200px}
-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+/* A chart with more than one line names them in raised chips above it. */
+.lg{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+.lg span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:600;
+  box-shadow:2px 2px 4px var(--shade),-2px -2px 4px var(--glow)}
+.lg i{width:8px;height:8px;border-radius:50%}
+table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
 th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
-th{color:var(--ink2);font-weight:500}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+th{color:var(--ink2);font-weight:500;font-size:11px}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 tr.me td{color:var(--s1);font-weight:600}
-tr.link{cursor:pointer} tr.link:hover td{background:#202020}
-.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-.tabs button{background:var(--surface2);border:0;color:var(--ink2);padding:6px 12px;border-radius:99px;font-size:13px;cursor:pointer}
-.tabs button.on{background:var(--s1);color:#fff}
+tr.link{cursor:pointer} tr.link:hover td{background:color-mix(in srgb,var(--ink) 5%,var(--card))}
+/* Financials' tabs: raised pills, the chosen one in the accent, domed with a
+   light rim along its top as the terminal's coloured buttons are. */
+.tabs{display:flex;gap:8px;margin:2px 0 12px;flex-wrap:wrap}
+.tabs button,.chips button{background:var(--card);border:0;color:var(--ink2);padding:0 14px;height:30px;border-radius:99px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;
+  box-shadow:3px 3px 6px var(--shade),-3px -3px 6px var(--glow)}
+.tabs button.on{color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--acc) 88%,white),var(--acc) 55%,color-mix(in srgb,var(--acc) 88%,black));
+  box-shadow:3px 3px 6px var(--shade),inset 0 4px 4px -3px rgba(255,255,255,.35),inset 0 -4px 4px -3px rgba(0,0,0,.3)}
 .pc{display:grid;grid-template-columns:1fr;gap:12px}
 @media(min-width:700px){.pc{grid-template-columns:1fr 1fr}}
-.pc ul{margin:0;padding-left:18px;color:var(--ink2);font-size:14px}
-.empty{text-align:center;color:var(--ink2);padding:70px 10px}
-.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
-.chips button{background:var(--surface);border:1px solid var(--line);color:var(--ink);padding:8px 14px;border-radius:99px;cursor:pointer;font-size:14px}
+.pc ul{margin:0;padding-left:18px;color:var(--ink2);font-size:13px}
+.empty{text-align:center;color:var(--ink2);padding:36px 14px 30px;margin-top:16px;background:var(--card);border-radius:var(--r);
+  box-shadow:4px 4px 8px var(--shade),-4px -4px 8px var(--glow)}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+.chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.chips button{color:var(--ink);height:32px;padding:0 13px;font-size:12px;font-weight:500}
+.chips button:active,.tabs button:not(.on):active{box-shadow:inset 2px 2px 4px var(--shade),inset -2px -2px 4px var(--glow)}
 .loading{color:var(--ink2);padding:40px;text-align:center}
-.err{color:#eb6263}
+.err{color:var(--bad)}
 a{color:var(--s1)}
-.foot{color:var(--ink2);font-size:12px;margin-top:20px;text-align:center}
-.embed body,body.embed{background:transparent}
-body.embed .wrap{padding:0 0 8px}
-body.embed header.bar{position:static;background:none;backdrop-filter:none;margin:0;padding:0 0 4px}
-.btn{background:var(--s1);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer}
+.foot{color:var(--ink2);font-size:11px;margin-top:20px;text-align:center}
+/* In the terminal's frame: the page shows through, and room is kept round the
+   cards for their shade and glow, which the frame's edge would otherwise cut. */
+body.embed{background:transparent}
+body.embed .wrap{padding:2px 8px 12px}
+body.embed header.bar{position:static;background:none;margin:0;padding:4px 0 0}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:99px;padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body>
@@ -116,7 +171,9 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n, d = 0) => n == null || !isFinite(n) ? '—' : Number(n).toLocaleString('en-IN', { maximumFractionDigits: d, minimumFractionDigits: 0 });
 const cr = (n) => n == null ? '—' : '₹' + fmt(n) + ' Cr';
-const C = { s1: '#338ced', s2: '#e76624', s3: '#00a888', s4: '#d28e05', ink2: '#9c9c9c', grid: '#303030', surface: '#191919' };
+// The chart colours follow the theme's (see NEUMORPHIC in the styles).
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const C = { s1: '#338ced', s2: '#e76624', s3: '#00a888', s4: '#d28e05', ink: css('--ink'), ink2: css('--ink2'), grid: css('--grid'), card: css('--card') };
 let charts = [];
 
 // ---------- search ----------
@@ -153,7 +210,9 @@ document.addEventListener('click', (e) => {
 // ---------- load ----------
 async function open(path, push = true) {
   res.style.display = 'none'; q.value = ''; q.blur();
-  if (push) history.pushState({ path }, '', '?s=' + encodeURIComponent(path));
+  // The theme and accent stay in the address beside the stock, so going back
+  // or reloading keeps the terminal's look.
+  if (push) { const u = new URLSearchParams(location.search); u.set('s', path); history.pushState({ path }, '', '?' + u.toString()); }
   const main = $('#main');
   main.innerHTML = '<div class="loading">Reading the numbers…</div>';
   window.scrollTo(0, 0);
@@ -235,7 +294,7 @@ function render({ data: d, analysis: a, peers }) {
     <div><h2>Screener cons</h2><ul>${d.cons.map((x) => `<li>${esc(x)}</li>`).join('') || '<li>None listed</li>'}</ul></div>
   </div>` : ''}
 
-  ${d.about ? `<div class="card"><h2>About</h2><div class="sub" style="font-size:14px">${esc(d.about)}</div></div>` : ''}
+  ${d.about ? `<div class="card"><h2>About</h2><div class="sub" style="font-size:13px">${esc(d.about)}</div></div>` : ''}
   `;
 
   // tables
@@ -260,24 +319,28 @@ function render({ data: d, analysis: a, peers }) {
 
 // ---------- charts ----------
 Chart.defaults.color = C.ink2;
-Chart.defaults.font.family = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+Chart.defaults.font.family = 'Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
 Chart.defaults.font.size = 11;
-Chart.defaults.plugins.tooltip.backgroundColor = '#2c2c2c';
-Chart.defaults.plugins.tooltip.titleColor = '#efefef';
-Chart.defaults.plugins.tooltip.bodyColor = '#efefef';
+Chart.defaults.plugins.tooltip.backgroundColor = C.card;
+Chart.defaults.plugins.tooltip.titleColor = C.ink;
+Chart.defaults.plugins.tooltip.bodyColor = C.ink;
+Chart.defaults.plugins.tooltip.borderColor = C.grid;
+Chart.defaults.plugins.tooltip.borderWidth = 1;
+Chart.defaults.plugins.tooltip.cornerRadius = 12;
 Chart.defaults.plugins.tooltip.padding = 10;
 Chart.defaults.plugins.tooltip.boxPadding = 4;
 
 function addChart(title, sub, cfg) {
   const div = document.createElement('div');
   div.className = 'chart';
-  div.innerHTML = `<h3>${esc(title)}</h3><div class="sub">${esc(sub)}</div><div class="box"><canvas></canvas></div>`;
-  $('#charts').appendChild(div);
   const multi = cfg.data.datasets.length > 1;
+  const lg = multi ? `<div class="lg">${cfg.data.datasets.map((d) => `<span><i style="background:${d.borderColor || d.backgroundColor}"></i>${esc(d.label)}</span>`).join('')}</div>` : '';
+  div.innerHTML = `<h3>${esc(title)}</h3><div class="sub">${esc(sub)}</div>${lg}<div class="box"><canvas></canvas></div>`;
+  $('#charts').appendChild(div);
   cfg.options = Object.assign({
     responsive: true, maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false },
-    plugins: { legend: { display: multi, position: 'top', align: 'start', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, color: '#efefef' } },
+    plugins: { legend: { display: false },
       tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmt(c.parsed.y, Math.abs(c.parsed.y) < 100 ? 1 : 0)}${cfg.unit || ''}` } } },
     scales: {
       x: { grid: { display: false }, border: { color: C.grid }, ticks: { maxRotation: 0, autoSkipPadding: 8 } },
@@ -339,6 +402,20 @@ if (window.parent !== window) {
   new ResizeObserver(send).observe(document.body);
   window.addEventListener('load', send);
 }
+// The terminal says when its theme or accent changes: the colours swap, and an
+// open stock is drawn again so its charts take the new ones.
+window.addEventListener('message', (e) => {
+  const d = e.data;
+  if (!d || d.type !== 'fundamentals-look') return;
+  if (d.theme === 'light') document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+  if (d.accent && /^#[0-9a-f]{3,8}$/i.test(d.accent)) document.documentElement.style.setProperty('--acc', d.accent);
+  const u = new URLSearchParams(location.search); u.set('theme', d.theme === 'light' ? 'light' : 'dark'); if (d.accent) u.set('accent', d.accent);
+  history.replaceState(history.state, '', '?' + u.toString());
+  Object.assign(C, { ink: css('--ink'), ink2: css('--ink2'), grid: css('--grid'), card: css('--card') });
+  Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: C.card, titleColor: C.ink, bodyColor: C.ink, borderColor: C.grid });
+  Chart.defaults.color = C.ink2;
+  const cur = u.get('s'); if (cur) open(cur, false);
+});
 const start = new URLSearchParams(location.search).get('s');
 if (start) open(start, false);
 </script>

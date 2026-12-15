@@ -32,8 +32,37 @@ export function Fundamentals() {
     return () => window.removeEventListener("message", onMsg);
   }, []);
 
+  // THE FRAME WEARS THE TERMINAL'S LOOK (15 Dec 2026; Martin: "They don't use
+  // neumorphism currently. Change its look as shown"). The framed app cannot read
+  // this page's colours, so it is told the theme (light or dark) and the accent
+  // in its address when it opens, and again by message when either changes here,
+  // so switching theme does not reload it and lose the stock on screen.
+  const look = () => {
+    const el = document.documentElement;
+    const theme = el.classList.contains("light") ? "light" : "dark";
+    const accent = getComputedStyle(el).getPropertyValue("--primary").trim();
+    return { theme, accent: /^#[0-9a-f]{3,8}$/i.test(accent) ? accent : "" };
+  };
+  const [first] = useState(look);
+  useEffect(() => {
+    let last = JSON.stringify(look());
+    const tell = () => {
+      const now = look(), key = JSON.stringify(now);
+      if (key === last) return;
+      last = key;
+      frame.current?.contentWindow?.postMessage({ type: "fundamentals-look", ...now }, FUNDAMENTALS_URL);
+    };
+    const mo = new MutationObserver(tell);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style"] });
+    return () => mo.disconnect();
+  }, []);
+
   const s = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("s") : null;
-  const src = FUNDAMENTALS_URL + (s ? `/?s=${encodeURIComponent(s)}` : "/");
+  const q = new URLSearchParams();
+  if (s) q.set("s", s);
+  q.set("theme", first.theme);
+  if (first.accent) q.set("accent", first.accent);
+  const src = `${FUNDAMENTALS_URL}/?${q.toString()}`;
 
   return (
     <div className="w-full max-w-[1100px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-3 md:space-y-5">
