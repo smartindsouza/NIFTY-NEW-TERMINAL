@@ -20,7 +20,7 @@ import { runRsiBacktest } from './server/rsi_backtest';
 import { getLiveSignal, runOptionConfirmBacktest, getAlertSignal } from './server/option_rsi';
 import { ivAndDelta, bsThetaPerDay, impliedVol, bsPrice, bsDelta } from './server/options_math';
 import { createTrailState, onPremiumTick, onSpotClose5m, onSpotClose1m, type TrailState, type TrailAction } from './server/trail_engine';
-import { fetchLatestFlow, fetchHistoryMirror, explain as explainFlow, type FlowDay } from './server/institutional_flow';
+import { fetchLatestFlow, fetchHistoryMirror, fetchTrendlyneFlow, explain as explainFlow, type FlowDay } from './server/institutional_flow';
 import { getGammaBlast } from './server/gamma_blast';
 import { getPremiumPulse, getPremiumPulseBias } from './server/premium_pulse';
 import { getFiiData, getCashFiiDii, warmFiiData } from './server/fii_service';
@@ -164,19 +164,28 @@ async function getLiveFlow(): Promise<{ day: FlowDay | null; source: string; rea
   // mirror already has — which is how a 03-Sep figure reached the screen when
   // 04-Sep was the last trading day. Whoever has the later date is right, and
   // NSE takes ties since it is the exchange itself.
-  const [nse, mirror] = await Promise.all([fetchLatestFlow(), fetchHistoryMirror()]);
+  // THREE sources since 16 Dec 2026 (see A THIRD SOURCE in institutional_flow):
+  // the newest day wins, and on a tie the order is NSE, the mirror, Trendlyne
+  // (whose figures are rounded to a tenth of a crore).
+  const [nse, mirror, tl] = await Promise.all([fetchLatestFlow(), fetchHistoryMirror(), fetchTrendlyneFlow()]);
   if (!nse.day) reasons.push(`nse:${nse.reason || 'unknown'}`);
-  const mirrorLatest = mirror.days.slice().sort((a, b) => (a.date < b.date ? 1 : -1))[0] || null;
+  const newest = (days: FlowDay[]) => days.slice().sort((a, b) => (a.date < b.date ? 1 : -1))[0] || null;
+  const mirrorLatest = newest(mirror.days);
   if (!mirrorLatest) reasons.push(`mirror:${mirror.reason || 'unknown'}`);
+  const tlLatest = newest(tl.days);
+  if (!tlLatest) reasons.push(`trendlyne:${tl.reason || 'unknown'}`);
 
   let chosen: FlowDay | null = null;
   let src = 'none';
-  if (nse.day && mirrorLatest) {
-    if (nse.day.date >= mirrorLatest.date) { chosen = nse.day; src = 'NSE'; }
-    else { chosen = mirrorLatest; src = 'NSE figures via public mirror'; }
-  } else if (nse.day) { chosen = nse.day; src = 'NSE'; }
-  else if (mirrorLatest) { chosen = mirrorLatest; src = 'NSE figures via public mirror'; }
+  for (const [day, name] of [[nse.day, 'NSE'], [mirrorLatest, 'NSE figures via public mirror'], [tlLatest, 'NSE figures via Trendlyne (rounded)']] as Array<[FlowDay | null, string]>) {
+    if (day && (!chosen || day.date > chosen.date)) { chosen = day; src = name; }
+  }
 
+  // SAID OUT LOUD WHEN THE EXCHANGE DID NOT ANSWER (16 Dec 2026). For a week
+  // the screen showed 7 Dec from the mirror with nothing in the log: NSE's
+  // failure was only reported when BOTH sources failed. It is logged now
+  // whenever NSE gives no day, with what each address said.
+  if (!nse.day) console.warn('[flow] NSE gave no day:', nse.reason, '| showing', chosen ? `${chosen.date} from ${src}` : 'nothing');
   if (chosen) { flowLive = { at: Date.now(), day: chosen, source: src, reason: null }; return flowLive; }
   flowLive = { at: Date.now(), day: null, source: 'none', reason: reasons.join('; ') };
   console.warn('[flow] unavailable:', flowLive.reason);
