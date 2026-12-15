@@ -267,8 +267,8 @@
    Only its tab row (data-layout="selector") takes the filter.
    The variables are set on the app's wrapper too (html.neu .light/.dark),
    because it carries the theme class and index.css's .dark sets the tokens
-   again on it; and over the temporary dark colour pickers, since a picked
-   near-black page leaves the shadows nothing to show against. */
+   again on it. (The temporary dark colour pickers that could change these,
+   12-15 Dec 2026, are gone: Martin kept the theme's own colours.) */
 html.neu.light, html.neu.light .light {
     --background: #e4e8ee;
     --card: #e4e8ee;

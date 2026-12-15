@@ -345,33 +345,6 @@ export default function App() {
             :root { --card-gutter: ${Math.max(0, Math.min(40, Number(settings.cardGutter)))}px; }
             [data-page-frame] > :not([data-layout='pinned-head']):not([data-journal-page]) { padding-left: var(--card-gutter) !important; padding-right: var(--card-gutter) !important; }
           }` : ''}
-          ${settings.darkBg || settings.darkCard ? `
-          /* TEMPORARY dark colour pickers (Design & Theme). html.dark .dark as
-             well, because the app's own wrapper carries the theme class and
-             index.css's .dark would set the tokens again on it. */
-          html.dark, html.dark .dark {
-            ${settings.darkBg ? `--background: ${settings.darkBg}; --sidebar: ${settings.darkBg};` : ''}
-            ${settings.darkCard ? `--card: ${settings.darkCard}; --popover: ${settings.darkCard};` : ''}
-          }
-          /* AND IN THE NEUMORPHIC THEME (15 Dec 2026). Martin: "The dark theme
-             color don't work. When I move the sliders the colors of background
-             and cards don't change." With Neumorphic on, index.css sets the
-             dark theme's colours itself (html.neu.dark, the one surface
-             #272a31), and that rule is stronger than the one above, so the
-             pickers changed nothing there, and Neumorphic is the theme he
-             uses. It was left that way on purpose when the theme came in (a
-             near-black page leaves the shadows nothing to show against), but
-             the pickers exist so he can find the colour by eye, shadows and
-             all. The class written twice makes this rule outrank
-             html.neu.dark. The page colour also gives the status strip and
-             the page behind the cards (--neu-top and --neu-bottom follow
-             --background); the card colour gives everything the theme draws
-             in the card's colour (wells, fields, chips), with the lists and
-             the hover a touch lighter, as the theme's own are. */
-          html.neu.dark.dark, html.neu.dark.dark .dark {
-            ${settings.darkBg ? `--background: ${settings.darkBg}; --sidebar: ${settings.darkBg};` : ''}
-            ${settings.darkCard ? `--card: ${settings.darkCard}; --muted: ${settings.darkCard}; --secondary: ${settings.darkCard}; --input: ${settings.darkCard}; --popover: color-mix(in srgb, ${settings.darkCard} 96%, white); --accent: color-mix(in srgb, ${settings.darkCard} 93%, white);` : ''}
-          }` : ''}
           :root {
             --accent-up-light: ${settings.accentUpLight || '#94969e'};
             --accent-up-dark: ${settings.accentUpDark || '#f0f0f0'};

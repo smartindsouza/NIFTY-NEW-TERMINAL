@@ -30,11 +30,6 @@ export interface UserSettings {
   // the color for the green alternative in the light or dark mode").
   accentUpLight: string;
   accentUpDark: string;
-  // TEMPORARY (12 Dec 2026): Martin is choosing the dark theme's page and card
-  // colours by eye, and will ask for these pickers to be removed once he has.
-  // Empty = the theme's own colour (src/index.css, .dark).
-  darkBg: string;
-  darkCard: string;
   /** The room at each side of a screen on a phone, in px: what sets how wide the cards are (Design & Theme's Card width). 16 is the app's own. */
   cardGutter: number;
   /** The accent presets under the accent picker, as Martin has named and coloured them (Design & Theme > Presets > Edit). */
@@ -76,8 +71,6 @@ export const DEFAULT_SETTINGS: UserSettings = {
   neumorphic: false,
   accentUpLight: '#94969e',
   accentUpDark: '#f0f0f0',
-  darkBg: '',
-  darkCard: '',
   cardGutter: 16,
   accentPresets: DEFAULT_ACCENT_PRESETS,
 };

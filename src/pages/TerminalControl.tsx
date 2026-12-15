@@ -285,43 +285,13 @@ export default function TerminalControl() {
                       {settings.neumorphic ? "Neumorphic on" : "Neumorphic off"}
                     </button>
                   </div>
-                  {/* IN THE APP THEME'S SECTION (13 Dec 2026; Martin: "Move the dark
-                      theme colors section below the app theme. Both in the same
-                      section").
-                      TEMPORARY (12 Dec 2026; Martin: "give me temporary background
-                      color picker when in dark mode. Once I set the perfect
-                      background. I will tell you to remove it"). The page and the
-                      card colour of the dark theme, shown only while it is on
-                      screen. Remove with darkBg/darkCard in useUserSettings and
-                      the style in App.tsx. */}
-                  {resolvedTheme === 'dark' && (
-                    <div className="space-y-2 pt-8" data-dark-colours="">
-                      <label className="dt-label">Dark theme colours (temporary)</label>
-                      <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 items-start">
-                        {([
-                          // Where a picker starts is the colour on screen now: the
-                          // Neumorphic theme's one surface, or the flat theme's two
-                          // (index.css, html.neu.dark and .dark).
-                          { key: "darkBg" as const, label: "Background", def: settings.neumorphic ? "#272a31" : "#111116" },
-                          { key: "darkCard" as const, label: "Cards", def: settings.neumorphic ? "#272a31" : "#1d1d26" },
-                        ]).map((c) => (
-                          <div key={c.key} className="space-y-3 min-w-0">
-                            <div className="flex items-center gap-[9px]">
-                              <Swatch value={settings[c.key] || c.def} onChange={(hex) => updateSetting(c.key, hex)} label={`Dark theme ${c.label.toLowerCase()} colour`} />
-                              <div className="leading-tight min-w-0">
-                                <div className="text-[11.8px] text-foreground">{c.label}</div>
-                                <div className="mt-[3px] text-[10px] text-muted-foreground">{settings[c.key] || c.def}</div>
-                              </div>
-                            </div>
-                            <ShadeSlider value={settings[c.key] || c.def} onChange={(hex) => updateSetting(c.key, hex)} label={`Dark theme ${c.label.toLowerCase()}`} />
-                          </div>
-                        ))}
-                        {(settings.darkBg || settings.darkCard) && (
-                          <button type="button" onClick={() => { updateSetting("darkBg", ""); updateSetting("darkCard", ""); }} className="dt-link col-span-2 justify-self-start">Reset</button>
-                        )}
-                      </div>
-                    </div>
-                  )}
+                  {/* THE DARK THEME COLOURS ARE SETTLED (15 Dec 2026). Martin: "I think
+                      you have already set the right colors. So better to remove the
+                      dark theme colors (temporary) section completely so that these
+                      colors aren't changed by mistake". The temporary pickers for the
+                      dark theme's page and card colours (12 Dec) stood here; the
+                      theme's own colours (src/index.css, .dark and html.neu.dark) are
+                      the ones he chose to keep. */}
                 </div>
 
                 {/* Accent Color */}
