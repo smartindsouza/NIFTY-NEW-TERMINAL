@@ -634,10 +634,11 @@ type Relief = {
   wall: number;                    // the lit right wall
   under: number; beside: number; far: number; // the shadow on the floor: under the top, beside the left wall, and its long faint end
   band: number; bandShade: number; // the wall in shade (top and left): the light at its foot, and the dark up against the edge
+  ringLit: number; ringCrease: number; ringEdge: number; // the ring under the panel: its light low down, the dark line under the panel, the bar's crisp bottom
 };
 const RELIEF: { dark: Relief; light: Relief } = {
-  dark: { shade: '0,0,0', lit: '255,255,255', glow: 0.08, drop: 0.34, dropPanel: 0.2, tint: 0.02, hi: 0.14, hiWide: 0.14, lip: 0.3, rim: 0.11, edge: 0.03, glint: 0.05, crease: 0.45, corner: 0.09, strip: 0.1, lipIn: 0.25, stripFoot: 0.4, rimNear: 0.06, creaseFoot: 0.3, hiLeft: 0.05, wall: 1, under: 0.27, beside: 0.3, far: 0.08, band: 0.045, bandShade: 1 },
-  light: { shade: '120,135,160', lit: '255,255,255', glow: 0.8, drop: 0.5, dropPanel: 0.3, tint: 0.35, hi: 0.6, hiWide: 0.6, lip: 0.3, rim: 0.6, edge: 0.6, glint: 0.4, crease: 0.25, corner: 0.4, strip: 0.15, lipIn: 0.2, stripFoot: 0.36, rimNear: 0.4, creaseFoot: 0.3, hiLeft: 0.3, wall: 6, under: 0.32, beside: 0.32, far: 0.1, band: 0.3, bandShade: 0.6 },
+  dark: { shade: '0,0,0', lit: '255,255,255', glow: 0.08, drop: 0.34, dropPanel: 0.2, tint: 0.02, hi: 0.14, hiWide: 0.14, lip: 0.3, rim: 0.11, edge: 0.03, glint: 0.05, crease: 0.45, corner: 0.09, strip: 0.1, lipIn: 0.25, stripFoot: 0.4, rimNear: 0.06, creaseFoot: 0.3, hiLeft: 0.05, wall: 1, under: 0.27, beside: 0.3, far: 0.08, band: 0.045, bandShade: 1, ringLit: 0.03, ringCrease: 0.2, ringEdge: 0.35 },
+  light: { shade: '120,135,160', lit: '255,255,255', glow: 0.8, drop: 0.5, dropPanel: 0.3, tint: 0.35, hi: 0.6, hiWide: 0.6, lip: 0.3, rim: 0.6, edge: 0.6, glint: 0.4, crease: 0.25, corner: 0.4, strip: 0.15, lipIn: 0.2, stripFoot: 0.36, rimNear: 0.4, creaseFoot: 0.3, hiLeft: 0.3, wall: 6, under: 0.32, beside: 0.32, far: 0.1, band: 0.3, bandShade: 0.6, ringLit: 0.3, ringCrease: 0.25, ringEdge: 0.3 },
 };
 function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDivElement | null>; activeKey: string | null }) {
   // The bar's size, and the room round it the canvas may draw in: the bar's
@@ -1101,6 +1102,49 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
       for (const wide of [4.3, 3.6, 2.9, 2.2, 1.5, 0.8]) line(wide, bandDark, 0.05 * pal.bandShade);
     }
     g.restore();
+    // THE TWO LINES RUN ON UNDER THE PANEL (15 Dec 2026; Martin, marking the
+    // strip under the Home tab's panel in his picture: "The double lines run
+    // even below the bottom side of the bar ... Can't you replicate the
+    // exact thing from my image"). In his picture the pocket's right wall
+    // comes down as two lines, the lit wall and a dark crease against the
+    // next tab's panel, and they do not stop at the foot: they turn the
+    // panel's bottom corner and run on along under it, between the panel's
+    // bottom edge and the bar's own, until the bar's round end lifts them
+    // away. Measured on his picture at 6 dots to the point: a dark crease
+    // right under the panel, the strip lightening below it to about a fifth
+    // brighter than the crease, and then the bar's bottom as a crisp edge
+    // onto a floor darker than the strip. Here the strip right of the foot
+    // was one flat shade, as dark as the floor under the bar, so there was
+    // no line at the panel's bottom, none at the bar's, and the wall's two
+    // lines simply ended at the foot. This draws their run: the crease
+    // along the panel's bottom, the light growing down the strip, and the
+    // dark edge at the bar's bottom, faded in round the right foot. (Not
+    // left of the pocket: his picture has no such lines there, the panels
+    // standing straight on the bar's bottom. Nor for the last tab, whose
+    // pocket runs on to the bar's end with no panel right of it.)
+    if (domeP && turned < 0.999) {
+      g.save(); g.clip(pill);
+      // from inside the right foot's round corner, where the wall's lines
+      // come down into it, fully there at the foot's end, and on to the
+      // bar's end
+      const x0 = endR - 10 * u, x1 = endR + 2 * u, L = w + 10 - x0, inAt = (x1 - x0) / L;
+      const across = (rgb: string, a: number) => fade(rgb, x0, 0, w + 10, 0, [[0, 0], [inAt, a], [1, a]]);
+      // the light, from nothing at the crease to its most a point above
+      // the bar's bottom. (Faded in across the foot in thin slices: a
+      // 'destination-in' mask would fade out the bar already drawn under
+      // it too, and leave a pale cut where the page showed through.)
+      const down = g.createLinearGradient(0, bot, 0, h);
+      down.addColorStop(0, rgba(pal.lit, 0)); down.addColorStop(0.25, rgba(pal.lit, 0.2)); down.addColorStop(0.78, rgba(pal.lit, 1)); down.addColorStop(0.86, rgba(pal.lit, 0.8)); down.addColorStop(1, rgba(pal.lit, 0));
+      g.fillStyle = down;
+      for (let i = 0; i < 16; i++) { const t = (i + 0.5) / 16; g.globalAlpha = pal.ringLit * t * t * (3 - 2 * t); g.fillRect(x0 + (i * (x1 - x0)) / 16, bot, (x1 - x0) / 16 + 0.05, h - bot); }
+      g.globalAlpha = pal.ringLit; g.fillRect(x1, bot, w + 10 - x1, h - bot);
+      g.globalAlpha = 1;
+      // the crease under the panel, and the bar's crisp bottom
+      g.fillStyle = across(pal.shade, pal.ringCrease); g.fillRect(x0, bot - 0.05 * u, L, 1.1 * u);
+      g.fillStyle = across(pal.shade, pal.ringCrease * 0.6); g.fillRect(x0, bot + 0.25 * u, L, 0.5 * u);
+      g.fillStyle = across(pal.shade, pal.ringEdge); g.fillRect(x0, h - 0.7 * u, L, 0.7 * u);
+      g.restore();
+    }
   }, [w, h, mx, mb, low, dome, edge, right, endL, endR, bendR[0], bendR[1], pal, glintAt[0], glintAt[1], footR[0], footR[1], centre, turned]);
   if (!w || !h) return null;
   return (
