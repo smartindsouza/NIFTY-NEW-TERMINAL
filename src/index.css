@@ -3535,10 +3535,16 @@ html.neu body [data-squircle='swatch'] [data-sq-tick] { display: block; margin: 
         color: var(--foreground) !important;
         box-shadow: var(--flat-sh) !important;
     }
-    /* ScalperX: the accent, lit from the left and 70% of it at the right
-       end (his: 108,119,137 to 70,81,99 on a 100,116,139 accent). */
+    /* ScalperX: the accent, plain. It was lit from the left and 70% of the
+       accent at the right end, fitted to his picture (108,119,137 to
+       70,81,99 on a 100,116,139 accent). On his sage accent that ran from
+       pale green to a dull grey-green across one button, and Martin (15 Dec
+       2026): "The a color Gradient on this button is a little too much. I
+       think it's better to remove the gradient". The inset light along the
+       top and shade along the bottom stay: they are its raised edge, not a
+       change of colour across it. */
     html.neu body [data-flat-chart] [data-bar-row='chart'] > [data-bar='scalp'] {
-        background: linear-gradient(100deg, color-mix(in srgb, var(--primary) 94%, white), var(--primary) 35%, color-mix(in srgb, var(--primary) 70%, black)) !important;
+        background: var(--primary) !important;
         color: #fff !important;
         box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.18), inset 0 -2px 3px rgba(0, 0, 0, 0.18), var(--flat-sh-accent) !important;
     }
