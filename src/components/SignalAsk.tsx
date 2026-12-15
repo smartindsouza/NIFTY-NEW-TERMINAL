@@ -121,8 +121,6 @@ export function SignalAsk() {
     finally { setBusy(null); void load(); }
   };
 
-  const qty = typeof a.lots === 'number' && a.lotSize ? a.lots * a.lotSize : null;
-  const size = a.lots === 'MAX' ? `Max lots (up to ${a.maxLotsCap})` : `${a.lots} lot${a.lots === 1 ? '' : 's'}${qty ? ` (${qty} qty)` : ''}`;
   const state: { text: string; tone: 'good' | 'wait' | 'bad' } =
     !st.brokerLoggedIn ? { text: `${st.broker} is not logged in today. Log in first, then tap Take trade.`, tone: 'bad' }
     : a.ltp == null ? { text: 'No live price yet.', tone: 'wait' }
@@ -157,9 +155,14 @@ export function SignalAsk() {
             </div>
           ))}
         </div>
-        <div className="space-y-1.5 text-xs leading-relaxed">
-          <p className="text-muted-foreground">Targets <span className="text-foreground tabular-nums">{a.tps.map((t) => rs(t)).join(' · ')}</span></p>
-          <p className="text-muted-foreground">Buys <span className="text-foreground">{size}, {a.product}</span>. Auto trade is off, so nothing is bought unless you tap Take trade.</p>
+        <div className="text-xs leading-relaxed">
+          {/* NO TARGETS OR SIZE LINES (15 Dec 2026). Martin, with the card and
+              these two lines circled ("Targets ₹330 · ₹350 · ₹380" and "Buys 1
+              lot (20 qty), NRML. Auto trade is off, so nothing is bought unless
+              you tap Take trade."): "Remove this text marked in red in the
+              trade confirmation card". The question is entry, price and stop
+              loss, and what Take will do at this price; the targets and the size
+              are still in the Telegram message and on the Signals page. */}
           <p data-ask="state" data-tone={state.tone} className={toneClass}>{state.text}</p>
         </div>
         <div className="grid grid-cols-2 gap-2">
