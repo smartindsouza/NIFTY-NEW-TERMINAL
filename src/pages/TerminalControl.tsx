@@ -299,8 +299,11 @@ export default function TerminalControl() {
                       <label className="dt-label">Dark theme colours (temporary)</label>
                       <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 items-start">
                         {([
-                          { key: "darkBg" as const, label: "Background", def: "#111116" },
-                          { key: "darkCard" as const, label: "Cards", def: "#1d1d26" },
+                          // Where a picker starts is the colour on screen now: the
+                          // Neumorphic theme's one surface, or the flat theme's two
+                          // (index.css, html.neu.dark and .dark).
+                          { key: "darkBg" as const, label: "Background", def: settings.neumorphic ? "#272a31" : "#111116" },
+                          { key: "darkCard" as const, label: "Cards", def: settings.neumorphic ? "#272a31" : "#1d1d26" },
                         ]).map((c) => (
                           <div key={c.key} className="space-y-3 min-w-0">
                             <div className="flex items-center gap-[9px]">
