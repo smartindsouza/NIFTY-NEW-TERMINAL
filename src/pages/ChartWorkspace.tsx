@@ -291,7 +291,25 @@ function ScalpScreen({ onClose }: { onClose: () => void }) {
           owns the list (see THE OPTIONS UNDER THE ACCENT TAB in
           AdvancedChart). No card round the charts (src/index.css, SCALPERX
           HAS THE CHART PAGE'S HEAD). */}
-      <div data-scalp-top="" className="shrink-0 flex items-stretch h-10 mt-[24.5px] mb-[14px] pl-[19px] pr-[62px] gap-[14px]">
+      {/* THREE EQUAL GAPS (15 Dec 2026). Martin, with the head on his phone:
+          "The top tabs are awkwardly close and there's a lot of gap in the
+          right. Keep equal gaps. You may also increase the width of these
+          buttons". The places stood where the chart page's do: 19 in from
+          the left, 14 apart, 62 from the right, which on the chart page is
+          the sparkle's room. Here nothing stands in that room, so it was an
+          empty stretch beside two buttons nearly touching (on his phone, with
+          his card width of 15 at each side: 34, 14 and 77).
+          Now each button is 15 in from the screen's own edge, which is where
+          the charts' names and the Buy and Sell buttons under them begin and
+          end, and the gap between the two is the same as the room at each
+          side. That room is the 15 here plus the card width, which this
+          screen takes as its side padding when it is not the app's 16
+          (App.tsx, CARD WIDTH; --card-gutter is set only then, and is the
+          padding), so the gap adds it too: 30, 30 and 30 on his phone, the
+          buttons 170 wide where they were 152; 15, 15 and 15 at the app's
+          own card width. */}
+      <div data-scalp-top="" className="shrink-0 flex items-stretch h-10 mt-[24.5px] mb-[14px] px-[15px]"
+        style={{ gap: 'calc(15px + var(--card-gutter, 0px))' }}>
         <div data-scalp="tab" className="flex-1 min-w-0 flex">
           <button type="button" data-scalp="back" aria-label="Back" onClick={onClose}
             className="no-pill flex-1 min-w-0 h-full flex items-center justify-center gap-2 active:opacity-60">

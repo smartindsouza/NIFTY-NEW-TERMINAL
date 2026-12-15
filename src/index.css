@@ -910,9 +910,9 @@ html.neu [data-pane-knob] {
    body by a shape behind it) so the charts' fixed menus were not pinned to
    it. All of that is gone, as it went from the chart page (THE CHART SCREEN
    IS FLAT): the charts, the handle and the Buy / Sell bar stand on the page.
-   The head is the chart page's, measured off it: two places of one size 14
-   apart, 40 tall, 19 in from the left and 62 from the right (ChartWorkspace
-   sets those). The left is the plain words, as the chart page's index name
+   The head is the chart page's, measured off it: two places of one size, 40
+   tall (ChartWorkspace sets where: since 15 Dec, THREE EQUAL GAPS, not the
+   chart page's 19 in from the left, 14 apart and 62 from the right). The left is the plain words, as the chart page's index name
    beside its raised option pill, 12px in the grey of that name, the arrow
    16px in the accent as its search icon is; the right is the raised pill,
    12px semibold with the chart page's 15px arrow 8 after the words. The
