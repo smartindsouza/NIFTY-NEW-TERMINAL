@@ -1716,7 +1716,17 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
    short of the card's edge (the control already keeps it clear of the body's
    corner), so it keeps its full width there too and ends within a few pixels
    of where the others do. */
-.fcard-chip:has(+ .fcard-aside) { margin-right: 6px; }
+.fcard-chip:has(+ .fcard-aside:not(:empty)) { margin-right: 6px; }
+/* AN EMPTY CONTROL TAKES NO ROOM (Martin, 15 Dec 2026, with the right end of
+   Today's bias's BEARISH tab ringed: "Fix this part of the bias card"). Its
+   top-right control is the Update pill, which draws nothing while there is no
+   update; but the slot it sits in was still there, 4px in from the edge, and
+   the chip beside it stopped 6px short of that: 10px from the card's edge
+   instead of the 34px of every other card. So the accent ran on behind the
+   body's rounded top-right corner and showed round the outside of the curve,
+   a strip of colour hanging down the corner. An empty slot is now not laid
+   out, and the chip ends where the corner starts to curve, as on the rest. */
+.fcard-aside:empty { display: none; }
 /* ALWAYS THE ACCENT (11 Dec 2026). Martin: "The right part of the cards tab
    has to be in accent color. That's what makes it stand out." It used to turn
    grey (the NIFTY card's clock after hours), green or red (BULLISH / BEARISH,
