@@ -15,6 +15,6 @@ optional `AI_MODEL` (default claude-haiku-5-5), `PORT`.
 never in market hours because it shares the terminal's Bangalore proxy.
 `metrics.js` turns a company page into figures, each with its period, source and
 kind (reported / calculated / end-of-day price / approximate); a missing figure
-is null with a reason, never a guess. `db.js` keeps one row per stock in SQLite
-on the service's volume (`DATA_DIR=/data`). `/api/universe` serves the list and
+is null with a reason, never a guess. `db.js` keeps one record per stock in a JSON
+file on the service's volume (`DATA_DIR=/data`); no native modules. `/api/universe` serves the list and
 the page filters and sorts it in the browser.

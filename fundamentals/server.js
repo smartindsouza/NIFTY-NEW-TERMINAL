@@ -1,3 +1,7 @@
+// Say why before dying: a silent crash loop took the app down on 15 Dec 2026.
+process.on('uncaughtException', (e) => { console.error('[fatal]', e); setTimeout(() => process.exit(1), 500); });
+process.on('unhandledRejection', (e) => console.error('[unhandled]', e));
+console.log('Fundamentals starting, node', process.version);
 const express = require('express');
 const path = require('path');
 const Anthropic = require('@anthropic-ai/sdk');
@@ -58,8 +62,7 @@ function universe() {
   if (uniCache.v && Date.now() - uniCache.t < 2 * 60 * 1000) return uniCache.v;
   const rows = [];
   for (const r of store.all()) {
-    const l = r.list_json ? JSON.parse(r.list_json) : {};
-    const d = r.deep_json ? JSON.parse(r.deep_json) : null;
+    const l = r.list, d = r.deep;
     const o = Object.assign({ n: r.name, p: r.path, s: r.path.split('/')[2], sec: '', fin: 0 }, d || {});
     o.ind = r.industry || o.ind || '';
     // The industry list is read first each night, so its price-based figures are the fresher ones.
@@ -69,7 +72,7 @@ function universe() {
     take('qSalesL', l['YOY Quarterly sales growth']); take('qProfitL', l['YOY Quarterly profit growth']);
     if (o.qSales == null) o.qSales = o.qSalesL ?? null; if (o.qProfit == null) o.qProfit = o.qProfitL ?? null;
     delete o.qSalesL; delete o.qProfitL;
-    o.deep = d ? 1 : 0; o.at = (r.deep_at || r.list_at || '').slice(0, 10);
+    o.deep = d ? 1 : 0; o.at = (r.deepAt || r.listAt || '').slice(0, 10);
     rows.push(o);
   }
   // Size bands. SEBI's rule for funds: the 100 largest are large caps, the next 150 mid caps,
