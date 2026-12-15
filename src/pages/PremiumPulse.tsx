@@ -87,12 +87,12 @@ export default function PremiumPulse() {
               <p className="mb-3 text-center text-[11px] text-muted-foreground">₹/pt on the left, IV% on the right</p>
               <ResponsiveContainer width="100%" height={220}>
                 <LineChart data={data.series} margin={{ top: 5, right: 8, left: -10, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                  <XAxis dataKey="hm" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} interval="preserveStartEnd" minTickGap={28} />
-                  <YAxis yAxisId="l" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} width={38} />
-                  <YAxis yAxisId="r" orientation="right" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} width={36} domain={['auto', 'auto']} />
-                  <Tooltip contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
-                  <Line yAxisId="l" type="monotone" dataKey="realized" name="₹/pt" stroke="hsl(var(--primary))" dot={false} strokeWidth={2} connectNulls />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="hm" tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} interval="preserveStartEnd" minTickGap={28} />
+                  <YAxis yAxisId="l" tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} width={38} />
+                  <YAxis yAxisId="r" orientation="right" tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} width={36} domain={['auto', 'auto']} />
+                  <Tooltip contentStyle={{ background: 'var(--popover)', border: '1px solid var(--border)', borderRadius: 12, fontSize: 12 }} />
+                  <Line yAxisId="l" type="monotone" dataKey="realized" name="₹/pt" stroke="var(--primary)" dot={false} strokeWidth={2} connectNulls />
                   <Line yAxisId="r" type="monotone" dataKey="iv" name="IV%" stroke="#f59e0b" dot={false} strokeWidth={1.5} connectNulls />
                 </LineChart>
               </ResponsiveContainer>

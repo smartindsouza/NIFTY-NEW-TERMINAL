@@ -517,8 +517,14 @@ export default function App() {
             is the status bar's own height, so the tabs touched its foot. It now
             starts where every page does, below the safe area, plus the same 16px
             the chart page keeps (max-md:pt-4 there). */}
+        {/* THE GAP ABOVE THE BOTTOM BAR (15 Dec 2026; Martin: "Keep some gap
+            below the card and the bottom bar"). Scrolled to its end, the panel's
+            foot sat 8px over the bar, so its shadow ran into the bar's own and the
+            two read as touching. max-md:pb-6 leaves 24px more under the card at
+            the end of the scroll, inside the scroller, so the card's shadow shows
+            whole instead of being cut at the scroller's edge. */}
         {showDiagnostics && (
-          <div data-diagnostics="" className="fixed inset-x-2 top-[calc(max(env(safe-area-inset-top),12px)+16px)] bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+0.5rem)] md:inset-x-auto md:top-auto md:bottom-20 md:right-6 z-50 md:w-96 max-h-none md:max-h-[70vh] overflow-y-auto overflow-x-hidden animate-in slide-in-from-bottom-5 duration-300 md:rounded-2xl">
+          <div data-diagnostics="" className="max-md:pb-6 fixed inset-x-2 top-[calc(max(env(safe-area-inset-top),12px)+16px)] bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+0.5rem)] md:inset-x-auto md:top-auto md:bottom-20 md:right-6 z-50 md:w-96 max-h-none md:max-h-[70vh] overflow-y-auto overflow-x-hidden animate-in slide-in-from-bottom-5 duration-300 md:rounded-2xl">
             <DiagnosticsPanel />
           </div>
         )}

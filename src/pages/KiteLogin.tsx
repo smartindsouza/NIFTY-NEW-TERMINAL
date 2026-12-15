@@ -308,7 +308,7 @@ export function KiteLogin() {
                     type="password"
                     value={requestToken}
                     onChange={(e) => setRequestToken(e.target.value)}
-                    className="bg-background border-0/20 font-mono"
+                    className="bg-background border-0/20 text-xs"
                   />
                   {error && <p className="text-xs text-red-500">{error}</p>}
                 </div>

@@ -34,6 +34,13 @@ const fmtRaw = (k: string, raw: any): string => {
   return JSON.stringify(raw);
 };
 
+// "2024-07-22" -> "22 Jul 2024" for the backtest's range line.
+function fmtDay(d?: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+  if (!m) return d || '—';
+  return `${+m[3]} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2] - 1]} ${m[1]}`;
+}
+
 export default function GapScorecard() {
   const [evDate, setEvDate] = useState('');
   const [evLabel, setEvLabel] = useState('');
@@ -219,28 +226,60 @@ export default function GapScorecard() {
               <div><span className="text-muted-foreground text-xs block">30-day hit rate</span>{stats.rolling?.d30?.hitRate != null ? `${stats.rolling.d30.hitRate}% (${stats.rolling.d30.hits}/${stats.rolling.d30.fired})` : 'no fired days yet'}</div>
               <div><span className="text-muted-foreground text-xs block">90-day hit rate</span>{stats.rolling?.d90?.hitRate != null ? `${stats.rolling.d90.hitRate}% (${stats.rolling.d90.hits}/${stats.rolling.d90.fired})` : 'no fired days yet'}</div>
               {(stats.buckets || []).map((b: any) => (
-                <div key={b.minScore}><span className="text-muted-foreground text-xs block">|score| ≥ {b.minScore}</span>{b.hitRate != null ? `${b.hitRate}% (${b.hits}/${b.fired})` : '—'}</div>
+                <div key={b.minScore}><span className="text-muted-foreground text-xs block">Score {b.minScore}+</span>{b.hitRate != null ? `${b.hitRate}% (${b.hits}/${b.fired})` : '—'}</div>
               ))}
             </>
           ) : <div className="text-muted-foreground text-xs col-span-full">No live stats yet — they build as outcomes are recorded each morning.</div>}
         </div>
+        {/* THE BACKTEST, LAID OUT (15 Dec 2026; Martin: "the data at the bottom
+            part looks cluttered"). It was eight run-on lines of one size, the
+            confusion matrix as a string of arrows, and two paragraphs of caveats
+            all at full weight, under a ruled line. It is now a heading with its
+            range on a quieter sub-line, the three score tiles with the hit rate
+            as the figure, each result as a label over its value, and the
+            caveats folded under "Notes". "|score|" is written "Score": in this
+            font the bars read as the letter I ("Iscorel"). */}
         {backtest && (
-          <div className="border-t border-border p-4 text-xs space-y-2">
-            <div className="font-bold text-sm">Backtest · {backtest.daysAnalyzed} days ({backtest.firstDay} → {backtest.lastDay}) · max |score| {backtest.maxAbsScore}</div>
+          <div className="px-4 pb-4 pt-2 text-xs space-y-4">
+            <div>
+              <div className="font-bold text-sm">Backtest</div>
+              <div className="text-muted-foreground mt-0.5">{backtest.daysAnalyzed} days · {fmtDay(backtest.firstDay)} → {fmtDay(backtest.lastDay)} · top score {backtest.maxAbsScore}</div>
+            </div>
             <div className="grid grid-cols-3 gap-2">
               {(backtest.buckets || []).map((b: any) => (
-                <div key={b.minScore} className="rounded-lg bg-muted/30 p-2">
-                  <div className="text-muted-foreground">|score| ≥ {b.minScore}</div>
-                  <div className="font-mono">{b.hitRate != null ? `${b.hitRate}%` : '—'} · {b.days}d</div>
-                  <div className="text-muted-foreground">avg gap {b.avgGapPct != null ? `${b.avgGapPct}%` : '—'}</div>
+                <div key={b.minScore} className="rounded-xl bg-muted/30 px-2.5 py-2">
+                  <div className="text-muted-foreground">Score {b.minScore}+</div>
+                  <div className="font-mono text-base font-semibold mt-0.5">{b.hitRate != null ? `${b.hitRate}%` : '—'}</div>
+                  <div className="text-muted-foreground text-[10px] mt-0.5">{b.days} days</div>
+                  <div className="text-muted-foreground text-[10px]">gap {b.avgGapPct != null ? `${b.avgGapPct > 0 ? '+' : ''}${Number(b.avgGapPct).toFixed(2)}%` : '—'}</div>
                 </div>
               ))}
             </div>
-            <div>Confusion @±{5}: pred-UP → {backtest.confusionAtLiveThreshold?.predUp?.up}↑ {backtest.confusionAtLiveThreshold?.predUp?.down}↓ {backtest.confusionAtLiveThreshold?.predUp?.flat}·flat · pred-DOWN → {backtest.confusionAtLiveThreshold?.predDown?.down}↓ {backtest.confusionAtLiveThreshold?.predDown?.up}↑ {backtest.confusionAtLiveThreshold?.predDown?.flat}·flat</div>
-            <div>Walk-forward: fitted ±{backtest.walkForward?.fittedThreshold} → train {backtest.walkForward?.train?.hitRate ?? '—'}% ({backtest.walkForward?.train?.fired}) · test {backtest.walkForward?.test?.hitRate ?? '—'}% ({backtest.walkForward?.test?.fired})</div>
-            <div>Equity (|score|≥5, non-event, −{3}pts): {backtest.equity?.trades} trades → {backtest.equity?.finalPts} pts</div>
-            <div className="text-muted-foreground">Excluded: {(backtest.excludedSignals || []).join('; ')}</div>
-            <div className="text-muted-foreground">Approximations: {(backtest.approximations || []).join('; ')}</div>
+            <div className="space-y-3">
+              <div>
+                <div className="text-muted-foreground mb-1">Outcome when it called (score ±5)</div>
+                <div className="flex justify-between"><span>Called UP</span><span className="font-mono">{backtest.confusionAtLiveThreshold?.predUp?.up} up · {backtest.confusionAtLiveThreshold?.predUp?.down} down · {backtest.confusionAtLiveThreshold?.predUp?.flat} flat</span></div>
+                <div className="flex justify-between mt-0.5"><span>Called DOWN</span><span className="font-mono">{backtest.confusionAtLiveThreshold?.predDown?.down} down · {backtest.confusionAtLiveThreshold?.predDown?.up} up · {backtest.confusionAtLiveThreshold?.predDown?.flat} flat</span></div>
+              </div>
+              <div>
+                <div className="text-muted-foreground mb-1">Walk-forward (fitted ±{backtest.walkForward?.fittedThreshold})</div>
+                <div className="flex justify-between"><span>Train</span><span className="font-mono">{backtest.walkForward?.train?.hitRate ?? '—'}% · {backtest.walkForward?.train?.fired} days</span></div>
+                <div className="flex justify-between mt-0.5"><span>Test</span><span className="font-mono">{backtest.walkForward?.test?.hitRate ?? '—'}% · {backtest.walkForward?.test?.fired} days</span></div>
+              </div>
+              <div>
+                <div className="text-muted-foreground mb-1">Equity (score 5+, no event days, −3 pts a trade)</div>
+                <div className="flex justify-between"><span>{backtest.equity?.trades} trades</span><span className="font-mono">{backtest.equity?.finalPts} pts</span></div>
+              </div>
+            </div>
+            {((backtest.excludedSignals || []).length > 0 || (backtest.approximations || []).length > 0) && (
+              <details className="text-muted-foreground text-[11px]">
+                <summary className="cursor-pointer select-none">Notes</summary>
+                <ul className="mt-2 space-y-1.5 list-disc pl-4 leading-relaxed">
+                  {(backtest.excludedSignals || []).map((x: string, i: number) => <li key={'e' + i}>Excluded: {x}</li>)}
+                  {(backtest.approximations || []).map((x: string, i: number) => <li key={'a' + i}>{x}</li>)}
+                </ul>
+              </details>
+            )}
           </div>
         )}
         {btStatus?.job?.status === 'error' && <div className="border-t border-border p-3 text-xs text-red-400">Backtest failed: {btStatus.job.error}</div>}
