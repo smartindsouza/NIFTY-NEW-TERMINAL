@@ -1526,11 +1526,61 @@ body[data-search-open] [data-sonner-toaster] { display: none !important; }
       chain-el-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   }
   [data-chain-go-head] :is([data-chain='all'], [data-chain='index-pick'], [data-chain='expiry'], [data-chain='basket'], [data-chain='greeks'], [data-chain='close']),
-  html.neu [data-chain-go-rows] [data-chain-in] > [data-chain-strike-num],
   [data-chain-go-rows] :is([data-chain-in] > [data-chain-tag], [data-chain='spot']) {
     animation:
       chain-el-fade 0.3s ease both,
       chain-btn-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+}
+/* THE STRIKES, BARS AND FIGURES BUILD THEMSELVES (Martin, 15 Dec 2026, a video
+   of the chain opening: "Use this animation when option chain screen opens
+   only for the strike price, OI bars and other numbers. Keep the rest of the
+   animations same as it is"). It is 14 Dec's build, which the rise-from-below
+   replaced that morning, brought back for those three things alone. In his
+   video, row after row from the top of the screen down:
+   - the strike's pill starts as a small dot in the middle of its place and
+     stretches out to its size, and its number is then written in from the
+     left behind a soft edge (a mask three times its width, slid across);
+   - the OI bars grow out from the strike's side;
+   - the prices fade in, and the change under each rises in a beat later.
+   So those no longer rise from below with the rest: the strike's row and the
+   lines of figures stand still and only their contents move. Everything
+   else is as it was that morning: the tinted cells and the index's line rise
+   and pop, the index's pill, the labels, the cross and the top's buttons
+   pop, and the chain closes as it did. Rows are 60ms apart (--r, counted
+   from the first on screen by markRowsOnScreen, at most 14); only transform,
+   opacity and the mask's place are animated, on --chain-ease with no
+   overshoot, which is what "much smoother" asked for on 14 Dec. */
+@keyframes chain-pill-grow { from { transform: scale(0.18, 0.4); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes chain-txt-in { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+@keyframes chain-rise-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes chain-oi-grow { from { transform: scaleX(0); } to { transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  [data-chain-go-rows] [data-chain-in]:is([data-chain-strike], [data-chain-row]) { animation: none; }
+  html.neu [data-chain-go-rows] [data-chain-in] > [data-chain-strike-num] {
+    animation: chain-pill-grow 520ms var(--chain-ease) both;
+    animation-delay: calc(var(--r, 0) * 60ms);
+  }
+  [data-chain-go-rows] [data-chain-in] [data-chain-strike-txt] {
+    display: inline-block;
+    -webkit-mask-image: linear-gradient(90deg, #000 33.3%, transparent 66.7%);
+    mask-image: linear-gradient(90deg, #000 33.3%, transparent 66.7%);
+    -webkit-mask-size: 300% 100%;
+    mask-size: 300% 100%;
+    animation: chain-txt-in 460ms cubic-bezier(0.33, 0, 0.2, 1) both;
+    animation-delay: calc(240ms + var(--r, 0) * 60ms);
+  }
+  [data-chain-go-rows] [data-chain-in] > [data-chain-oi] {
+    animation: chain-oi-grow 620ms var(--chain-ease) both;
+    animation-delay: calc(200ms + var(--r, 0) * 60ms);
+  }
+  [data-chain-go-rows] [data-chain-in] [data-chain-main] {
+    animation: chain-el-fade 380ms ease both;
+    animation-delay: calc(var(--r, 0) * 60ms);
+  }
+  [data-chain-go-rows] [data-chain-in] [data-chain-sub] {
+    animation: chain-rise-in 460ms var(--chain-ease) both;
+    animation-delay: calc(280ms + var(--r, 0) * 60ms);
   }
 }
 /* ...AND GOES OUT WHERE IT STANDS (the same message). The journal's rows

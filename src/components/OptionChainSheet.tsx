@@ -464,7 +464,10 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
       started = true;
       box.dataset[go] = '';
       delete box.dataset[pre];
-      introTimers.current.push(setTimeout(() => { delete box.dataset[go]; }, 900));
+      // The rows' strikes, bars and figures come in one row after another (see
+      // THE STRIKES, BARS AND FIGURES BUILD THEMSELVES in index.css): the last
+      // of fifteen starts 840ms in and takes 700 more.
+      introTimers.current.push(setTimeout(() => { delete box.dataset[go]; }, part === 'rows' ? 1700 : 900));
     };
     try { requestAnimationFrame(() => requestAnimationFrame(start)); } catch (e) {}
     introTimers.current.push(setTimeout(start, 500));
@@ -503,7 +506,7 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
   );
   const bodyCell = (c: Col, cell: Cell) => (
     <div key={c} className={`shrink-0 flex flex-col items-center justify-center ${wide ? 'gap-[5px]' : 'gap-[6px]'} whitespace-nowrap`} style={{ width: colW, height: rowH }}>
-      <span className={`${colW < 64 ? 'text-[11px]' : 'text-[12px]'} leading-none text-foreground/85 tabular-nums`}>{cell.main}</span>
+      <span data-chain-main="" className={`${colW < 64 ? 'text-[11px]' : 'text-[12px]'} leading-none text-foreground/85 tabular-nums`}>{cell.main}</span>
       {cell.sub && <span data-chain-sub="" className="text-[10px] leading-none tabular-nums" style={{ color: cell.tone === 'down' ? RED : GREEN }}>{cell.sub}</span>}
     </div>
   );
@@ -651,7 +654,7 @@ export function OptionChainView({ onPicked, start, wide = false, onClose, onInde
                     return (
                       <div key={k} data-chain-strike={k} onClick={() => pick(k, k >= spot ? 'CE' : 'PE')}
                         className={`absolute inset-x-0 flex items-center justify-center border-b border-foreground/[0.07] ${wide ? 'cursor-pointer hover:bg-foreground/[0.05]' : ''}`} style={{ top: rowTop(i), height: rowH }}>
-                        <span data-chain-strike-num="" className="text-[12px] leading-none font-semibold text-foreground/95 tabular-nums">{k.toLocaleString('en-IN')}</span>
+                        <span data-chain-strike-num="" className="text-[12px] leading-none font-semibold text-foreground/95 tabular-nums"><span data-chain-strike-txt="">{k.toLocaleString('en-IN')}</span></span>
                         {t.map(([name, color, at, full]) => <span key={name} data-chain-tag={at} title={full} aria-label={full} className={`absolute ${wide || greeks ? 'top-[1px] h-[10px] text-[8px]' : 'top-1/2 -mt-[7px] h-[14px] text-[9px]'} ${at === 'l' ? 'right-full mr-[3px]' : 'left-full ml-[3px]'} z-[2] pointer-events-none px-[4px] flex items-center rounded-[4px] leading-none font-semibold tracking-[0.02em] text-white whitespace-nowrap`} style={{ background: color }}>{name}</span>)}
                       </div>
                     );
@@ -789,8 +792,13 @@ function markRowsOnScreen(box: HTMLElement | null) {
   const lr = list.getBoundingClientRect();
   const on = [...box.querySelectorAll<HTMLElement>('[data-chain-cell], [data-chain-strike], [data-chain-row]')]
     .filter((el) => { const r = el.getBoundingClientRect(); return r.bottom > lr.top - 8 && r.top < lr.bottom + 160; });
+  // --r is the row's place counted down from the first one marked, for the
+  // one-after-another build of its strike, bars and figures.
+  const tops = on.map((el) => el.getBoundingClientRect().top);
+  const top0 = tops.length ? Math.min(...tops) : 0;
+  const rh = on.length ? on[0].getBoundingClientRect().height || 54 : 54;
   box.querySelectorAll('[data-chain-in]').forEach((el) => el.removeAttribute('data-chain-in'));
-  on.forEach((el) => el.setAttribute('data-chain-in', ''));
+  on.forEach((el, j) => { el.setAttribute('data-chain-in', ''); el.style.setProperty('--r', String(Math.min(14, Math.max(0, Math.round((tops[j] - top0) / rh))))); });
 }
 
 /** THE CHART'S BUTTONS POP BACK IN AS THE CHAIN GOES (Martin, 14 Dec 2026,
