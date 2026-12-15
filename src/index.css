@@ -865,6 +865,25 @@ html.neu [data-pane-knob] {
     color: color-mix(in srgb, var(--foreground) 55%, transparent);
 }
 [data-scalp-top] [data-scalp='back'] svg { color: var(--primary); }
+/* THE TITLE IS A BUTTON PUNCHED INTO THE PAGE (15 Dec 2026). Martin, with the
+   head (the arrow and "ScalperX" as plain words beside the raised Options
+   pill): "Add a neumorphic button to the scalper x title at the top but in
+   punched effect and not raised effect". The place was already one back
+   button, the size of the pill beside it, but nothing showed that it was:
+   it now has the pill's own shape sunk into the page instead of lifted out
+   of it, by the groove the Design & Theme screen's fields have (its
+   [data-dt-pressed], which he had tuned on 14 Dec: the shade inside the top
+   left, light inside along the bottom as a groove's lower lip, a soft light
+   just under it). So the head reads as a pair: pressed in on the left, the
+   way back; raised on the right, the list that opens. !important because
+   light mode strips every shadow that is not. */
+html.neu [data-scalp-top] [data-scalp='back'] {
+    border-radius: 9999px !important;
+    box-shadow: inset 3px 3px 4px -1px var(--neu-shade), inset -2px -3px 3px -2px var(--neu-glow), 0 1.5px 1px -0.5px var(--neu-glow) !important;
+}
+html.neu.light body [data-scalp-top] [data-scalp='back'] {
+    box-shadow: inset 3px 3px 4px -1px rgba(120, 135, 160, .4), inset -2px -3px 3px -2px #fff, 0 1.5px 1px -0.5px #fff !important;
+}
 [data-scalp-pills] {
     border-radius: 9999px;
     border: 1px solid var(--border);
