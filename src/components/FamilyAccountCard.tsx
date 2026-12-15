@@ -71,11 +71,17 @@ export default function FamilyAccountCard({ pin }: { pin: string }) {
       <div className="flex flex-col items-center gap-3 text-center"><div className="text-[11px] text-muted-foreground">
               Takes the channel's calls on her own Zerodha · {s?.lots === 'MAX' ? `max lots (cap ${s.maxLotsCap})` : `${s?.lots} lot`} · max {s?.maxTrades}/day · today {data.tradesToday}
               {rows.some(r => r.status === 'CLOSED' && r.mode === 'LIVE') && <span className={cn('ml-1 font-mono font-bold', pnl >= 0 ? 'text-emerald-400' : 'text-rose-400')}> · P&L {pnl >= 0 ? '+' : ''}{inr(pnl)}</span>}
-            </div><div className="flex items-center gap-1 bg-popover rounded-xl p-1">
+            </div>
+        {/* The same mode switch as Telegram Auto-Trade's and Expiry Skew's (15 Dec
+            2026; Martin: "add a three way switch to off - practice - live
+            switch"): a groove ([data-mode-sw]) with the chosen mode raised in
+            its colour; see THE MODE SWITCH in TelegramSignals.tsx. */}
+        <div data-mode-sw="" className="flex items-center gap-1 bg-popover rounded-full p-1">
           {(['OFF', 'PRACTICE', 'LIVE'] as const).map(m => (
             <button key={m} disabled={busy || (m !== 'OFF' && !data.configured)} onClick={() => setMode(m)}
-              className={cn('text-xs font-bold px-3 py-2 rounded-lg transition-colors disabled:opacity-40',
-                s?.mode === m ? (m === 'LIVE' ? 'bg-emerald-500 text-white' : m === 'PRACTICE' ? 'bg-primary text-white' : 'bg-rose-500/80 text-white') : 'text-muted-foreground hover:text-foreground')}>
+              style={s?.mode === m && m !== 'PRACTICE' ? ({ '--primary': m === 'LIVE' ? '#10b981' : '#f43f5e' } as React.CSSProperties) : undefined}
+              className={cn('text-xs font-bold px-4 py-2 rounded-full transition-colors disabled:opacity-40',
+                s?.mode === m ? 'bg-primary text-white' : 'text-muted-foreground hover:text-foreground')}>
               {m === 'OFF' && <Power className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />}{m === 'PRACTICE' ? 'Practice' : m === 'LIVE' ? 'Live' : 'Off'}
             </button>
           ))}

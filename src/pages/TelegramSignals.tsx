@@ -316,7 +316,11 @@ export default function TelegramSignals() {
               with Save rules, like the rest. The explanations that stood here and
               under the rules are gone at his word. */}
           <div className="flex items-center justify-between gap-3 mt-3 rounded-lg bg-popover px-3 py-2">
-            <div data-rules="product" className="inline-flex items-center h-[30px] rounded-full border border-foreground/15 bg-card p-[3px] text-[11px] leading-none font-bold">
+            {/* In the mode switches' groove (15 Dec 2026; Martin: "For NRML/MIS switch,
+                do not add a button effect to MIS when NRML is on and vice versa"):
+                the card rule raised the unchosen pill too. [data-mode-sw] lays it
+                flat; only the chosen one stands up, in the accent. */}
+            <div data-rules="product" data-mode-sw="" className="inline-flex items-center h-[30px] rounded-full border border-foreground/15 bg-card p-[3px] text-[11px] leading-none font-bold">
               {(['NRML', 'MIS'] as const).map((p) => (
                 <button key={p} type="button" data-product={p} aria-pressed={(form.product === 'MIS' ? 'MIS' : 'NRML') === p} onClick={() => setForm({ ...form, product: p })}
                   className={cn('h-6 px-[10px] rounded-full', (form.product === 'MIS' ? 'MIS' : 'NRML') === p ? 'bg-primary text-primary-foreground' : 'text-foreground')}>{p}</button>

@@ -3879,6 +3879,7 @@ html.neu [data-gap-switch='off'] > span {
    the chosen option stands up out of it as a coloured button. */
 html.neu [data-mode-sw] {
     background: var(--card) !important;
+    border-color: transparent !important;
     box-shadow:
         inset 3px 4px 5px -2px var(--neu-shade),
         inset -2px -3px 4px -2px var(--neu-glow),
