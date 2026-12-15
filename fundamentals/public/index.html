@@ -178,8 +178,19 @@ td.nm{max-width:170px;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 /* In the terminal's frame: the page shows through, and room is kept round the
    cards for their shade and glow, which the frame's edge would otherwise cut. */
 body.embed{background:transparent}
-body.embed .wrap{padding:2px 8px 12px}
-body.embed header.bar{position:static;background:none;margin:0;padding:4px 0 0}
+/* THE HEADER IS THE TERMINAL'S CARD, THE REST STAND ALONE (15 Dec 2026; Martin,
+   with the tab, the search bar and Analysis / Screener ringed: "Show this part
+   as a single card and the remaining as separate individual cards"). The
+   terminal draws its folder card behind the header only (it is told where the
+   header ends: `head`, below), so the header is inset as a card's contents are
+   and everything under it lies on the page. */
+/* In the frame the page declares no colour scheme of its own. A frame whose
+   scheme differs from the page holding it is given a solid backdrop by the
+   browser, and the terminal declares none: with "dark" here the dark theme's
+   frame was painted near-black over the terminal's page. */
+html.embed{color-scheme:normal}
+body.embed .wrap{padding:0 8px 12px}
+body.embed header.bar{position:static;background:none;margin:0;padding:2px 12px 16px}
 .btn{background:var(--acc);color:#fff;border:0;border-radius:99px;padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer}
 </style>
 </head>
@@ -602,9 +613,13 @@ async function loadVerdict(path) {
 // Inside the NIFTY terminal: no sticky bar, and tell the terminal how tall we are
 // so its page scrolls instead of a box inside it.
 if (window.parent !== window) {
-  document.body.classList.add('embed');
+  document.body.classList.add('embed'); document.documentElement.classList.add('embed');
   let lastH = 0;
-  const send = () => { const h = document.documentElement.scrollHeight; if (h !== lastH) { lastH = h; parent.postMessage({ type: 'fundamentals-height', h }, '*'); } };
+  let lastHead = 0;
+  const send = () => {
+    const h = document.documentElement.scrollHeight, bar = $('header.bar'), head = bar ? Math.ceil(bar.offsetTop + bar.offsetHeight) : 0;
+    if (h !== lastH || head !== lastHead) { lastH = h; lastHead = head; parent.postMessage({ type: 'fundamentals-height', h, head }, '*'); }
+  };
   new ResizeObserver(send).observe(document.body);
   window.addEventListener('load', send);
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FolderCard } from '@/components/ui/card';
 import { LoadingBars } from '@/components/ui/loading-bars';
 import { ScanSearch } from "lucide-react";
@@ -19,13 +19,40 @@ export function Fundamentals() {
   const frame = useRef<HTMLIFrameElement | null>(null);
   const [height, setHeight] = useState(900);
   const [ready, setReady] = useState(false);
+  // THE CARD HOLDS THE HEADER ONLY (15 Dec 2026; Martin, with the tab, the search
+  // bar and the Analysis / Screener pills ringed: "Show this part as a single
+  // card and the remaining as separate individual cards"). The whole app was
+  // inside the folder card, so its cards were cards within a card. It is one
+  // frame, so it cannot be split in two; instead the card is drawn only as tall
+  // as the frame's header (`head`, which the frame reports with its height) and
+  // the frame is laid OVER it, from the card's body down past its foot, so the
+  // search bar and pills show on the card and the cards below stand on the page.
+  // The frame is a sibling of the card, not inside it: the card's shadow is a
+  // filter, which would have shaded everything in the frame a second time. It
+  // is 8px wider than the card each side (the frame's own padding), so the
+  // cards' shadows are not cut at its edge and their sides line up with the
+  // card's.
+  const [head, setHead] = useState(104);
+  const [top, setTop] = useState(0);
+  const wrap = useRef<HTMLDivElement | null>(null);
+  const body = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      if (!wrap.current || !body.current) return;
+      setTop(Math.round(body.current.getBoundingClientRect().top - wrap.current.getBoundingClientRect().top));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [head]);
 
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== FUNDAMENTALS_URL) return;
-      const d = e.data as { type?: string; h?: number };
+      const d = e.data as { type?: string; h?: number; head?: number };
       if (d && d.type === "fundamentals-height" && typeof d.h === "number" && d.h > 200) {
         setHeight(Math.ceil(d.h));
+        if (typeof d.head === "number" && d.head > 40) setHead(Math.ceil(d.head));
       }
     };
     window.addEventListener("message", onMsg);
@@ -66,18 +93,22 @@ export function Fundamentals() {
 
   return (
     <div className="w-full max-w-[1100px] mx-auto px-3 md:px-6 py-4 md:py-6 space-y-3 md:space-y-5">
-      <FolderCard icon={<ScanSearch className="w-4 h-4" />} title="Analysis" chip="Fundamentals" chipTone="muted" className="px-3 pb-3 md:px-4 md:pb-4">
-        {!ready && <LoadingBars variant="figures" rows={3} label="Opening fundamentals" />}
+      <div ref={wrap} className="relative" style={{ minHeight: top + height }}>
+        <FolderCard icon={<ScanSearch className="w-4 h-4" />} title="Analysis" chip="Fundamentals" chipTone="muted">
+          <div ref={body} style={{ height: head }}>
+            {!ready && <div className="px-3"><LoadingBars variant="figures" rows={1} label="Opening fundamentals" /></div>}
+          </div>
+        </FolderCard>
         <iframe
           ref={frame}
           title="Fundamental analysis"
           src={src}
           onLoad={() => setReady(true)}
-          style={{ height, display: ready ? "block" : "block", opacity: ready ? 1 : 0 }}
-          className="w-full border-0 bg-transparent rounded-[20px]"
+          style={{ top, height, opacity: ready ? 1 : 0 }}
+          className="absolute -left-2 -right-2 w-[calc(100%+16px)] max-w-none border-0 bg-transparent"
         />
-        <a href={FUNDAMENTALS_URL} target="_blank" rel="noopener" className="block text-center text-[11px] text-muted-foreground pt-2">Open as its own app ↗</a>
-      </FolderCard>
+      </div>
+      <a href={FUNDAMENTALS_URL} target="_blank" rel="noopener" className="block text-center text-[11px] text-muted-foreground pt-1">Open as its own app ↗</a>
     </div>
   );
 }
