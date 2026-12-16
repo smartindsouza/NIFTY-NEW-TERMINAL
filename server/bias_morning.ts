@@ -36,11 +36,28 @@
 
 import express from 'express';
 import { AI_LABEL, BIAS_AIS, aiKey, aiKeyName, askBiasAi, biasAuthor, effectiveBiasAi, chosenBiasAi, type BiasAi } from './bias_ai';
-import { istIso } from './market_snapshot';
+import { istIso, cuesFromSnapshot } from './market_snapshot';
 
 // The Claude task's steps 2 to 4, word for word where they are about the
 // analysis and the writing, with the fetching and posting taken out. The same
 // text whichever AI is asked.
+// THE GIFT MOVE IS WORKED OUT HERE, NOT BY THE AI (16 Dec 2026). The snapshot
+// carries two GIFT baselines: prev_close (GIFT's own settlement, 25,730 that
+// day) and price_at_prev_nse_close (GIFT at yesterday's 15:30, 26,047). The
+// old wording offered both, and on the first morning tried by every AI Kimi
+// read "GIFT pointed 148 points up" while ChatGPT read "170 down" from the same
+// snapshot: one lean built on the wrong side of the cue. The terminal's own
+// overnight-cues panel uses the 15:30 price (cuesFromSnapshot), so the AI is
+// handed that number and told to copy it.
+export function openingCue(snap: any) {
+  const c = cuesFromSnapshot(snap);
+  return {
+    nifty_prev_close: c?.nifty?.prev_close ?? null, nifty_open: c?.nifty?.open ?? null, nifty_gap_pts: c?.nifty?.gap_pts ?? null,
+    gift_at_0915: c?.gift?.at ?? null, gift_at_prev_nse_close: c?.gift?.from ?? null,
+    gift_implied_pts: c?.gift?.change_pts ?? null, gift_implied_pct: c?.gift?.change_pct ?? null,
+  };
+}
+
 export const MORNING_INSTRUCTIONS = `You are producing Martin's live "first 15 minutes" NIFTY 50 bias note at about 9:32 AM IST. Martin trades NIFTY 50 options and is still LEARNING: the note must be simple to understand and name the important levels on his chart. You are given one JSON snapshot from his own trading terminal (Zerodha data). Use only it; never invent a figure.
 
 The snapshot: as_of, session_valid, nifty {prev_day {date,open,high,low,close}, today_5m [{t,o,h,l,c}], ltp, breakers [{name, kind "support"|"resistance", timeframe_min, low, high, formed_ist, retested}]}, banknifty {prev_day, today_5m, ltp}, india_vix {ltp, prev_close}, gift_nifty {ltp, prev_close, overnight_high, overnight_low, price_at_0915, candles_5m}, global_indices {US30, US100, US500, JAPAN225, HANGSENG, SHANGHAICHINA, AUS200, UK100, GERMANY40, FRANCE40, US10YRYIELD: {ltp, prev_close, change_pts, change_pct, last_trade_ist}}, options {expiry, atm_strike, atm_ce_oi, atm_pe_oi, pcr_total}, us {dow_last_close {session_date, close, change_pts, change_pct}, futures}, errors []. Field names may differ slightly; adapt.
@@ -53,7 +70,7 @@ GLOBAL CONTEXT from global_indices (authoritative):
 Use last_trade_ist to tell a market printing now from a stale close. Summarise as one read: risk-on, risk-off or mixed. If global_indices is missing, fall back to us.dow_last_close for US30; if that is also missing, say "US close unconfirmed".
 
 ANALYSIS (do this thinking yourself; the note states only the conclusions, simply). Use the first three completed 5-min candles (09:15, 09:20, 09:25).
-1. Opening gap: NIFTY 09:15 open vs prev_day.close (points), and what GIFT NIFTY implied (gift_nifty.price_at_0915 or ltp vs gift_nifty.prev_close, or vs prev_day.close). Did the open match the GIFT cue? Good cues + weak open = sellers in control (bearish tell); weak cues + firm open = buyers in control (bullish tell).
+1. Opening gap: NIFTY 09:15 open vs prev_day.close (points), and what GIFT NIFTY implied. Both are worked out for you in OPENING CUE (nifty_gap_pts, gift_implied_pts: GIFT at 09:15 against GIFT at yesterday's 15:30 NSE close); use those numbers as they are and never work the GIFT move out from gift_nifty.prev_close, which is GIFT's own settlement and not yesterday's 15:30 price. Did the open match the GIFT cue? Good cues + weak open = sellers in control (bearish tell); weak cues + firm open = buyers in control (bullish tell).
 2. First candle (09:15): open≈high and red close (bearish), open≈low and green close (bullish), doji/long wicks (undecided).
 3. First 15 minutes' range: high and low of the first three candles; where price is in it; has any 5-min candle CLOSED beyond the 09:15 candle's high or low (a wick alone isn't a break).
 4. Versus yesterday: prev_day high/low/close and CPR (pivot = (H+L+C)/3, BC = (H+L)/2, TC = 2×pivot − BC). Above/below, inside/outside yesterday's range.
@@ -75,7 +92,7 @@ summary: at most 150 words, these short labelled lines separated by newlines:
 - Last line: "This is a lean, not a trade signal or advice."
 If any data section is in "errors" or missing, say what was missing rather than inventing it.
 
-THE FIELDS: levels.trigger = the level that confirms the lean ("Confirms past"); levels.invalidation = the level where the lean is wrong ("Wrong past"; the terminal flips the bias if a 15-min candle closes beyond it); levels.next_reference = the next target. or_high/or_low = the first 15 minutes' high/low; first_candle_high/low = the 09:15 candle's; prev_high/low/close = yesterday's; cpr_pivot/tc/bc as above. gap.actual_open_pts and gap.gift_implied_pts in points. factors: one per factor you judged, named "Gap vs GIFT", "First candle", "First 15 minutes", "Versus yesterday", "GIFT structure", "Global markets", "Bank Nifty & VIX", "Key zones", "Context", each with a read and one short plain sentence. zones: the zones from step 8, at most 4, nearest first, low/high copied exactly from nifty.breakers; [] if none. us30: close / change_pts / change_pct from global_indices.US30 (ltp, change_pts, change_pct), or from us.dow_last_close; driver null. Use null for anything unknown.`;
+THE FIELDS: levels.trigger = the level that confirms the lean ("Confirms past"); levels.invalidation = the level where the lean is wrong ("Wrong past"; the terminal flips the bias if a 15-min candle closes beyond it); levels.next_reference = the next target. or_high/or_low = the first 15 minutes' high/low; first_candle_high/low = the 09:15 candle's; prev_high/low/close = yesterday's; cpr_pivot/tc/bc as above. gap.actual_open_pts and gap.gift_implied_pts in points, copied from OPENING CUE. factors: one per factor you judged, named "Gap vs GIFT", "First candle", "First 15 minutes", "Versus yesterday", "GIFT structure", "Global markets", "Bank Nifty & VIX", "Key zones", "Context", each with a read and one short plain sentence. zones: the zones from step 8, at most 4, nearest first, low/high copied exactly from nifty.breakers; [] if none. us30: close / change_pts / change_pct from global_indices.US30 (ltp, change_pts, change_pct), or from us.dow_last_close; driver null. Use null for anything unknown.`;
 
 const num = { type: ['number', 'null'] };
 const READ = { type: 'string', enum: ['bullish', 'bearish', 'neutral'] };
@@ -129,7 +146,7 @@ export function registerMorningBias(app: any, deps: {
     runs.n++; lastAt = nowMs;
     const t0 = Date.now();
     const { out, usage, model } = await askBiasAi(ai, {
-      system: MORNING_INSTRUCTIONS, user: `Time now (IST): ${nowIso}\nSNAPSHOT:\n${JSON.stringify(snap)}`,
+      system: MORNING_INSTRUCTIONS, user: `Time now (IST): ${nowIso}\nOPENING CUE:\n${JSON.stringify(openingCue(snap))}\nSNAPSHOT:\n${JSON.stringify(snap)}`,
       schema: MORNING_SCHEMA, name: 'morning_bias', timeoutMs: Number(process.env.BIAS_MORNING_TIMEOUT_S || 100) * 1000,
     });
     const seconds = Math.round((Date.now() - t0) / 1000);
