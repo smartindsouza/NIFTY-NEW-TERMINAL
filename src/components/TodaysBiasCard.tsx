@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { LoadingBars } from '@/components/ui/loading-bars';
-import { Compass, ChevronDown, TrendingUp, TrendingDown, MoveHorizontal, Bell, BellRing, BellOff, TriangleAlert, History, Clock } from 'lucide-react';
+import { Compass, ChevronDown, TrendingUp, TrendingDown, MoveHorizontal, Bell, BellRing, BellOff, TriangleAlert, History, Clock, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
+import { useQueryClient } from '@tanstack/react-query';
 import { FolderCard } from '@/components/ui/card';
 import { UpdatePill } from './UpdatePill';
 import { cn } from '@/lib/utils';
@@ -196,6 +198,39 @@ export function TodaysBiasCard() {
   const [showDetails, setShowDetails] = useState(false);
   const [histOpen, setHistOpen] = useState(false);
 
+  // RUN IT NOW (16 Dec 2026). Martin, with the card reading "Bias note
+  // couldn't run — terminal's Zerodha (Kite) login not ready for today": "I
+  // need a refresh button so that I can run it now." The note is written once
+  // by the 09:33 scheduled task; if he had not logged in by then the card kept
+  // the failure all day. The button asks the server for a fresh read (the same
+  // one the chart's Check bias button makes, 10 to 20 seconds) and has it kept
+  // as today's note, so this card, the alert and the history all take it.
+  const qc = useQueryClient();
+  const [running, setRunning] = useState(false);
+  const runNow = async () => {
+    if (running) return;
+    setRunning(true);
+    try {
+      const r = await fetch('/api/bias/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ store: true }) });
+      const j: any = await r.json().catch(() => ({}));
+      if (!r.ok || j.status === 'error') {
+        const why = String(j.error || `the server answered ${r.status}`);
+        toast.error(/kite session|access token/i.test(why) ? 'Bias could not run: log in to Zerodha first, then tap refresh again.' : `Bias could not run: ${why}`);
+      } else if (j.status === 'no_session') {
+        toast.message('No NIFTY candles yet today: the market is closed or has not opened.');
+      } else if (j.stored && j.stored.ok === false) {
+        toast.error(`Bias was read but could not be kept: ${(j.stored.errors || []).join('; ')}`);
+      } else {
+        await qc.invalidateQueries({ queryKey: ['bias-today'] });
+        qc.invalidateQueries({ queryKey: ['bias-history'] });
+        toast.success("Today's bias is updated.");
+      }
+    } catch (e) {
+      toast.error('Bias could not run: no connection to the terminal.');
+    }
+    setRunning(false);
+  };
+
   const rec = isRecord(data) ? data : null;
   const today = istToday();
   const stale = !!rec && rec.date !== today;
@@ -270,6 +305,17 @@ export function TodaysBiasCard() {
             <Clock size={11} /> {hhmmIST(rec.received_at)}
           </span>
         )}
+        {/* A span, not a button: this whole row is already the button that
+            opens the card, and a button cannot sit inside a button. It stops
+            the tap from reaching the row, so refreshing does not also open or
+            close the card. */}
+        <span role="button" tabIndex={0} data-bias-run="" aria-label="Run today's bias now" title="Run today's bias now" aria-busy={running}
+          onClick={(e) => { e.stopPropagation(); void runNow(); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); void runNow(); } }}
+          className={cn('shrink-0 -my-1 w-[30px] h-[30px] rounded-full bg-card inline-flex items-center justify-center text-primary active:opacity-60', running && 'pointer-events-none')}
+          style={{ boxShadow: '3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow)' }}>
+          <RefreshCw size={14} className={running ? 'animate-spin' : undefined} />
+        </span>
         <ChevronDown size={16} className={cn('shrink-0 text-muted-foreground transition-transform', !collapsed && 'rotate-180 mt-0.5 md:mt-0')} />
       </button>
 

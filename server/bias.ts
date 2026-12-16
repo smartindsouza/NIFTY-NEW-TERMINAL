@@ -211,6 +211,24 @@ export function registerBias(app: any, db: any, deps?: { niftyCandles15?: (now: 
   // outcome / outcome_note are deliberately NOT in the update list: a re-post
   // replaces the note, never a score already given to that day.
 
+  // One way in for a note, whoever wrote it: the scheduled task's POST below,
+  // and the card's refresh button (16 Dec 2026, see storeNote in server.ts).
+  const store = (raw: any): { ok: true; date: string; replaced: boolean; warnings: string[] } | { ok: false; errors: string[] } => {
+    const v = validateBias(raw);
+    if (v.ok !== true) return { ok: false, errors: (v as { errors: string[] }).errors };
+
+    // The figures in the Overnight cues box come from the server's own snapshot,
+    // not from the note: the note is written by a model and a figure it copies
+    // can be wrong. A note posted without a snapshot today (e.g. the server
+    // restarted in between) simply has no box.
+    v.value.cues = v.value.status === 'ok' ? recentCues(v.value.date) : null;
+    const existed = !!db.prepare('SELECT 1 FROM daily_bias WHERE date = ?').get(v.value.date);
+    upsert.run({ date: v.value.date, status: v.value.status, bias: v.value.bias, confidence: v.value.confidence,
+      headline: v.value.headline, generated_at: v.value.generated_at, payload: JSON.stringify(v.value), now: Date.now() });
+    console.log(`[bias] ${existed ? 'replaced' : 'stored'} ${v.value.date} ${v.value.status} ${v.value.bias ?? '-'}`);
+    return { ok: true, date: v.value.date, replaced: existed, warnings: v.warnings };
+  };
+
   const jsonBody = express.json({ limit: '50kb' });
   app.post('/api/bias', (req: any, res: any, next: any) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -224,18 +242,9 @@ export function registerBias(app: any, db: any, deps?: { niftyCandles15?: (now: 
       next();
     });
   }, (req: any, res: any) => {
-    const v = validateBias(req.body);
-    if (v.ok !== true) return res.status(400).json({ ok: false, errors: (v as { errors: string[] }).errors });
-    // The figures in the Overnight cues box come from the server's own snapshot,
-    // not from the note: the note is written by a model and a figure it copies
-    // can be wrong. A note posted without a snapshot today (e.g. the server
-    // restarted in between) simply has no box.
-    v.value.cues = v.value.status === 'ok' ? recentCues(v.value.date) : null;
-    const existed = !!db.prepare('SELECT 1 FROM daily_bias WHERE date = ?').get(v.value.date);
-    upsert.run({ date: v.value.date, status: v.value.status, bias: v.value.bias, confidence: v.value.confidence,
-      headline: v.value.headline, generated_at: v.value.generated_at, payload: JSON.stringify(v.value), now: Date.now() });
-    console.log(`[bias] ${existed ? 'replaced' : 'stored'} ${v.value.date} ${v.value.status} ${v.value.bias ?? '-'}`);
-    res.json({ ok: true, date: v.value.date, replaced: existed, warnings: v.warnings });
+    const out = store(req.body);
+    if (out.ok !== true) return res.status(400).json(out);
+    res.json(out);
   });
 
   app.get('/api/bias/today', (_req: any, res: any) => {
@@ -279,5 +288,6 @@ export function registerBias(app: any, db: any, deps?: { niftyCandles15?: (now: 
   }
 
   console.log('[bias] registered: POST /api/bias, GET /api/bias/today, /api/bias/history');
+  return { store };
 }
 

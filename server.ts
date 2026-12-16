@@ -4038,7 +4038,7 @@ setInterval(() => {
     setGuardExempt(jodiExempt);
   } catch (e) { console.error('[jodi] failed to start — everything else is unaffected', e); }
   // Today's Bias: the 09:33 IST note posted by the scheduled task (same key).
-  registerBias(app, db, {
+  const biasStore = registerBias(app, db, {
     // NIFTY's completed 15-minute candles of today, for the bias's reversal
     // (see THE BIAS REVERSES… in server/bias.ts). The same reader the
     // Structure SL uses.
@@ -4183,6 +4183,18 @@ setInterval(() => {
   app.use(createBiasRouter({
     handlePost: false,
     auth: (_req: any, _res: any, next: any) => next(),
+    // THE CARD'S REFRESH BUTTON (16 Dec 2026). Martin, with the card reading
+    // "Bias note couldn't run — terminal's Zerodha (Kite) login not ready for
+    // today": "I need a refresh button so that I can run it now." The morning
+    // note is written once by a scheduled task; when that fails there was no
+    // second chance from the app. The button asks this router for a fresh
+    // read with store:true, and a read that came out ok is put in daily_bias
+    // through the same validation as the scheduled note, so the card, the
+    // alert, the history and the reversal rule all see it as today's note.
+    storeNote: (note: any) => biasStore.store({
+      date: note.date, generated_at: note.generated_at, status: note.status, bias: note.bias, confidence: note.confidence,
+      headline: note.headline, summary: note.summary, levels: note.levels, gap: note.gap, factors: note.factors, us30: note.us30, error: note.error,
+    }),
     getScheduled: () => getTodayBias(db),
     getSnapshot: async () => (await buildMarketSnapshot({
       kc: getKiteClient(), getGift: getGiftNiftyInstrument, getNfo: getNfoInstruments, nowMs: Date.now(),

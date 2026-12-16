@@ -561,6 +561,18 @@ function createBiasRouter(opts = {}) {
 
   router.post("/api/bias/run", auth, async (req, res) => {
     const force = req.query.force === "1" || req.body?.force === true;
+    // store:true (the Today's bias card's refresh button): a read that came out
+    // ok for today is also handed to the app's own store, whichever branch
+    // below answers (a fresh read, one in flight, or the last one reused).
+    if (req.body?.store === true && typeof opts.storeNote === "function") {
+      const send = res.json.bind(res);
+      res.json = (p) => {
+        if (p && p.status === "ok" && p.date === istDate()) {
+          try { p = { ...p, stored: opts.storeNote(p) }; } catch (e) { p = { ...p, stored: { ok: false, errors: [e.message] } }; }
+        }
+        return send(p);
+      };
+    }
     if (inflight) return res.json(await inflight);
 
     const L = state.latest;
