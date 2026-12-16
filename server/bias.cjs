@@ -486,6 +486,8 @@ function buildPayload({ status, facts, out, error, source, model }) {
  * @param {(req, res, next) => void} [opts.auth]  your own auth middleware
  * @param {boolean} [opts.handlePost=true]  register POST /api/bias here. Set false when the app
  *        already stores the scheduled note itself (NIFTY terminal: server/bias.ts → sqlite).
+ * @param {(q: {system, user, schema, name, timeoutMs}) => Promise<{out, usage, model}>} [opts.ask]
+ *        asks the AI chosen in the app instead of Claude (see /api/bias/run below).
  * @param {() => object|null} [opts.getScheduled]  today's scheduled note from the app's own store;
  *        GET /api/bias shows it when it is newer than the last on-demand note.
  */
@@ -597,15 +599,30 @@ function createBiasRouter(opts = {}) {
           try { us = await getUsMarkets({ niftyOpenIso: c5[0].t }); } catch (e) { us = { errors: [e.message] }; }
         }
         facts = computeFacts(snap, us);
-        if (!anthropicKey) throw new Error("ANTHROPIC_API_KEY is not set on the server");
-        state.runsToday++;
-        const { out, usage } = await askClaude(facts, { apiKey: anthropicKey, model, effort, timeoutMs });
-        const p = { ...buildPayload({ status: "ok", facts, out, source: "on_demand", model }), usage };
+        // THE AI MARTIN CHOSE ON THE TODAY'S BIAS CARD (16 Dec 2026): "The same
+        // model must be used in the bias button in the chart screen as well."
+        // opts.ask asks whichever of Claude / ChatGPT / Gemini / Kimi is set
+        // there (server/bias_ai.ts) with this file's own instructions and
+        // schema, and says which model answered. Without it (this file used
+        // on its own) Claude is asked as before.
+        let out, usage, usedModel = model;
+        if (typeof opts.ask === "function") {
+          state.runsToday++;
+          const a = await opts.ask({ system: SYSTEM, user: `Time now (IST): ${istNow()}\nFACTS:\n${JSON.stringify(facts)}`, schema: OUTPUT_SCHEMA, name: "bias_note", timeoutMs });
+          out = a.out; usage = a.usage; usedModel = a.model;
+          // Kimi has no schema mode, so the one field everything hangs on is checked here.
+          if (!out || !["bullish", "bearish", "neutral"].includes(out.bias)) throw new Error("the AI's answer had no bias in it");
+        } else {
+          if (!anthropicKey) throw new Error("ANTHROPIC_API_KEY is not set on the server");
+          state.runsToday++;
+          ({ out, usage } = await askClaude(facts, { apiKey: anthropicKey, model, effort, timeoutMs }));
+        }
+        const p = { ...buildPayload({ status: "ok", facts, out, source: "on_demand", model: usedModel }), usage };
         lastKey = key;
         save(p);
         return p;
       } catch (e) {
-        const msg = e.name === "AbortError" ? `Claude took longer than ${timeoutMs / 1000}s` : e.message;
+        const msg = e.name === "AbortError" ? `The AI took longer than ${timeoutMs / 1000}s` : e.message;
         return { ...buildPayload({ status: "error", facts, error: msg, source: "on_demand" }), previous: state.latest };
       }
     })();

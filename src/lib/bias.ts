@@ -28,7 +28,7 @@ export type BiasRecord = {
   received_at: string; outcome: string | null; outcome_note: string | null;
   /** NIFTY's points from the scoring time (~9:45 AM) to the close; set by the server's scoring. */
   outcome_pts?: number | null;
-  /** Which AI wrote the note ("gpt-…" = ChatGPT). None on notes before 16 Dec 2026: Claude's. */
+  /** The model that wrote the note (see biasAuthor). None on notes before 16 Dec 2026: Claude's. */
   model?: string | null;
   /** Set by the server when a 15-min NIFTY candle closes beyond the note's own
    *  invalidation level (see THE BIAS REVERSES… in server/bias.ts). */
@@ -86,8 +86,27 @@ export function useBiasHistory(enabled: boolean, days = 30) {
   });
 }
 
-/** "ChatGPT" or "Claude" (a note without a model is from before 16 Dec 2026: Claude's). */
-export const biasAuthor = (model: string | null | undefined) => (/^(gpt|o\d|chatgpt)/i.test(String(model || '')) ? 'ChatGPT' : 'Claude');
+/** Which AI a note's model name belongs to (a note without one is from before 16 Dec 2026: Claude's). */
+export function biasAuthor(model: string | null | undefined): string {
+  const m = String(model || '');
+  if (/^(gpt|o\d|chatgpt)/i.test(m)) return 'ChatGPT';
+  if (/^gemini/i.test(m)) return 'Gemini';
+  if (/^(kimi|moonshot)/i.test(m)) return 'Kimi';
+  return 'Claude';
+}
+
+export type BiasAiId = 'claude' | 'chatgpt' | 'gemini' | 'kimi';
+export type BiasAiState = { chosen: BiasAiId; effective: BiasAiId; options: { id: BiasAiId; label: string; model: string; ready: boolean; key_name: string }[] };
+/** Which AI writes the bias (GET /api/bias/ai): one setting on the server, for
+ *  the morning note, the card's refresh and the chart's bias button alike. */
+export function useBiasAi(enabled: boolean) {
+  return useQuery<BiasAiState>({
+    queryKey: ['bias-ai'],
+    queryFn: async () => (await fetch('/api/bias/ai')).json(),
+    enabled,
+    staleTime: 60_000,
+  });
+}
 
 export type BiasScore = { author: string; first: string; last: string; notes: number; calls: number; right: number; wrong: number; neutral: number; unscored: number; pts: number; hit_pct: number | null };
 /** Each AI's track record on the morning call (GET /api/bias/scorecard). */

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { Sparkles } from 'lucide-react';
-import { istToday } from '../lib/bias';
+import { istToday, biasAuthor } from '../lib/bias';
 
 // THE BIAS BUTTON AND ITS SHEET (17 Nov 2026). Martin, with two pictures of
 // Lemonn's ScalpPro — its chart-line button beside the "≡+" one, and the sheet
@@ -40,6 +40,8 @@ export type BiasNote = {
   headline?: string | null;
   summary?: string | null;
   generated_at?: string | null;
+  /** The model that answered: the AI chosen on the Today's bias card (16 Dec 2026). */
+  model?: string | null;
   ltp?: number | null;
   levels?: { prev_close?: number | null } | null;
   error?: string | null;
@@ -84,7 +86,9 @@ function BiasSheet({ note, onClose }: { note: BiasNote; onClose: () => void }) {
   const word = note.bias === 'bullish' ? 'Bullish' : note.bias === 'bearish' ? 'Bearish' : note.bias === 'neutral' ? 'Neutral' : 'No read';
   const tone = note.bias === 'bullish' ? GREEN : note.bias === 'bearish' ? RED : note.bias === 'neutral' ? BLUE : '#a6a6a6';
   const conf = note.confidence ? note.confidence[0].toUpperCase() + note.confidence.slice(1) : '';
-  const sub = [conf, time12(note.generated_at)].filter(Boolean).join(' · ');
+  // Who answered is said beside the time: the AI is chosen on Home's Today's
+  // bias card and this button follows it (16 Dec 2026).
+  const sub = [conf, time12(note.generated_at), note.status === 'ok' ? `by ${biasAuthor(note.model)}` : ''].filter(Boolean).join(' · ');
   const ltp = Number(note.ltp), pc = Number(note.levels?.prev_close);
   const pct = ltp > 0 && pc > 0 ? (ltp / pc - 1) * 100 : null;
   const { points, caveat } = notePoints(note);

@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { FolderCard } from '@/components/ui/card';
 import { UpdatePill } from './UpdatePill';
 import { cn } from '@/lib/utils';
-import { useTodayBias, useBiasHistory, useBiasScorecard, biasAuthor, isRecord, istToday, hhmmIST, time12IST, fmtLevel, type BiasRecord, type BiasRead } from '../lib/bias';
+import { useTodayBias, useBiasHistory, useBiasScorecard, useBiasAi, biasAuthor, isRecord, istToday, hhmmIST, time12IST, fmtLevel, type BiasRecord, type BiasRead, type BiasAiId } from '../lib/bias';
 
 // "Today's Bias" — the morning note posted by the scheduled task at ~09:33 IST.
 // Top of the Home screen, collapsible. Display only: it never trades.
@@ -140,7 +140,7 @@ function PastBiasesList() {
           <span className="max-sm:hidden min-w-0 flex-1 truncate" title={r.headline}>{r.headline}</span>
           <span className="sm:hidden flex-1" />
           {r.reversal?.to && <span className="shrink-0 text-[10px] font-semibold text-muted-foreground" title={`Reversed at ${time12IST(r.reversal.at)}`}>→ {r.reversal.to}</span>}
-          {r.status === 'ok' && <span className="shrink-0 text-[10px] text-muted-foreground">{biasAuthor(r.model) === 'ChatGPT' ? 'GPT' : 'Claude'}</span>}
+          {r.status === 'ok' && <span className="shrink-0 text-[10px] text-muted-foreground">{biasAuthor(r.model) === 'ChatGPT' ? 'GPT' : biasAuthor(r.model)}</span>}
           {r.outcome && (
             <span title={r.outcome_note || undefined}
               className={cn('shrink-0 text-[10px] font-semibold', r.outcome === 'right' ? UP : r.outcome === 'wrong' ? DOWN : 'text-muted-foreground')}>
@@ -149,6 +149,55 @@ function PastBiasesList() {
           )}
         </div>
       ))}
+    </div>
+  );
+}
+
+/** WHICH AI WRITES THE BIAS (16 Dec 2026). Martin: "I need an option to switch
+ *  between models such as Claude/ChatGPt/ Gemini myself from today's bias
+ *  card. The same model must be used in the bias button in the chart screen
+ *  as well", and "Add KIMI AI to the list as well". One setting on the server
+ *  (server/bias_ai.ts), so the 9:32 note, this card's refresh and the chart's
+ *  bias button all follow it. A dropdown, as every choice inside a card is;
+ *  the app's own list opens from it (src/lib/neuSelect.ts). An AI whose key
+ *  is not on the server can still be picked: the line under the row says that
+ *  Claude answers until the key is added, and which key that is. */
+function AiPicker() {
+  const qc = useQueryClient();
+  const { data } = useBiasAi(true);
+  const [saving, setSaving] = useState(false);
+  if (!data?.options?.length) return null;
+  const chosen = data.options.find((o) => o.id === data.chosen);
+  const standIn = data.effective !== data.chosen ? data.options.find((o) => o.id === data.effective) : null;
+  const pick = async (ai: BiasAiId) => {
+    if (saving || ai === data.chosen) return;
+    setSaving(true);
+    try {
+      const r = await fetch('/api/bias/ai', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ai }) });
+      const j: any = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) toast.error(`Could not switch: ${j.error || `the server answered ${r.status}`}`);
+      else {
+        qc.setQueryData(['bias-ai'], { chosen: j.chosen, effective: j.effective, options: j.options });
+        const o = j.options.find((x: any) => x.id === ai);
+        toast.success(o?.ready ? `${o.label} writes the bias from the next run.` : `${o?.label} is chosen. It needs its key on the server first.`);
+      }
+    } catch (e) { toast.error('Could not switch: no connection to the terminal.'); }
+    setSaving(false);
+  };
+  return (
+    <div data-bias-ai="" className="space-y-3">
+      <label className="flex items-center gap-3">
+        <span className="min-w-0 flex-1 text-xs font-semibold">Bias written by</span>
+        <select value={data.chosen} disabled={saving} onChange={(e) => { void pick(e.target.value as BiasAiId); }}
+          aria-label="Which AI writes the bias" className="shrink-0 w-[172px] text-xs font-semibold">
+          {data.options.map((o) => <option key={o.id} value={o.id}>{o.label}{o.ready ? '' : ' · no key'}</option>)}
+        </select>
+      </label>
+      <div className="text-[10px] text-muted-foreground">
+        {standIn
+          ? `${chosen?.label} has no key on the server yet (${chosen?.key_name} in Railway), so ${standIn.label} writes until it is added.`
+          : 'Used for the 9:32 note, the refresh button here and the bias button on the chart.'}
+      </div>
     </div>
   );
 }
@@ -255,17 +304,12 @@ export function TodaysBiasCard() {
     if (running) return;
     setRunning(true);
     try {
-      // ChatGPT first (16 Dec 2026: the morning note is ChatGPT's while its
-      // accuracy is checked); Claude's on-demand read only when the server
-      // has no OpenAI key.
-      let r = await fetch('/api/bias/morning', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      // The server asks the AI chosen below (16 Dec 2026, see AiPicker) and
+      // keeps its answer as today's note.
+      const r = await fetch('/api/bias/morning', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       let j: any = await r.json().catch(() => ({}));
-      if (r.status === 503 && /OPENAI_API_KEY/.test(String(j.error || ''))) {
-        r = await fetch('/api/bias/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ store: true }) });
-        j = await r.json().catch(() => ({}));
-      } else if (j.note) {
-        j = { ...j.note, stored: j.stored, error: j.error ?? j.note.error };
-      }
+      const author: string = j.author || 'The AI';
+      if (j.note) j = { ...j.note, stored: j.stored, error: j.error ?? j.note.error };
       if (!r.ok || j.status === 'error') {
         const why = String(j.error || `the server answered ${r.status}`);
         toast.error(/kite session|access token/i.test(why) ? 'Bias could not run: log in to Zerodha first, then tap refresh again.' : `Bias could not run: ${why}`);
@@ -277,7 +321,7 @@ export function TodaysBiasCard() {
         await qc.invalidateQueries({ queryKey: ['bias-today'] });
         qc.invalidateQueries({ queryKey: ['bias-history'] });
         qc.invalidateQueries({ queryKey: ['bias-scorecard'] });
-        toast.success("Today's bias is updated.");
+        toast.success(`Today's bias is updated, by ${author}.`);
       }
     } catch (e) {
       toast.error('Bias could not run: no connection to the terminal.');
@@ -441,6 +485,8 @@ export function TodaysBiasCard() {
               {showDetails && <div className="mt-2"><Details r={rec} /></div>}
             </div>
           )}
+
+          <AiPicker />
 
           <TrackRecord today={rec && !stale ? rec : null} />
 

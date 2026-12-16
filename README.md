@@ -43,26 +43,35 @@ Home, draws its levels on the NIFTY chart (Indicators → Today's Bias Levels) a
   Response: `{ ok, date, replaced, warnings[] }`; 400 lists every validation error.
 - `GET /api/bias/today` — today's (IST) note or `{"status":"pending"}`.
 - `GET /api/bias/history?days=30` — newest first. Stored in the app's sqlite (`daily_bias`), never deleted.
-- `GET /api/bias/scorecard?days=120` — each AI's track record (ChatGPT / Claude; a note with no
-  `model` is Claude's). Every note is scored by the server after 3:31 PM IST: NIFTY at the close of
+- `GET /api/bias/scorecard?days=120` — each AI's track record (Claude / ChatGPT / Gemini / Kimi; a
+  note with no `model` is Claude's). Every note is scored by the server after 3:31 PM IST: NIFTY at the close of
   the first 15-min candle ending at or after the note (about 9:45 AM) against the day's close.
   Bullish right if higher, bearish right if lower; neutral not counted. Stored in `outcome`,
   `outcome_note`, `outcome_pts`. Older notes are scored on start (Zerodha login needed).
 - Test: `npx tsx server/bias.test.ts`
 
-### The 9:32 note is ChatGPT's (`POST /api/bias/morning`, since 16 Dec 2026)
+### Which AI writes the bias (`/api/bias/ai`, `POST /api/bias/morning`, since 16 Dec 2026)
 
-`server/bias_openai.ts`. Builds the market snapshot in-process, gives it to ChatGPT (OpenAI
-Responses API, strict JSON) with the same instructions the Claude scheduled task follows, and stores
-the answer as today's note with `model` set. The Claude task "NIFTY First-15-Min Bias" (9:32 IST)
-calls this route first and sends the push; it writes the note itself, as Claude, only when the
-route fails. The card's refresh button also asks ChatGPT first, and Claude's `/api/bias/run` when
-the server has no OpenAI key. No key on the route; a 60 s gap and `BIAS_OPENAI_DAILY_CAP`
-(default 12) bound the cost.
+One setting on the server (`app_settings`, key `bias_ai`), chosen from the dropdown on the Today's
+bias card: **Claude, ChatGPT, Gemini or Kimi** (`server/bias_ai.ts`). The 9:32 morning note, the
+card's refresh button and the chart's bias button (`/api/bias/run`) all ask that AI, and each stored
+note records the model that wrote it. An AI whose key is not on the server can be chosen; Claude
+answers until the key is there, and the card says so.
 
-- Railway: `OPENAI_API_KEY` (required). Optional `BIAS_OPENAI_MODEL` (default `gpt-6.3-astra`),
-  `BIAS_OPENAI_EFFORT` (low / medium / high), `BIAS_OPENAI_TIMEOUT_S` (default 90).
-- `GET /api/bias/morning/check` — is the key set and the model accepted (no note written).
+- `GET /api/bias/ai` — `{ chosen, effective, options[{id,label,model,ready,key_name}] }`.
+  `PUT /api/bias/ai {"ai":"gemini"}` sets it. `GET /api/bias/ai/check` asks each provider whether
+  its key and model name are accepted (nothing written).
+- `POST /api/bias/morning` (`server/bias_morning.ts`) — builds the market snapshot in-process, gives
+  it to the chosen AI with the instructions the Claude scheduled task used to follow, and stores the
+  answer as today's note. `?dry=1` stores nothing; `?dry=1&ai=kimi` tries a named AI. The scheduled
+  task "NIFTY First-15-Min Bias" (9:32 IST) calls this first and sends the push; it writes the note
+  itself, as Claude, only when the route fails. No key on the route; a 60 s gap and
+  `BIAS_MORNING_DAILY_CAP` (default 12) bound the cost.
+- Railway keys: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `KIMI_API_KEY` (or
+  `MOONSHOT_API_KEY`). Optional model names: `BIAS_MODEL` (`claude-sonnet-5-5`), `BIAS_OPENAI_MODEL`
+  (`gpt-6.3-astra`), `BIAS_GEMINI_MODEL` (`gemini-pro-latest`), `BIAS_KIMI_MODEL` (`kimi-k3.1-pro`).
+- Kimi (Moonshot) has no schema mode: it is asked for `json_object` with the schema in words, at
+  temperature 1 (the only one its reasoning models accept), and its answer is validated here.
 
 ```
 curl -s -X POST "https://nifty-new-terminal-production.up.railway.app/api/bias" \
@@ -72,7 +81,7 @@ curl -s -X POST "https://nifty-new-terminal-production.up.railway.app/api/bias" 
 
 ## "Check bias" button (`/api/bias/run`)
 
-On-demand Claude note under the chart (`public/bias-panel.js`, a `<bias-panel>` web component;
+On-demand note under the chart, by the AI chosen on the Today's bias card (Claude unless changed) (`public/bias-panel.js`, a `<bias-panel>` web component;
 `server/bias.cjs`, mounted in `server.ts` right after the Today's Bias routes). The numbers are
 computed in code from the same snapshot as `/api/market-snapshot` (built in-process, no HTTP hop)
 plus US futures from Yahoo Finance; Claude (`claude-sonnet-5-5`) only judges and writes the note.

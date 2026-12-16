@@ -11,6 +11,7 @@
 
 import express from 'express';
 import { snapshotKeyOk, istIso, recentCues, type OvernightCues } from './market_snapshot';
+import { biasAuthor } from './bias_ai';
 
 export const istToday = (ms = Date.now()) => istIso(ms).slice(0, 10);
 
@@ -33,8 +34,9 @@ export type BiasPayload = {
   zones: { name: string; kind: 'support' | 'resistance'; low: number; high: number; note: string }[];
   us30: { close: number | null; change_pts: number | null; change_pct: number | null; driver: string | null } | null;
   error: string | null;
-  /** Which AI wrote the note (16 Dec 2026): "gpt-…" for ChatGPT, "claude…" for
-   *  Claude. Notes from before that day have none and were all Claude's. */
+  /** Which AI wrote the note (16 Dec 2026): the model's name ("gpt-…",
+   *  "gemini-…", "kimi-…", "claude…"; see biasAuthor in server/bias_ai.ts).
+   *  Notes from before that day have none and were all Claude's. */
   model?: string | null;
   /** Overnight cues (11 Dec 2026): attached by the SERVER from the snapshot the
    *  note was written from, never taken from the POST body. */
@@ -204,9 +206,6 @@ export function scoreBias(note: { bias: string | null; status: string; generated
   return { outcome, pts, entry, exit, entry_at: at,
     note: `NIFTY ${f(entry)} at ${hm(at)}, ${f(exit)} at the close (${pts > 0 ? '+' : ''}${Math.round(pts)} pts)` };
 }
-/** "ChatGPT" or "Claude": notes without a model are from before 16 Dec 2026, all Claude's. */
-export const biasAuthor = (model: string | null | undefined) => (/^(gpt|o\d|chatgpt)/i.test(String(model || '')) ? 'ChatGPT' : 'Claude');
-
 const rowToRecord = (r: any) => ({
   ...JSON.parse(r.payload),
   reversal: (() => { try { return r.reversal ? JSON.parse(r.reversal) : null; } catch (e) { return null; } })(),
@@ -337,7 +336,8 @@ export function registerBias(app: any, db: any, deps?: {
     }, 60000);
   }
 
-  // THE TRACK RECORD, per AI (16 Dec 2026, see EVERY NOTE IS SCORED above).
+  // THE TRACK RECORD, per AI (16 Dec 2026, see EVERY NOTE IS SCORED above):
+  // Claude, ChatGPT, Gemini and Kimi, each on the notes it wrote.
   app.get('/api/bias/scorecard', (req: any, res: any) => {
     res.setHeader('Cache-Control', 'no-store');
     const days = Math.max(1, Math.min(365, Math.floor(Number(req.query?.days) || 120)));
@@ -358,7 +358,8 @@ export function registerBias(app: any, db: any, deps?: {
       if (typeof r.outcome_pts === 'number') g.pts += r.bias === 'bearish' ? -r.outcome_pts : r.outcome_pts;
     }
     const out = Object.values(by).map((g: any) => ({ ...g, pts: Math.round(g.pts), hit_pct: g.calls ? Math.round((g.right / g.calls) * 100) : null }));
-    out.sort((a: any, b: any) => (a.author === 'ChatGPT' ? -1 : b.author === 'ChatGPT' ? 1 : 0));
+    const order = ['Claude', 'ChatGPT', 'Gemini', 'Kimi'];
+    out.sort((a: any, b: any) => order.indexOf(a.author) - order.indexOf(b.author));
     res.json({ days, from, authors: out });
   });
 

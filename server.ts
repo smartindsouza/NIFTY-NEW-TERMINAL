@@ -30,7 +30,8 @@ import { registerCalendar, isNseHoliday as calIsNseHoliday, holidayName } from '
 import { registerMarketSnapshot } from './server/market_snapshot';
 import { registerEquityDepth, registerFundamentalsNotify } from './server/equity_depth';
 import { registerBias, getTodayBias } from './server/bias';
-import { registerMorningBias } from './server/bias_openai';
+import { registerMorningBias } from './server/bias_morning';
+import { registerBiasAi, askBiasAi, effectiveBiasAi } from './server/bias_ai';
 import { candlesToday } from './server/reversal_watch';
 import { guardIndicatorDoc, withHistory } from './server/indicator_doc';
 import { registerSetupAlerts } from './server/setup_alerts';
@@ -4213,13 +4214,18 @@ setInterval(() => {
       model: note.model ?? null,
     }),
     getScheduled: () => getTodayBias(db),
+    // The chart's bias button asks the AI chosen on the Today's bias card.
+    ask: (q: any) => askBiasAi(effectiveBiasAi(db), q),
     getSnapshot: async () => (await buildMarketSnapshot({
       kc: getKiteClient(), getGift: getGiftNiftyInstrument, getNfo: getNfoInstruments, nowMs: Date.now(),
     })).body,
   }));
 
-  // The 9:32 morning note written by ChatGPT (16 Dec 2026, server/bias_openai.ts).
+  // Which AI writes the bias (the card's dropdown), and the 9:32 morning note
+  // written by it (16 Dec 2026, server/bias_ai.ts and server/bias_morning.ts).
+  registerBiasAi(app, db, express.json({ limit: '10kb' }));
   registerMorningBias(app, {
+    db,
     store: biasStore.store,
     getSnapshot: async () => (await buildMarketSnapshot({
       kc: getKiteClient(), getGift: getGiftNiftyInstrument, getNfo: getNfoInstruments, nowMs: Date.now(),
