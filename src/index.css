@@ -4124,3 +4124,22 @@ html.neu body [data-scalp-menu] .scalp-menu-rows > button.text-primary {
     background: transparent !important;
     box-shadow: inset 2px 2px 5px var(--neu-shade), inset -2px -2px 5px var(--neu-glow) !important;
 }
+
+/* THE SHEET STANDS ON THE APP'S OWN COLOUR, AND ITS LIST SCROLLS ALONE (16 Dec
+   2026). Martin, with the darkened chart above ScalperX's menu sheet ringed:
+   "Change the background from transparent to color. Also the indicator list
+   scrolling is not fixed. Laggy".
+   - The layer behind the sheet was black at 60%, the chart showing through
+     it. It is the page's own colour now, solid, so the sheet is a raised card
+     on a plain ground like every other card.
+   - Measured in WebKit by scrolling the sheet's Indicators list 8px a frame:
+     80ms a frame as it was, 43 with the two charts under it not drawn, 31
+     with the list also on a layer of its own; an idle screen is 20. Every
+     frame of the list was redrawing the live charts beneath it. With the
+     ground solid nothing of the charts can be seen, so while the sheet is up
+     their canvases are not painted (they keep their size and go on taking
+     ticks, and are back the moment it closes), and the list has its own
+     layer. */
+html.neu body [data-scalp-menu] > div:first-child { background: var(--background) !important; }
+html.neu body:has([data-scalp-menu]) #root canvas { visibility: hidden !important; }
+html.neu body [data-scalp-menu] [data-menu-body] { will-change: transform; }
