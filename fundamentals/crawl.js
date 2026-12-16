@@ -25,7 +25,7 @@ async function waitForQuiet() {
 }
 
 // Run fn over items, a few at a time, backing off when Screener says slow down.
-// On a 429 the whole queue rests (20 s, then 40, up to 80), and the rest eases
+// On a 429 the whole queue rests (2 minutes, then 4, up to 6), and the rest eases
 // off again after every 40 pages that go through. The first version slept each
 // worker up to 6 minutes and never eased off: one bad patch left the read at a
 // crawl for the rest of the night (16 Dec 2026).
@@ -37,7 +37,7 @@ async function pool(items, workers, gapMs, fn) {
       await waitForQuiet();
       for (let tryNo = 0; tryNo < 3; tryNo++) {
         try { await fn(it); if (++okRun % 40 === 0 && slow > 0) slow--; if (!slow) state.note = ''; break; } catch (e) {
-          if (e.status === 429 || e.status === 403) { slow = Math.min(slow + 1, 4); state.slowdowns = (state.slowdowns || 0) + 1; state.note = `Screener asked to slow down (${e.status}), resting ${20 * slow}s`; scr.hold(20000 * slow); await sleep(20000 * slow); }
+          if (e.status === 429 || e.status === 403) { slow = Math.min(slow + 1, 3); state.slowdowns = (state.slowdowns || 0) + 1; state.note = `Screener asked to slow down (${e.status}), resting ${2 * slow} min`; scr.hold(120000 * slow); await sleep(120000 * slow); }
           else if (tryNo < 2) await sleep(3000);
           if (tryNo === 2) { state.errors++; store.fail(it.path || it); }
         }
@@ -105,8 +105,8 @@ async function run(opts = {}) {
     const la = store.meta('lists_at');
     if (opts.all || !la || Date.now() - new Date(la).getTime() > 12 * 3600 * 1000 || !store.counts().total) await crawlLists();
     state.phase = 'companies';
-    // Everything not refreshed in the last 20 hours, never-read ones first.
-    const todo = store.todo(opts.all ? '9999' : new Date(Date.now() - 20 * 3600 * 1000).toISOString(), FLAT_V);
+    // Everything not read in the last three nights, never-read ones first.
+    const todo = store.todo(opts.all ? '9999' : new Date(Date.now() - 68 * 3600 * 1000).toISOString(), FLAT_V); // every third night: results change quarterly, and prices come from the lists nightly
     state.total = todo.length; state.done = 0;
     // Screener answers 429 above roughly 3 requests a second; this runs at about 1.3 (two a company).
     await pool(todo, 2, 50, deepOne); // paced by screener.js's one queue

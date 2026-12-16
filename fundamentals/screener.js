@@ -15,12 +15,14 @@ const cache = new Map(); // key -> {t, v}
 const TTL = 6 * 60 * 60 * 1000;
 
 // THE CRAWL'S PACE (16 Dec 2026). Screener refuses (429) an address that asks too
-// often. What it tolerated all night was about 37 requests a minute; 85 and 133
-// a minute both got the crawl refused for minutes at a time. So the crawl's
-// requests (opts.fresh) take turns 1.5 s apart, about 40 a minute. Someone using
-// the app does not wait in that line: their few requests go straight out, with
-// one retry if refused.
-const GAP_MS = 1500;
+// much. Early on the first night 37 requests a minute ran clean for 1,900
+// companies; after some 25,000 requests that night even 40 a minute was refused
+// within a minute or two, so it counts over a long window as well. The crawl
+// therefore goes gently: its requests (opts.fresh) take turns 3 s apart, 20 a
+// minute, and it re-reads a company every third night, not every night (crawl.js).
+// Someone using the app does not wait in that line: their few requests go
+// straight out, with one retry if refused.
+const GAP_MS = 3000;
 let gate = Promise.resolve();
 // Everyone waits this long more (the crawl calls it when Screener says slow down).
 function hold(ms) { gate = gate.then(() => new Promise((z) => setTimeout(z, ms))); }

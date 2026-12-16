@@ -11,7 +11,8 @@ optional `AI_MODEL` (default claude-haiku-5-5), `PORT`.
 ## Screener (15 Dec 2026)
 
 `crawl.js` reads Screener's industry lists and every company page each night at
-01:30 IST (about 2 hours at ~1.3 requests a second; Screener answers 429 near 3),
+01:30 IST: the lists nightly, each company page every third night, at 20
+requests a minute (Screener refuses an address that asks for much more over a night),
 never in market hours because it shares the terminal's Bangalore proxy.
 `metrics.js` turns a company page into figures, each with its period, source and
 kind (reported / calculated / end-of-day price / approximate); a missing figure
