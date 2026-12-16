@@ -84,6 +84,8 @@ export function holdListOpen(): () => void {
   let done = false;
   return () => { if (done) return; done = true; listsOpen--; listSubs.forEach((f) => f()); };
 }
+/** True while a scrolling list is open over the chart (see holdListOpen). */
+export const anyListOpen = () => listsOpen > 0;
 /** A touchmove listener that can cancel the move, on `target`, except while a list is open. Returns its removal. */
 export function touchMoveGuard(target: EventTarget, handler: (e: TouchEvent) => void): () => void {
   let on = false;

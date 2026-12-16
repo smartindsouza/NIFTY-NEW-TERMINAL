@@ -17,7 +17,7 @@ import { confluenceSignals, detectSwapSweep, ssIstDay, ssTime, type SsConfluence
 import { detectGiftDivergence, type GiftDiv } from "../lib/giftDivergence";
 import { mergeLiveCandles, archiveFingerprint } from "../lib/liveCandles";
 import { DRAWINGS_KEY, DRAW_COLORS, FIB_LEVELS, parseDrawings, timeToIndex, indexToTime, hitDrawing, anchorsOf, moveAnchor, slideDrawing, textSizePx, isPositionType, positionOutcome, positionTexts, POS_COLORS, type Drawing, type DrawingType, type DrawPoint, type DrawGeom, type AnchorKey, type PosBar, type DrawRect } from "../lib/chartDrawings";
-import { usePageScrollLock, lockPageScroll, holdListOpen, touchMoveGuard, stillCards } from "../lib/scrollLock";
+import { usePageScrollLock, lockPageScroll, holdListOpen, anyListOpen, touchMoveGuard, stillCards } from "../lib/scrollLock";
 import { saveOptionList } from "../lib/optionListStore";
 import { loadTa, setTaClock, taStoreStats } from "../lib/taStore";
 import { putClosed, closedBarFixes, lastGridStart } from "../lib/candleSync";
@@ -15075,14 +15075,27 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // for the next 600 ms (a drag, a pinch, the crosshair). The box changing size or
   // the phone turning counts as a change too.
   useEffect(() => {
-    const busy = () => { chartBusyUntilRef.current = performance.now() + 600; };
+    const busyNow = () => { chartBusyUntilRef.current = performance.now() + 600; };
+    // NOT WHILE A LIST IS OPEN OVER THE CHART (16 Dec 2026). Martin, a third time:
+    // "The indicator list scrolling is still very laggy and not smoother". Taking
+    // the cancelling touch listeners off (v726) and not drawing the canvases under
+    // ScalperX's sheet (v729) both missed this: a finger moving ANYWHERE on the
+    // page counted as busy, so a finger scrolling the Indicators list made every
+    // chart layer repaint on every frame of the scroll and for 600 ms after it,
+    // the heaviest painting the page does, on the same thread that has to paint
+    // the list's next rows as they come into view. The rule was written for a
+    // drag, a pinch or the crosshair on the chart, and none of those can happen
+    // with a list up: a see-through layer or the sheet covers the chart. So while
+    // a list says it is open (holdListOpen) a touch does not make the chart busy;
+    // the chart still repaints when what it shows changes (a tick, a resize).
+    const busy = () => { if (!anyListOpen()) busyNow(); };
     const o: AddEventListenerOptions = { passive: true, capture: true };
     const evs = ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchstart', 'touchmove', 'touchend', 'keydown'];
     for (const e of evs) window.addEventListener(e, busy, o);
-    window.addEventListener('resize', busy);
+    window.addEventListener('resize', busyNow);
     let ro: ResizeObserver | null = null;
-    try { if (chartContainerRef.current) { ro = new ResizeObserver(() => { chartPaintBumpRef.current++; busy(); }); ro.observe(chartContainerRef.current); } } catch (e) {}
-    return () => { for (const e of evs) window.removeEventListener(e, busy, o); window.removeEventListener('resize', busy); try { ro?.disconnect(); } catch (e) {} };
+    try { if (chartContainerRef.current) { ro = new ResizeObserver(() => { chartPaintBumpRef.current++; busyNow(); }); ro.observe(chartContainerRef.current); } } catch (e) {}
+    return () => { for (const e of evs) window.removeEventListener(e, busy, o); window.removeEventListener('resize', busyNow); try { ro?.disconnect(); } catch (e) {} };
   }, []);
 
   // HOW THIS CHART IS DOING, TOLD TO THE SERVER (4 Dec 2026, /api/diag/chart in
