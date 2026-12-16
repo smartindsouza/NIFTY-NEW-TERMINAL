@@ -11,6 +11,7 @@ const { build, flat } = require('./metrics');
 const scoring = require('./scoring');
 const surveillance = require('./surveillance');
 const { pennyRisk, behaviour } = require('./risk');
+const { technical } = require('./technical');
 const store = require('./db');
 const crawl = require('./crawl');
 const compression = require('compression');
@@ -180,6 +181,14 @@ app.get('/api/compare', wrap(async (req, res) => {
     catch (e) { console.error('[compare]', p, e.message); failed.push(p); }
   }
   res.json({ rows: out, failed });
+}));
+// ---- TECHNICALS (Phase 5): price behaviour only, apart from the fundamentals ----
+app.get('/api/technical', wrap(async (req, res) => {
+  const p = String(req.query.path || '').trim();
+  if (!p.startsWith('/company/')) return res.status(400).json({ error: 'Give a stock' });
+  const t = await technical(p);
+  if (!t) return res.status(404).json({ error: 'Stock not found' });
+  res.json(t);
 }));
 app.get('/api/crawl/status', (req, res) => res.json(crawl.status()));
 app.get('/api/surveillance/status', (req, res) => res.json(surveillance.status()));

@@ -53,3 +53,12 @@ equity, heavy pledge) set the level whatever the points. The stock page adds a
 live bid-ask spread and circuit limits from the terminal's read-only
 `/api/equity-depth` (TERMINAL_URL, TERMINAL_KEY) in market hours. BSE's lists
 refuse automated reads, so BSE-only shares show "not available".
+
+## Technicals (Phase 5, 16 Dec 2026)
+
+`technical.js` + `/api/technical?path=`: trend from price against its 50- and
+200-day averages, RSI(14) (Wilder), MACD(12,26,9), volume trend, support and
+resistance from turning points in the closes, and returns against the Nifty 50
+(Screener id 1272594). Daily closes for one year, weekly for five; end of day,
+not live. On the stock's page it is a separate "Technicals" view with period
+pills (1M to 5Y); nothing in it feeds the valuation.

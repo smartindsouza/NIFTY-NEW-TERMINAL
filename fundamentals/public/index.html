@@ -242,6 +242,12 @@ th.co.me{color:var(--s1)}
 /* PENNY RISK (Phase 4, 16 Dec 2026): its own card and level, apart from the score. */
 .rlvl{display:inline-block;padding:3px 12px;border-radius:99px;font-size:12px;font-weight:800;letter-spacing:.03em;box-shadow:2px 2px 4px var(--shade),-2px -2px 4px var(--glow)}
 .rk1{color:var(--good)} .rk2{color:var(--warn)} .rk3,.rk4{color:var(--bad)} .rk0{color:var(--ink2)}
+/* TECHNICALS (Phase 5, 16 Dec 2026): a view of its own on the stock's page. */
+.swv{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.pers{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px}
+.tk{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px 14px}
+.tk .l{color:var(--ink2);font-size:11px} .tk .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums} .tk .n{font-size:11px;color:var(--ink2)}
+.up{color:var(--good)} .dn{color:var(--bad)}
 /* In the terminal's frame: the page shows through, and room is kept round the
    cards for their shade and glow, which the frame's edge would otherwise cut. */
 body.embed{background:transparent}
@@ -381,6 +387,8 @@ function render(payload) {
     </div>
   </div>
 
+  <div class="tabs swv" id="swv"><button data-sv="fund" class="on">Fundamentals</button><button data-sv="tech">Technicals</button></div>
+  <div id="fundv">
   <div class="top">
     ${scoreCard(sc, total)}
     <div class="card ai" id="ai"><h2>AI analysis</h2><div class="loading" style="padding:10px;text-align:left">Claude is reading the numbers…</div></div>
@@ -417,7 +425,11 @@ function render(payload) {
   </div>` : ''}
 
   ${d.about ? `<div class="card"><h2>About</h2><div class="sub" style="font-size:13px">${esc(d.about)}</div></div>` : ''}
+  </div>
+  <div id="techv" style="display:none"></div>
   `;
+  TECH = { path: d.path, data: null, per: TECH.per || '1Y', busy: false };
+  tcharts.forEach((c) => c.destroy()); tcharts = [];
 
   // tables
   const showTable = (k) => {
@@ -454,13 +466,13 @@ Chart.defaults.plugins.tooltip.cornerRadius = 12;
 Chart.defaults.plugins.tooltip.padding = 10;
 Chart.defaults.plugins.tooltip.boxPadding = 4;
 
-function addChart(title, sub, cfg) {
+function addChart(title, sub, cfg, into) {
   const div = document.createElement('div');
   div.className = 'chart';
   const multi = cfg.data.datasets.length > 1;
   const lg = multi ? `<div class="lg">${cfg.data.datasets.map((d) => `<span><i style="background:${d.borderColor || d.backgroundColor}"></i>${esc(d.label)}</span>`).join('')}</div>` : '';
   div.innerHTML = `<h3>${esc(title)}</h3><div class="sub">${esc(sub)}</div>${lg}<div class="box"><canvas></canvas></div>`;
-  $('#charts').appendChild(div);
+  (into ? into.el : $('#charts')).appendChild(div);
   cfg.options = Object.assign({
     responsive: true, maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false },
@@ -471,7 +483,7 @@ function addChart(title, sub, cfg) {
       y: { beginAtZero: true, grid: { color: C.grid }, border: { display: false }, ticks: { maxTicksLimit: 5, callback: (v) => fmt(v, Math.abs(v) < 10 ? 1 : 0) + (cfg.unit || '') } },
     },
   }, cfg.options || {});
-  charts.push(new Chart($('canvas', div), cfg));
+  (into ? into.list : charts).push(new Chart($('canvas', div), cfg));
 }
 const bar = (label, data, color) => ({ label, data, backgroundColor: color, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 26, categoryPercentage: 0.8, barPercentage: 0.9 });
 const line = (label, data, color) => ({ label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, tension: 0.25, spanGaps: true });
@@ -590,6 +602,99 @@ function reweigh(keepOpen) {
 }
 
 
+
+
+// ============================ TECHNICALS (Phase 5) ============================
+// Price behaviour only. Loaded when the Technicals pill is tapped.
+let TECH = { path: null, data: null, per: '1Y', busy: false }, tcharts = [];
+const PERS = { '1M': 21, '3M': 63, '6M': 126, '1Y': 0, '3Y': 156, '5Y': 0 };
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-sv]');
+  if (b) {
+    const tech = b.dataset.sv === 'tech';
+    $('#swv').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    $('#fundv').style.display = tech ? 'none' : 'block'; $('#techv').style.display = tech ? 'block' : 'none';
+    if (tech) loadTech();
+    return;
+  }
+  const p = e.target.closest('[data-per]');
+  if (p) { TECH.per = p.dataset.per; drawTech(); }
+});
+async function loadTech() {
+  if (TECH.data || TECH.busy) return TECH.data && drawTech();
+  const path = TECH.path; TECH.busy = true;
+  $('#techv').innerHTML = '<div class="card"><div class="sub">Reading the price history…</div></div>';
+  try {
+    const r = await fetch('/api/technical?path=' + encodeURIComponent(path)); const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Failed');
+    if (TECH.path !== path) return;
+    TECH.data = j; TECH.busy = false; drawTech();
+  } catch (e) { TECH.busy = false; if ($('#techv')) $('#techv').innerHTML = `<div class="card err">Couldn't load the technicals: ${esc(e.message)}</div>`; }
+}
+const sg = (v, d = 1) => (v == null ? '—' : (v > 0 ? '+' : '') + fmt(v, d) + '%');
+const ud = (v) => (v == null ? '' : v > 0 ? 'up' : v < 0 ? 'dn' : '');
+function drawTech() {
+  const t = TECH.data, box = $('#techv'); if (!t || !box) return;
+  tcharts.forEach((c) => c.destroy()); tcharts = [];
+  if (t.error) { box.innerHTML = `<div class="card"><h2>Technicals</h2><div class="sub">${esc(t.error)}</div></div>`; return; }
+  const k = (l, v, n, cls = '') => `<div><div class="l">${l}</div><div class="v ${cls}">${v}</div>${n ? `<div class="n">${n}</div>` : ''}</div>`;
+  const tc = t.trend === 'Uptrend' || t.trend === 'Recovering' ? 'var(--good)' : t.trend === 'Downtrend' || t.trend === 'Weakening' ? 'var(--bad)' : 'var(--warn)';
+  const lv = (a, word) => a.length ? a.map((x) => `<div class="chk"><div style="flex:1"><div class="t"><span class="lab">${word} ₹${fmt(x.level, 2)}</span><span class="val">${sg(x.away)} away</span></div><div class="note">The price turned near here ${x.touches} time${x.touches > 1 ? 's' : ''} in the past year</div></div></div>`).join('') : `<div class="sub" style="padding:8px 0">No ${word.toLowerCase()} level found ${word === 'Support' ? 'below' : 'above'} the price in the past year.</div>`;
+  const weeklyOnly = TECH.per === '3Y' || TECH.per === '5Y';
+  if (weeklyOnly && !t.weekly) TECH.per = '1Y';
+  box.innerHTML = `
+  <div class="card"><h2>Price trend<span class="vpill h2r" style="color:${tc}">${esc(t.trend)}</span></h2>
+    <div style="margin-bottom:12px">${esc(t.trendWhy)}</div>
+    <div class="tk">
+      ${k('Last close', '₹' + fmt(t.price, 2), esc(t.asOf))}
+      ${k('52-week high', '₹' + fmt(t.high52, 2), sg(t.fromHigh) + ' from it')}
+      ${k('52-week low', '₹' + fmt(t.low52, 2), sg(t.fromLow) + ' from it')}
+      ${k('50-day average', t.dma50 == null ? '—' : '₹' + fmt(t.dma50, 2), 'price ' + sg(t.vs50), '')}
+      ${k('200-day average', t.dma200 == null ? '—' : '₹' + fmt(t.dma200, 2), 'price ' + sg(t.vs200), '')}
+      ${k('RSI (14)', t.rsi ?? '—', '70+ overbought, 30− oversold')}
+      ${k('MACD', t.macd.line ?? '—', 'signal ' + (t.macd.signal ?? '—'))}
+      ${k('Volume, 20-day avg', t.volume.avg20 == null ? '—' : fmt(t.volume.avg20), t.volume.ratio ? fmt(t.volume.ratio, 2) + '× the 3 months before' : '')}
+    </div>
+    <div class="checks" style="margin-top:12px">
+      ${t.reads.rsi ? `<div class="chk"><div style="flex:1"><div class="t"><span class="lab">RSI ${t.rsi}</span></div><div class="note">${esc(t.reads.rsi)}</div></div></div>` : ''}
+      ${t.reads.macd ? `<div class="chk"><div style="flex:1"><div class="t"><span class="lab">MACD</span></div><div class="note">${esc(t.reads.macd)}</div></div></div>` : ''}
+      ${t.reads.volume ? `<div class="chk"><div style="flex:1"><div class="t"><span class="lab">Volume</span></div><div class="note">${esc(t.reads.volume)}${t.volume.delivery != null ? `. ${t.volume.delivery}% of shares traded were taken for delivery` : ''}</div></div></div>` : ''}
+    </div>
+    <div class="sub" style="margin-top:10px">From ${esc(t.source)}, to ${esc(t.asOf)}. Not live. Technicals describe how the price has behaved; they are kept apart from the fundamentals and the valuation.</div>
+  </div>
+  <div class="card"><h2>Charts</h2>
+    <div class="pers">${Object.keys(PERS).filter((p) => t.weekly || (p !== '3Y' && p !== '5Y')).map((p) => `<button class="pillbtn ${p === TECH.per ? 'on' : ''}" data-per="${p}">${p}</button>`).join('')}</div>
+    <div class="sub">${TECH.per === '3Y' || TECH.per === '5Y' ? 'Weekly closes. RSI and MACD are shown on daily prices for the past year.' : 'Daily closes.'}</div>
+  </div>
+  <div class="charts" id="tcharts"></div>
+  <div class="card"><h2>Support and resistance</h2>
+    <div class="checks">${lv(t.levels.resistance.slice().reverse(), 'Resistance')}<div class="chk"><div style="flex:1"><div class="t"><span class="lab">Last close ₹${fmt(t.price, 2)}</span></div></div></div>${lv(t.levels.support, 'Support')}</div>
+    <div class="sub" style="margin-top:10px">Levels where the closing price turned around before, nearest first. Read from daily closes over the past year (the feed has no intraday highs and lows), so treat them as zones, not exact prices.</div>
+  </div>
+  <div class="card"><h2>Against Nifty 50</h2>
+    <div class="scroll"><table><tr><th>Period</th><th>This share</th><th>Nifty 50</th><th>Difference</th></tr>
+      ${t.rs.map((x) => `<tr><td>${x.label}</td><td>${sg(x.stock)}</td><td>${sg(x.nifty)}</td><td class="${ud(x.diff)}" style="font-weight:700">${x.diff == null ? '—' : (x.diff > 0 ? '▲ ' : x.diff < 0 ? '▼ ' : '') + sg(x.diff).replace('%', ' pts')}</td></tr>`).join('')}
+    </table></div>
+    <div class="sub" style="margin-top:8px">Price change only, dividends not counted. ▲ means the share did better than the index over that period.</div>
+  </div>`;
+  const into = { el: $('#tcharts'), list: tcharts };
+  const wk = TECH.per === '3Y' || TECH.per === '5Y', S0 = wk ? t.weekly : t.daily, nn = PERS[TECH.per];
+  const cut = (a) => (nn ? a.slice(-nn - 1) : a);
+  const lab = cut(S0.dates).map((x) => { const [yy, mm, dd] = x.split('-'); const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][mm - 1]; return wk || TECH.per === '1Y' ? `${m} '${yy.slice(2)}` : `${Number(dd)} ${m}`; });
+  const thin = (label, data, color, dash) => Object.assign(line(label, data, color), { pointRadius: 0, pointHoverRadius: 4, tension: 0.1 }, dash ? { borderDash: [5, 4], borderWidth: 1.5 } : {});
+  const sc = (zero) => ({ scales: { x: { grid: { display: false }, border: { color: C.grid }, ticks: { maxRotation: 0, autoSkipPadding: 28 } }, y: { beginAtZero: !!zero, grid: { color: C.grid }, border: { display: false }, ticks: { maxTicksLimit: 5, callback: (v) => fmt(v, Math.abs(v) < 10 ? 1 : 0) } } } });
+  addChart('Price', `₹, with its 50- and 200-day averages · ${TECH.per}`, { type: 'line', data: { labels: lab, datasets: [thin('Price', cut(S0.close), C.s1), thin('50-day average', cut(S0.dma50), C.s2, true), thin('200-day average', cut(S0.dma200), C.s3, true)] }, options: sc(false) }, into);
+  addChart('Volume', `Shares traded ${wk ? 'on the sampled day of each week' : 'a day'} · ${TECH.per}`, { type: 'bar', data: { labels: lab, datasets: [Object.assign(bar('Volume', cut(S0.volume), C.s1), { borderRadius: 1, maxBarThickness: 8, categoryPercentage: 1, barPercentage: 0.8 })] }, options: sc(true) }, into);
+  if (S0.nifty && S0.nifty.some((x) => x != null)) {
+    const a = cut(S0.close), b = cut(S0.nifty), i0 = b.findIndex((x) => x != null && a[b.indexOf(x)] != null);
+    if (i0 >= 0 && a[i0] > 0) addChart('Against Nifty 50', `Both set to 100 at the start · ${TECH.per}`, { type: 'line', data: { labels: lab, datasets: [thin('This share', a.map((x) => (x == null ? null : Math.round((x / a[i0]) * 1000) / 10)), C.s1), thin('Nifty 50', b.map((x) => (x == null ? null : Math.round((x / b[i0]) * 1000) / 10)), C.s2)] }, options: sc(false) }, into);
+  }
+  const D = t.daily, dn = wk ? 0 : nn, dcut = (a) => (dn ? a.slice(-dn - 1) : a);
+  const dlab = dcut(D.dates).map((x) => { const [yy, mm, dd] = x.split('-'); const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][mm - 1]; return dn ? `${Number(dd)} ${m}` : `${m} '${yy.slice(2)}`; });
+  const flat = (v) => dlab.map(() => v);
+  addChart('RSI (14)', 'Above 70 overbought, below 30 oversold · daily', { type: 'line', data: { labels: dlab, datasets: [thin('RSI', dcut(D.rsi), C.s1), thin('70', flat(70), C.ink2, true), thin('30', flat(30), C.ink2, true)] }, options: { scales: { x: sc().scales.x, y: { min: 0, max: 100, grid: { color: C.grid }, border: { display: false }, ticks: { stepSize: 25 } } } } }, into);
+  addChart('MACD (12, 26, 9)', 'The line against its signal; bars show the gap · daily', { type: 'bar', data: { labels: dlab, datasets: [Object.assign(thin('MACD', dcut(D.macd), C.s1), { type: 'line' }), Object.assign(thin('Signal', dcut(D.signal), C.s2), { type: 'line' }), Object.assign(bar('Gap', dcut(D.hist), C.s3), { borderRadius: 1, maxBarThickness: 6, categoryPercentage: 1, barPercentage: 0.8 })] }, options: sc(false) }, into);
+}
 
 // ============================ PENNY RISK (Phase 4) ============================
 const RLV = { LOW: [1, 'Low risk'], MODERATE: [2, 'Moderate risk'], HIGH: [3, 'High risk'], REJECT: [4, 'Reject'], 'NOT ASSESSED': [0, 'Not assessed'] };
