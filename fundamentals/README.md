@@ -41,3 +41,15 @@ lets up to five be chosen (kept per stock in the browser), marks the strongest
 figure in each row and writes the five-line assessment from the category marks
 by fixed rules. It warns when bases differ: standalone vs consolidated,
 different year-ends or latest quarters, lenders mixed with others.
+
+## Penny risk (Phase 4, 16 Dec 2026)
+
+`surveillance.js` reads NSE's ASM, GSM, ESM, suspension and series/price-band
+lists once a day (08:40 IST and at start-up if stale; direct, falling back to
+the proxy). `risk.js` turns a flat record plus those flags into a risk level
+(Low / Moderate / High / Reject) kept apart from the score; hard findings
+(GSM, IBC, suspension, Z series, no liquidity, promoters selling out, negative
+equity, heavy pledge) set the level whatever the points. The stock page adds a
+live bid-ask spread and circuit limits from the terminal's read-only
+`/api/equity-depth` (TERMINAL_URL, TERMINAL_KEY) in market hours. BSE's lists
+refuse automated reads, so BSE-only shares show "not available".

@@ -239,6 +239,9 @@ th.co{max-width:92px;white-space:normal;line-height:1.25;vertical-align:bottom;c
 th.co.me{color:var(--s1)}
 .assess{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:10px}
 .assess b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2)}
+/* PENNY RISK (Phase 4, 16 Dec 2026): its own card and level, apart from the score. */
+.rlvl{display:inline-block;padding:3px 12px;border-radius:99px;font-size:12px;font-weight:800;letter-spacing:.03em;box-shadow:2px 2px 4px var(--shade),-2px -2px 4px var(--glow)}
+.rk1{color:var(--good)} .rk2{color:var(--warn)} .rk3,.rk4{color:var(--bad)} .rk0{color:var(--ink2)}
 /* In the terminal's frame: the page shows through, and room is kept round the
    cards for their shade and glow, which the frame's edge would otherwise cut. */
 body.embed{background:transparent}
@@ -382,6 +385,8 @@ function render(payload) {
     ${scoreCard(sc, total)}
     <div class="card ai" id="ai"><h2>AI analysis</h2><div class="loading" style="padding:10px;text-align:left">Claude is reading the numbers…</div></div>
   </div>
+
+  ${riskCard(payload.risk, t['Current Price'])}
 
   ${valuationCard(sc.valuation, payload)}
 
@@ -584,6 +589,26 @@ function reweigh(keepOpen) {
   if (LAST) { render(LAST); if (keepOpen && $('#wpanel')) $('#wpanel').style.display = 'block'; }
 }
 
+
+
+// ============================ PENNY RISK (Phase 4) ============================
+const RLV = { LOW: [1, 'Low risk'], MODERATE: [2, 'Moderate risk'], HIGH: [3, 'High risk'], REJECT: [4, 'Reject'], 'NOT ASSESSED': [0, 'Not assessed'] };
+const RWORD = { 1: 'Low', 2: 'Moderate', 3: 'High', 4: 'Reject' };
+function riskCard(r, price) {
+  if (!r || !(price > 0) || (price > 100 && !r.hard.length)) return '';
+  const [n, word] = RLV[r.level] || [0, r.level];
+  const ST = { ok: 'g', warn: 'a', bad: 'r', na: 'na' };
+  const lv = r.live;
+  return `<div class="card" id="riskcard"><h2>${price <= 100 ? 'Penny risk' : 'Trading risk'}<span class="rlvl rk${n} h2r">${esc(word.toUpperCase())}</span></h2>
+    <div style="margin-bottom:10px">${price <= 100 ? `At ₹${fmt(price, 2)} this is a low-priced share. ` : ''}This reading is separate from the score above: the score says how good the business looks, this says how likely the share is to trap you. ${r.assessed ? `${r.points} risk points out of 100 (under 25 low, 25–44 moderate, 45+ high).` : ''} A low share price is not a low valuation.</div>
+    ${r.hard.length ? `<div class="capbox">${r.hard.map((h) => `<div><b>${h.level === 'REJECT' ? 'Reject' : 'High risk'}:</b> ${esc(h.why)}</div>`).join('')}<div class="sub">Any one of these sets the level, whatever the points and whatever the fundamental score.</div></div>` : ''}
+    ${lv && lv.upper ? `<div class="sub" style="margin-top:10px">Live from Kite: last ₹${fmt(lv.ltp, 2)}, today’s limits ₹${fmt(lv.lower, 2)} – ₹${fmt(lv.upper, 2)}${lv.ltp >= lv.upper ? '. <b>At the upper circuit now.</b>' : lv.ltp <= lv.lower ? '. <b>At the lower circuit now.</b>' : '.'}</div>` : ''}
+    <div class="checks" style="margin-top:10px">${r.checks.map((c) => { const st = ST[c.status]; return `<div class="chk"><div class="ic ${st}" aria-hidden="true">${TAG[st][0]}</div><div style="flex:1">
+      <div class="t"><span class="lab">${esc(c.label)}</span><span class="val">${c.value == null ? '<span class="sub">Not available</span>' : esc(c.value) + (c.pts ? `<span class="tag ${st}">+${c.pts}</span>` : '')}</span></div>
+      <div class="note">${esc(c.note || '')}</div></div></div>`; }).join('')}</div>
+    <div class="sub" style="margin-top:12px">“+” figures are the risk points each finding adds. “Not available” items are not counted as safe: ${r.missing} of them could not be checked here. Surveillance and suspension come from NSE’s own lists; BSE’s are not covered. This is a risk reading, not a recommendation either way.</div>
+  </div>`;
+}
 
 // ============================ COMPARE (Phase 3) ============================
 // The stock against 1-5 others, every figure and score worked out the same way.
@@ -796,6 +821,8 @@ function passes(o) {
   const P = PRESETS[S.preset] || PRESETS.all;
   if (P.need && P.need.some((k) => o[k] == null)) return 'missing';
   if (!P.test(o, S)) return false;
+  if (P.penny && S.risk === 'ok' && !(o.risk === 1 || o.risk === 2)) return false;
+  if (P.penny && S.risk === 'bad' && !(o.risk >= 3)) return false;
   if (S.caps.length && !S.caps.includes(o.cap)) return false;
   if (S.sec && o.sec !== S.sec) return false;
   if (S.ind && o.ind !== S.ind) return false;
@@ -825,7 +852,9 @@ function drawScreener() {
     <label class="pick"><select class="field" id="presets" aria-label="Which list">${Object.entries(PRESETS).map(([k, p]) => `<option value="${k}" ${k === S.preset ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
     <div class="rule" style="margin-top:10px">${esc(P.rule)}</div>
     ${P.penny ? `<div class="rowf"><span class="sub">Price limit</span>${[20, 50, 100].map((n) => `<button class="pillbtn ${S.penny === n ? 'on' : ''}" data-penny="${n}">₹${n}</button>`).join('')}<input class="field" id="pennyc" type="number" inputmode="decimal" placeholder="Other ₹" style="width:84px" value="${[20, 50, 100].includes(S.penny) ? '' : S.penny}"></div>
-    <div class="warnbox"><b>A low share price is not a low valuation.</b> A ₹10 share can be expensive and a ₹5,000 share cheap: what matters is price against earnings and assets. Many penny stocks trade thinly, carry heavy debt or have governance problems. Check market cap, traded value a day, debt and promoter holding before anything else. The separate penny-stock risk score comes in a later phase.</div>` : ''}
+    <div class="warnbox"><b>A low share price is not a low valuation.</b> A ₹10 share can be expensive and a ₹5,000 share cheap: what matters is price against earnings and assets. Many penny stocks trade thinly, carry heavy debt or have governance problems. Check market cap, traded value a day, debt and promoter holding before anything else. The Risk column is a separate reading from the Score: High risk and Reject hold whatever the score says.</div>
+    <div class="rowf"><label class="pick"><select class="field" id="riskf" aria-label="Risk level"><option value="all" ${S.risk === 'all' || !S.risk ? 'selected' : ''}>All risk levels</option><option value="ok" ${S.risk === 'ok' ? 'selected' : ''}>Low and moderate risk only</option><option value="bad" ${S.risk === 'bad' ? 'selected' : ''}>High risk and Reject only</option></select></label></div>
+    <div class="sub" style="margin-top:8px">${U.surveillance && U.surveillance.at ? `NSE surveillance lists read ${new Date(U.surveillance.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: ${U.surveillance.counts.asm} on ASM, ${U.surveillance.counts.gsm} on GSM${U.surveillance.counts.esm != null ? ', ' + U.surveillance.counts.esm + ' on ESM' : ''}. BSE-only shares are not covered.` : 'NSE’s surveillance lists could not be read, so no share is checked against them.'}</div>` : ''}
     <div class="rowf">
       <input class="field" id="sq" placeholder="Filter by name…" value="${esc(S.q)}" style="flex:1;min-width:130px">
       ${Object.entries(CAPS).map(([k, n]) => `<button class="pillbtn ${S.caps.includes(k) ? 'on' : ''}" data-cap="${k}" title="${esc(TIPS.mcap)}">${n}</button>`).join('')}
@@ -843,8 +872,8 @@ function drawScreener() {
     <h2>${fmt(list.length)} stocks</h2>
     <div class="sub" style="margin:-6px 0 10px">${missing ? `${fmt(missing)} more left out because a figure this needs isn’t available for them. ` : ''}${fmt(st.deep || 0)} of ${fmt(st.stocks || U.rows.length)} companies fully read. ${esc(prog)}</div>
     <div class="scroll"><table>
-      <tr><th class="sort ${sk === 'n' ? 'on' : ''}" data-sort="n">Company</th>${COLS.map(([k, l]) => `<th class="sort ${sk === k ? 'on' : ''}" data-sort="${k}" title="${esc(TIPS[k] || '')}">${l}${sk === k ? (dir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('')}</tr>
-      ${list.slice(0, S.show).map((o) => `<tr class="link" data-s="${esc(o.p)}"><td class="nm">${esc(o.n)}<span class="capb">${CAPS[o.cap] || ''}</span><span class="mini">${esc(o.ind)}</span></td>${COLS.map(([k, , d]) => k === 'score' ? `<td style="font-weight:700;color:${colOf(o.score)}">${o.score ?? '—'}</td>` : k === 'val' ? `<td>${VALW[o.val] || '—'}</td>` : `<td>${fmt(o[k], d)}</td>`).join('')}</tr>`).join('')}
+      <tr><th class="sort ${sk === 'n' ? 'on' : ''}" data-sort="n">Company</th>${P.penny ? `<th class="sort ${sk === 'risk' ? 'on' : ''}" data-sort="risk" title="Penny-stock risk level, separate from the score">Risk${sk === 'risk' ? (dir < 0 ? ' ↓' : ' ↑') : ''}</th>` : ''}${COLS.map(([k, l]) => `<th class="sort ${sk === k ? 'on' : ''}" data-sort="${k}" title="${esc(TIPS[k] || '')}">${l}${sk === k ? (dir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('')}</tr>
+      ${list.slice(0, S.show).map((o) => `<tr class="link" data-s="${esc(o.p)}"><td class="nm">${esc(o.n)}<span class="capb">${CAPS[o.cap] || ''}</span><span class="mini">${esc(o.ind)}</span></td>${P.penny ? `<td class="rk${o.risk || 0}" style="font-weight:700" title="${esc(o.rwhy || '')}">${RWORD[o.risk] || '—'}</td>` : ''}${COLS.map(([k, , d]) => k === 'score' ? `<td style="font-weight:700;color:${colOf(o.score)}">${o.score ?? '—'}</td>` : k === 'val' ? `<td>${VALW[o.val] || '—'}</td>` : `<td>${fmt(o[k], d)}</td>`).join('')}</tr>`).join('')}
     </table></div>
     ${list.length > S.show ? `<div style="text-align:center;margin-top:12px"><button class="pillbtn" id="more">Show ${Math.min(60, list.length - S.show)} more</button></div>` : ''}
     ${!list.length ? '<div class="sub" style="padding:14px 0">Nothing matches. Loosen a filter.</div>' : ''}
@@ -870,6 +899,7 @@ $('#scr').addEventListener('change', (e) => {
   if (t.id === 'fsec') { S.sec = t.value; S.ind = ''; return redraw(); }
   if (t.id === 'find') { S.ind = t.value; return redraw(); }
   if (t.id === 'pennyc' && Number(t.value) > 0) { S.penny = Number(t.value); return redraw(); }
+  if (t.id === 'riskf') { S.risk = t.value; S.show = 60; return redraw(); }
   if (t.id === 'sq') { S.q = t.value.trim(); S.show = 60; return redraw(); }
 });
 

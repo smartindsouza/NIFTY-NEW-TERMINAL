@@ -10,6 +10,7 @@
 const scr = require('./screener');
 const store = require('./db');
 const { build, flat, FLAT_V } = require('./metrics');
+const { behaviour } = require('./risk');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const state = { running: false, phase: 'idle', done: 0, total: 0, errors: 0, startedAt: null, finishedAt: store.meta('crawl_finished'), note: '' };
@@ -88,6 +89,9 @@ async function readFlat(p, o = { fresh: true }) {
   }
   const b = build(d, Object.assign({ medPE }, ch ? { volume: ch.Volume, price: ch.Price, dma: { dma50: lastOf(ch.DMA50), dma200: lastOf(ch.DMA200) } } : {}));
   const f = flat(d, b); f.medPEAt = medPEAt;
+  // Unusual-trading flags for the penny-risk reading, from the same 30 days.
+  const beh = ch ? behaviour(ch.Price, ch.Volume) : null;
+  if (beh) { f.circDays = beh.circDays; f.mv1m = beh.mv1m; f.volSpike = beh.volSpike; }
   return f;
 }
 async function deepOne(p) {
