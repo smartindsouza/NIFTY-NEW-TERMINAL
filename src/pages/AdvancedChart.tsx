@@ -11200,7 +11200,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // Tell the server which contract this chart is showing so its ticks are actually
   // streamed. The chain subscriptions only ever covered the default expiry's
   // strikes, so a chart opened on anything else got no live feed at all. Re-declared
-  // every 60s (the server's window is 2 minutes) and only for an option view —
+  // every 30s (the server's window is 2 minutes) and only for an option view —
   // the three indices are streamed permanently and need no help.
   useEffect(() => {
     if (!isOptionView || !instrumentToken) return;
@@ -11223,7 +11223,12 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
       fetch(`/api/ticker/watch?token=${encodeURIComponent(tok)}`).catch(() => {});
     };
     ping();
-    const iv = setInterval(ping, 60000);
+    // Every 30 s, not 60 (16 Dec 2026): the server drops a contract two minutes
+    // after it was last told, so with a telling a minute one lost request (the
+    // phone's link to the office blinking) left the next one to arrive on the
+    // very second the contract was dropped, and the option's live prices
+    // stopped. Two can be lost now. The 20-second rule above still holds.
+    const iv = setInterval(ping, 30000);
     return () => { stopped = true; clearInterval(iv); };
   }, [isOptionView, instrumentToken]);
 
@@ -12513,6 +12518,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   }, [localAnalytics, liveTa, taInfo, fiiDiiData, isOptionView]);
 
   const [lastTickMessage, setLastTickMessage] = useState<string>('');
+  const holesTriedRef = useRef('');   // the missing candles last written in (see THE NEWEST MISSING CANDLES ARE PUT IN TOO)
   const lastTickAtRef = useRef(0); // ms timestamp of the last live tick (to know when ticks are fresh)
 
 
@@ -12797,7 +12803,11 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
              const merged = new Map<number, any>();
              for (const c of (chartDataRef.current?.candles || [])) merged.set(toUnixSeconds(c.time), c);
              for (const c of liveClosedCandlesRef.current) merged.set(toUnixSeconds(c.time), c);
+             const before = merged.size;
              for (const b of bars) merged.set(b.time, b);
+             // Candles put IN (not rewritten) push every later one along by one place;
+             // the view moves with them, so the newest stays where it was on screen.
+             const added = merged.size - before;
              const liveBar = lastCandleDataRef.current;          // keep the bar still forming
              if (liveBar) merged.set(toUnixSeconds(liveBar.time), liveBar);
              const ordered = [...merged.entries()].sort((a, b) => a[0] - b[0]).map(([, c]) => c);
@@ -12811,7 +12821,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                time: c.time as any, value: c.volume || 0,
                color: c.close >= c.open ? hexToRgba(up, 0.4) : hexToRgba(dn, 0.4),
              })));
-             if (keep && ts) ts.setVisibleLogicalRange(keep);
+             if (keep && ts) ts.setVisibleLogicalRange(added > 0 ? { from: keep.from + added, to: keep.to + added } : keep);
              chartPaintBumpRef.current++;
              // record the corrections so the next audit sees them fixed
              for (const b of bars) putClosed(liveClosedCandlesRef.current, b, 600, true);
@@ -13000,7 +13010,48 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                for (let k = base.length - 1; k >= 0 && base[k].time >= fromT; k--) ours.set(base[k].time, base[k]);
                for (const c of liveClosedCandlesRef.current) if (c.time >= fromT) ours.set(c.time, c);
                const sync = closedBarFixes(srv, ours, base.length ? base[0].time : Infinity);
-               if (sync.fixes.length) {
+               // THE NEWEST MISSING CANDLES ARE PUT IN TOO (16 Dec 2026). Martin, with a
+               // ScalperX option chart at 12:51:34 whose candles ran to 12:47 and then
+               // jumped to 12:51: "Sometimes this happens and the chart does not update
+               // the candlesticks automatically". The live prices for that option had
+               // stopped for three minutes and come back; the first price back opened
+               // the 12:51 candle straight after 12:47. Nothing mended it: the hole
+               // check above leaves the newest three finished candles "to the audit",
+               // this audit rewrote candles that differ and only counted the ones not
+               // there at all ("mended by the hole check above"), and the two-candles-
+               // ahead test cannot fire once a price has opened the present candle. So
+               // a hole of one to three candles sat there until its candles grew old
+               // enough for the hole check: a minute or more on this chart, a quarter
+               // of an hour on a 5-minute one. The server's own candles for the missing
+               // times are now written in with the corrections, in place, at the same
+               // check (three seconds after each candle closes, and every 15).
+               const srvAt = new Map<number, any>(); for (const c of srv) srvAt.set(c.time, c);
+               // Only into a chart that is plainly the same list with a few gone: nine
+               // in ten of the server's candles already on it, and no more than twenty
+               // to add. Just after a change of timeframe the chart can still hold the
+               // other timeframe's candles for a moment, and one-minute candles must
+               // not be written among fifteen-minute ones; a chart further out than
+               // that is loaded again by the checks above.
+               const expected = srv.filter((c: any) => c.time >= (base.length ? base[0].time : Infinity)).length;
+               const sameList = expected > 0 && sync.missing.length <= 20 && (expected - sync.missing.length) / expected >= 0.9;
+               // And only a candle that lies BETWEEN candles the chart has: one later,
+               // and one earlier on the same day. The server lists candles the chart
+               // never draws (the minutes before the open on the practice data), and
+               // those have nothing of their day before them. A set that was put in
+               // and is still missing at the next check is not put in again.
+               const dayOf = (t: number) => Math.floor((t + 19800) / 86400);
+               const firstOfDay = new Map<number, number>(); let newestOurs = -Infinity;
+               for (const t of ours.keys()) { const d = dayOf(t); if (!(firstOfDay.get(d)! <= t)) firstOfDay.set(d, t); if (t > newestOurs) newestOurs = t; }
+               const between = sameList ? sync.missing.filter((t) => t < newestOurs && firstOfDay.get(dayOf(t))! < t) : [];
+               const holesKey = between.join(',');
+               const holes = holesKey && holesKey !== holesTriedRef.current ? between.map((t) => srvAt.get(t)).filter(Boolean) : [];
+               holesTriedRef.current = holesKey;
+               if (holes.length) {
+                 writeBarsInPlace([...sync.fixes, ...holes]);
+                 chartHealthRef.current.fixed += sync.fixes.length + holes.length;
+                 chartHealthRef.current.detail = `${holes.length} put in; ${sync.detail}`;
+                 console.warn(`[chart] ${holes.length} finished candle(s) the chart did not have were put in`);
+               } else if (sync.fixes.length) {
                  writeBarsInPlace(sync.fixes);
                  chartHealthRef.current.fixed += sync.fixes.length;
                  chartHealthRef.current.detail = sync.detail;
