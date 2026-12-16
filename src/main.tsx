@@ -7,6 +7,7 @@ import { initPositionCardLog } from './lib/positionCardLog';
 import { restoreOptionList } from './lib/optionListStore';
 import { initCardEdgeLine } from './lib/cardEdgeLine';
 import { initFitHeadNames } from './lib/fitHeadNames';
+import { initNeuSelect } from './lib/neuSelect';
 
 // Initialize global performance trackers for API speeds and frequency warnings
 initializeInterceptor();
@@ -17,6 +18,8 @@ restoreOptionList();
 // Where each card's lit top edge starts on its body, for the light theme's card line.
 initCardEdgeLine();
 initFitHeadNames();
+// The list a dropdown opens is the app's own neumorphic one, not the phone's menu.
+initNeuSelect();
 
 // Self-heal after a deploy: if a lazily-imported chunk 404s because the build
 // changed underneath an open tab (the "Failed to fetch dynamically imported
