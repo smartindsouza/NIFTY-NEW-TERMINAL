@@ -190,7 +190,16 @@ function TradeGuardSheet({ st, onSaved, onClose }: { st: Status | null; onSaved:
           <div className="border-t border-border pt-3 space-y-3">
             <label className="flex items-center justify-between text-sm">
               <span>Guard on</span>
-              <input type="checkbox" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked })} className="w-5 h-5 accent-emerald-500" />
+              {/* A switch, not a tick box (16 Dec 2026). Martin, with this sheet's
+                  picture after the lists were made neumorphic: "This one as well".
+                  A browser's own tick box is the one control here the theme cannot
+                  restyle, so it is the app's switch: a coloured track with a white
+                  knob, which the theme's rule for switches that are on already rims. */}
+              <button type="button" role="switch" aria-checked={f.enabled} aria-label="Guard on" data-guard="enabled" onClick={(e) => { e.preventDefault(); setF({ ...f, enabled: !f.enabled }); }} className="shrink-0">
+                <span className={cn('relative block w-[42px] h-[24px] rounded-full transition-colors', f.enabled ? 'bg-primary' : 'bg-muted')}>
+                  <span className={cn('absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white transition-all', f.enabled ? 'left-[21px]' : 'left-[3px]')} />
+                </span>
+              </button>
             </label>
             <label className="flex items-center justify-between text-sm gap-3">
               <span>No new trades before<span className="block text-[11px] text-muted-foreground">IST. Your 9:15–10:00 trades lost the most.</span></span>

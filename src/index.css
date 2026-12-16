@@ -4143,3 +4143,114 @@ html.neu body [data-scalp-menu] .scalp-menu-rows > button.text-primary {
 html.neu body [data-scalp-menu] > div:first-child { background: var(--background) !important; }
 html.neu body:has([data-scalp-menu]) #root canvas { visibility: hidden !important; }
 html.neu body [data-scalp-menu] [data-menu-body] { will-change: transform; }
+
+/* MARTIN'S PICTURE OF THE SHEET, AND THE TRADE GUARD (16 Dec 2026). Martin,
+   with the Trade guard sheet and a drawing of ScalperX's menu sheet: "This
+   one as well. Also use the 2nd image for screens in scalper x as well as for
+   indicators screen in charts". His drawing against the sheet as it stood:
+   - the tiles have rounder corners (22px) and stand further in from the edge;
+   - a row is the name alone on a plain ground, 44px tall, and the rows are
+     parted by a soft groove (a shade line with a light line under it), not
+     by gaps;
+   - the star is a small raised square button of its own, and so is the gear.
+   The same rows are used by the chart's own Indicators list.
+   ONE THING KEPT THAT HIS DRAWING DOES NOT SHOW: the round mark at the left
+   of an indicator. It is the only thing that switches an indicator on (the
+   name stopped doing so because reading down the list and brushing a name
+   switched one on), so it cannot go. Off, it is a small pressed-in well
+   rather than a drawn ring; on, it is the accent with its tick. */
+html.neu body [data-scalp-menu] [data-menu-rail] { padding-left: 18px !important; padding-right: 10px !important; gap: 16px !important; }
+html.neu body [data-scalp-menu] [data-menu-tile] { border-radius: 22px !important; }
+html.neu body [data-scalp-menu] :is(.scalp-menu-list, .scalp-menu-rows) { gap: 0 !important; }
+html.neu body [data-scalp-menu] :is(.scalp-menu-list > div, .scalp-menu-rows > button),
+html.neu body [data-ind-list]:not(.scalp-menu-list) > div {
+    border-radius: 0 !important;
+    min-height: 44px;
+    background: transparent !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--neu-shade) 55%, transparent) !important;
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--neu-glow) 70%, transparent) !important;
+}
+html.neu body [data-scalp-menu] .scalp-menu-rows > button { height: 44px !important; }
+html.neu body [data-scalp-menu] :is(.scalp-menu-list > div, .scalp-menu-rows > button):last-child,
+html.neu body [data-ind-list]:not(.scalp-menu-list) > div:last-child {
+    border-bottom-color: transparent !important;
+    box-shadow: none !important;
+}
+/* A chosen row (Range's interval) keeps its accent; pressed in, it would be a
+   box between two grooves. */
+html.neu body [data-scalp-menu] .scalp-menu-rows > button.text-primary {
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--neu-glow) 70%, transparent) !important;
+}
+html.neu body [data-ind-list] > div > button:has(> svg:only-child) {
+    width: 28px;
+    height: 28px;
+    padding: 0 !important;
+    margin-left: 8px;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px !important;
+    background: var(--card) !important;
+    box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow) !important;
+}
+html.neu body [data-ind-list] > div button[aria-label^='Toggle '] > span.rounded-full:not(.bg-emerald-500) {
+    border-color: transparent !important;
+    box-shadow: inset 2px 2px 3px var(--neu-shade), inset -2px -2px 3px var(--neu-glow) !important;
+}
+html.neu body [data-ind-list] > div button[aria-label^='Toggle '] > span.rounded-full.bg-emerald-500 {
+    background: var(--primary) !important;
+    border-color: var(--primary) !important;
+}
+
+/* The Trade guard sheet: no drawn lines or boxed fields. The sheet is a
+   raised card on the page's own colour; the rule above the settings is a
+   groove; a field is a pressed-in pill like every field in the theme; Cancel
+   and Save are the theme's raised pills (Save in the accent). */
+html.neu body [data-guard-sheet] { background: color-mix(in srgb, var(--background) 72%, transparent) !important; }
+html.neu body [data-guard-sheet] > div {
+    border: 0 !important;
+    border-radius: 24px 24px 0 0 !important;
+    background: var(--card) !important;
+    box-shadow: 0 -6px 16px var(--neu-shade) !important;
+}
+@media (min-width: 640px) {
+    html.neu body [data-guard-sheet] > div { border-radius: 24px !important; box-shadow: 8px 8px 18px var(--neu-shade), -6px -6px 14px var(--neu-glow) !important; }
+}
+html.neu body [data-guard-sheet] > div > :is(.border-b, .border-t) { border-color: transparent !important; }
+html.neu body [data-guard-sheet] [data-guard-rules] > .border-t {
+    border-top: 1px solid color-mix(in srgb, var(--neu-shade) 55%, transparent) !important;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--neu-glow) 70%, transparent) !important;
+}
+html.neu.neu body [data-guard-sheet] input {
+    height: 36px !important;
+    border: 0 !important;
+    border-radius: 9999px !important;
+    padding: 0 14px !important;
+    background: var(--card) !important;
+    text-align: center;
+    box-shadow: inset 3px 3px 6px var(--neu-shade), inset -3px -3px 6px var(--neu-glow) !important;
+}
+html.neu body [data-guard-sheet] [data-guard='enabled'] > span:not(.bg-primary) {
+    background: var(--card) !important;
+    box-shadow: inset 2px 2px 4px var(--neu-shade), inset -2px -2px 4px var(--neu-glow) !important;
+}
+html.neu body [data-guard-sheet] [data-guard='enabled'] > span > span { box-shadow: 1px 1px 3px color-mix(in srgb, black 30%, transparent) !important; }
+html.neu body [data-guard-sheet] > div > div:first-child > button {
+    width: 32px; height: 32px; padding: 0 !important;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 9999px !important;
+    background: var(--card) !important;
+    box-shadow: 3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow) !important;
+}
+html.neu body [data-guard-sheet] > div > div:first-child svg.text-emerald-400 { color: var(--primary) !important; }
+html.neu body [data-guard-sheet] [data-guard-foot] > button {
+    height: 38px !important;
+    padding: 0 20px !important;
+    border-radius: 9999px !important;
+    border: 0 !important;
+}
+html.neu body [data-guard-sheet] [data-guard-foot] > button:not([data-guard='save']) {
+    background: var(--card) !important;
+    box-shadow: 4px 4px 9px var(--neu-shade), -4px -4px 9px var(--neu-glow) !important;
+}
