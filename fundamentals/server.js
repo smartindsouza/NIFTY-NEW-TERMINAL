@@ -168,8 +168,8 @@ async function recordFor(p, fallbackIndPE) {
   const cats = {}; for (const k of Object.keys(sc.cats)) cats[k] = sc.cats[k].score;
   const pick = (ks) => Object.fromEntries(ks.map((k) => [k, o[k] ?? null]));
   return Object.assign({ n: o.n, p: o.p, s: o.s, ind: o.ind, fin: o.fin ? 1 : 0, cons: /\/consolidated\//.test(o.p) ? 1 : 0, yr: o.yr || '', qd: o.qd || '', bsd: o.bsd || '' },
-    pick(['price', 'mcap', 'pe', 'pb', 'peg', 'roe', 'roce', 'roa', 'opm', 'npm', 'sales3', 'profit3', 'sales5', 'profit5', 'de', 'leverage', 'icov', 'cashConv', 'promoter', 'promoterChg', 'pledge', 'divYield', 'avgValue']),
-    { sc: cats, scap: sc.cap, scorable: sc.scorable ? 1 : 0, caps: sc.caps.map((c) => c.why), val: sc.valuation.verdict, mos: sc.valuation.iv ? sc.valuation.iv.mos : null });
+    pick(['qSales', 'qProfit', 'price', 'mcap', 'pe', 'pb', 'peg', 'roe', 'roce', 'roa', 'opm', 'npm', 'sales3', 'profit3', 'sales5', 'profit5', 'de', 'leverage', 'icov', 'cashConv', 'promoter', 'promoterChg', 'pledge', 'divYield', 'avgValue']),
+    { score: sc.score, sc: cats, scap: sc.cap, scorable: sc.scorable ? 1 : 0, caps: sc.caps.map((c) => c.why), val: sc.valuation.verdict, mos: sc.valuation.iv ? sc.valuation.iv.mos : null });
 }
 app.get('/api/compare', wrap(async (req, res) => {
   const paths = [...new Set(String(req.query.paths || '').split(',').map((x) => x.trim()).filter((x) => x.startsWith('/company/')))].slice(0, 6);
@@ -182,6 +182,16 @@ app.get('/api/compare', wrap(async (req, res) => {
   }
   res.json({ rows: out, failed });
 }));
+// ---- WATCHLISTS, HISTORY, ALERTS (Phase 6) ----
+const watch = require('./watch')({
+  store, recordFor, surveillance, universe,
+  // A fresh read of one watched stock, kept in the nightly store too.
+  refresh: async (p) => { const f = await crawl.readFlat(p, {}); if (f && store.get(p)) { store.saveDeep(p, f); uniCache.t = 0; } },
+});
+app.get('/api/watch', (req, res) => res.json(watch.view()));
+app.post('/api/watch', wrap(async (req, res) => { const r = await watch.act(req.body || {}); if (r.error) return res.status(400).json(r); res.json(r); }));
+app.get('/api/history', (req, res) => res.json(watch.history(String(req.query.path || ''))));
+
 // ---- TECHNICALS (Phase 5): price behaviour only, apart from the fundamentals ----
 app.get('/api/technical', wrap(async (req, res) => {
   const p = String(req.query.path || '').trim();
@@ -256,4 +266,4 @@ app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
 app.use((req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 const port = process.env.PORT || 3000;
-app.listen(port, () => { console.log('Fundamentals app on', port); if (process.env.NO_CRAWL !== '1') { crawl.schedule(); surveillance.schedule(); } });
+app.listen(port, () => { console.log('Fundamentals app on', port); if (process.env.NO_CRAWL !== '1') { crawl.schedule(); surveillance.schedule(); watch.schedule(); } });

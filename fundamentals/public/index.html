@@ -248,6 +248,15 @@ th.co.me{color:var(--s1)}
 .tk{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px 14px}
 .tk .l{color:var(--ink2);font-size:11px} .tk .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums} .tk .n{font-size:11px;color:var(--ink2)}
 .up{color:var(--good)} .dn{color:var(--bad)}
+/* WATCHLIST (Phase 6, 16 Dec 2026): a third view, the star on a stock, alerts. */
+.badge{display:inline-block;min-width:16px;height:16px;line-height:16px;border-radius:99px;background:var(--bad);color:#fff;font-size:10px;font-weight:700;text-align:center;padding:0 4px;margin-left:6px}
+.wrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.al{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)} .al:last-child{border-bottom:0}
+.al .k{flex:none;font-size:9px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:2px 7px;border-radius:99px;height:max-content;margin-top:2px;color:var(--ink2);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.al.new .k{color:#fff;background:var(--acc)}
+.al .nm3{font-weight:700;font-size:13px;cursor:pointer} .al .w{font-size:10px;color:var(--ink2)}
+td.ck{width:26px;padding-right:0} td.ck input{width:16px;height:16px;accent-color:var(--acc)}
+.hdr1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 /* In the terminal's frame: the page shows through, and room is kept round the
    cards for their shade and glow, which the frame's edge would otherwise cut. */
 body.embed{background:transparent}
@@ -280,9 +289,10 @@ body.embed header.bar{position:relative;background:none;margin:0;padding:2px 12p
       <input id="q" placeholder="Search any NSE / BSE stock…" autocomplete="off" autocapitalize="characters" spellcheck="false">
       <div class="results" id="res"></div>
     </div>
-    <div class="views" id="views"><button data-v="ana" class="on">Analysis</button><button data-v="scr">Screener</button></div>
+    <div class="views" id="views"><button data-v="ana" class="on">Analysis</button><button data-v="scr">Screener</button><button data-v="wat">Watchlist<span class="badge" id="wbadge" style="display:none"></span></button></div>
   </header>
   <main id="scr" style="display:none"></main>
+  <main id="wat" style="display:none"></main>
   <main id="main">
     <div class="empty"><b>Fundamental analysis</b>Search a company by name or NSE symbol.
       <div class="chips">
@@ -356,7 +366,7 @@ async function open(path, push = true) {
     main.innerHTML = `<div class="card err">Couldn't load this stock: ${esc(e.message)}</div>`;
   }
 }
-window.addEventListener('popstate', () => { const u = new URLSearchParams(location.search), s = u.get('s'); if (s) open(s, false); else if (u.get('v') === 'scr') showScreener(); else showAnalysis(); });
+window.addEventListener('popstate', () => { const u = new URLSearchParams(location.search), s = u.get('s'); if (s) open(s, false); else if (u.get('v') === 'scr') showScreener(); else if (u.get('v') === 'wat') showWatch(); else showAnalysis(); });
 
 const TAG = { g: ['✓', 'Good'], a: ['!', 'OK'], r: ['✕', 'Weak'], na: ['–', 'N/A'] };
 
@@ -373,7 +383,7 @@ function render(payload) {
 
   $('#main').innerHTML = `
   <div class="card">
-    <h1>${esc(d.name)}</h1>
+    <div class="hdr1"><h1>${esc(d.name)}</h1><button class="pillbtn ${isWatched(d.path) ? 'on' : ''}" id="star" data-star="${esc(d.path)}" data-name="${esc(d.name)}">${isWatched(d.path) ? '★ Watching' : '☆ Watch'}</button></div>
     <div class="sub">${esc([d.nse && 'NSE: ' + d.nse, d.bse && 'BSE: ' + d.bse, d.broadIndustry, d.industry].filter(Boolean).join(' · '))} · ${d.consolidated ? 'Consolidated' : 'Standalone'} · <a href="${esc(d.url)}" target="_blank" rel="noopener">Screener ↗</a></div>
     <div class="kpis">
       <div class="kpi"><div class="l">Price</div><div class="v">₹${fmt(t['Current Price'], 2)}</div></div>
@@ -451,6 +461,7 @@ function render(payload) {
   if (aiKeep) $('#ai').innerHTML = aiKeep;
   startCompare(payload);
   drawCharts(a.series, a.financial, peHist);
+  scoreHistory(d.path);
 }
 
 // ---------- charts ----------
@@ -603,6 +614,105 @@ function reweigh(keepOpen) {
 
 
 
+
+
+// ==================== WATCHLIST, HISTORY, ALERTS (Phase 6) ====================
+let WT = null, WSEL = new Set(), WCUR = null, WMSG = '';
+try { WCUR = localStorage.getItem('wcur'); } catch { }
+const isWatched = (p) => !!(WT && WT.lists.some((l) => l.stocks.some((x) => x.p === p)));
+const curList = () => (WT ? WT.lists.find((l) => l.id === WCUR) || WT.lists[0] : null);
+function setWatch(j) {
+  WT = j; const b = $('#wbadge'); if (b) { b.textContent = j.unread; b.style.display = j.unread ? 'inline-block' : 'none'; }
+  const st = $('#star'); if (st) { const on = isWatched(st.dataset.star); st.classList.toggle('on', on); st.textContent = on ? '★ Watching' : '☆ Watch'; }
+}
+async function loadWatch() { try { const r = await fetch('/api/watch'); if (r.ok) setWatch(await r.json()); } catch { } }
+async function watchOp(body) {
+  try {
+    const r = await fetch('/api/watch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json();
+    if (!r.ok) { WMSG = j.error || 'That did not work'; } else { setWatch(j); if (j.test) WMSG = j.test.ok ? 'Test alert sent to Telegram.' : 'Telegram test failed: ' + (j.test.why || 'unknown reason'); if (j.checked) WMSG = j.checked.busy ? 'A check is already running.' : `Checked. ${j.checked.alerts} new alert${j.checked.alerts === 1 ? '' : 's'}.`; }
+  } catch { WMSG = 'Could not reach the server'; }
+  if ($('#wat').style.display !== 'none') drawWatch();
+}
+async function showWatch() {
+  $('#main').style.display = 'none'; $('#scr').style.display = 'none'; $('#wat').style.display = 'block';
+  $('#views').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'wat'));
+  if (!WT) { $('#wat').innerHTML = '<div class="loading">Loading your watchlist…</div>'; }
+  await loadWatch();
+  if (!WT) { $('#wat').innerHTML = '<div class="card err">Couldn’t load the watchlist.</div>'; return; }
+  drawWatch();
+}
+const KWORD = { results: 'Results', score: 'Score', valuation: 'Valuation', governance: 'Governance', regulatory: 'Exchange', risk: 'Risk' };
+const when = (iso) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function drawWatch() {
+  const l = curList(); if (!l) return;
+  l.stocks.forEach((o) => { o.my = o.sc ? weigh(o.sc, o.scap ?? 100, o.scorable) : o.score; });
+  const chg = (o) => (o.my != null && o.score0 != null ? o.my - o.score0 : null);
+  const sel = [...WSEL].filter((p) => l.stocks.some((x) => x.p === p));
+  $('#wat').innerHTML = `
+  <div class="card"><h2>Watchlist</h2>
+    <label class="pick"><select class="field" id="wlist" aria-label="Which list">${WT.lists.map((x) => `<option value="${esc(x.id)}" ${x.id === l.id ? 'selected' : ''}>${esc(x.name)} (${x.stocks.length})</option>`).join('')}</select></label>
+    <div class="wrow"><input class="field" id="wname" placeholder="List name…" maxlength="40" style="flex:1;min-width:120px"><button class="pillbtn" data-wop="newList">New list</button><button class="pillbtn" data-wop="renameList">Rename</button>${WT.lists.length > 1 ? `<button class="pillbtn" data-wop="deleteList">${WMSG === 'confirm-del' ? 'Tap again to delete' : 'Delete list'}</button>` : ''}</div>
+    ${WMSG && WMSG !== 'confirm-del' ? `<div class="sub" style="margin-top:8px">${esc(WMSG)}</div>` : ''}
+    ${l.stocks.length ? `<div class="scroll" style="margin-top:12px"><table>
+      <tr><th></th><th style="text-align:left">Company</th><th title="With your weights, if you set any">Score</th><th title="Change in score since you added it">Since added</th><th>Value</th><th>Price</th><th title="Price change since you added it">Price chg</th><th>P/E</th><th>Latest results</th><th>NSE lists</th><th></th></tr>
+      ${l.stocks.map((o) => { const c = chg(o), pc = o.price && o.price0 ? (o.price / o.price0 - 1) * 100 : null; return `<tr>
+        <td class="ck"><input type="checkbox" data-wsel="${esc(o.p)}" ${WSEL.has(o.p) ? 'checked' : ''} aria-label="Select to compare"></td>
+        <td class="nm link" data-s="${esc(o.p)}" style="cursor:pointer;text-align:left">${esc(o.n)}<span class="mini">${o.since ? 'added ' + esc(o.since) : ''}</span></td>
+        <td style="font-weight:700;color:${colOf(o.my)}">${o.my ?? '—'}</td>
+        <td class="${c > 0 ? 'up' : c < 0 ? 'dn' : ''}">${c == null ? '—' : c === 0 ? 'No change' : (c > 0 ? '▲ +' : '▼ ') + c}</td>
+        <td>${VALW[o.val] || '—'}</td><td>${fmt(o.price, 2)}</td><td class="${pc > 0 ? 'up' : pc < 0 ? 'dn' : ''}">${pc == null ? '—' : sg(pc)}</td><td>${fmt(o.pe, 1)}</td><td>${esc(o.qd || '—')}</td>
+        <td>${o.surv == null ? '—' : o.surv === 'clear' ? 'Clear' : esc(o.surv)}</td>
+        <td><button class="pillbtn" data-wrm="${esc(o.p)}" aria-label="Remove from list">✕</button></td></tr>`; }).join('')}
+    </table></div>
+    <div class="wrow"><button class="pillbtn ${sel.length >= 2 ? 'on' : ''}" id="wcmp">Compare selected${sel.length ? ' (' + sel.length + ')' : ''}</button><button class="pillbtn" data-wop="checkNow">Check for changes now</button></div>
+    <div class="sub" style="margin-top:8px">Tick two to six stocks to compare them side by side. Each watched stock is read again every night, and checked at 8:50 AM and 7:30 PM IST${WT.lastCheck ? '; last check ' + when(WT.lastCheck) : ''}. “NSE lists” shows any surveillance or suspension; “—” means not known (BSE-only or not read).</div>`
+    : `<div class="sub" style="margin-top:12px">Nothing in this list yet. Open any stock and tap “☆ Watch” beside its name.</div>`}
+  </div>
+  <div class="card"><h2>Alerts${WT.unread ? `<span class="badge">${WT.unread}</span>` : ''}</h2>
+    <div class="wrow" style="margin-top:0"><button class="pillbtn ${WT.telegram ? 'on' : ''}" data-wop="telegram">Telegram ${WT.telegram ? 'on' : 'off'}</button><button class="pillbtn" data-wop="test">Send a test</button>${WT.unread ? '<button class="pillbtn" data-wop="readAll">Mark all read</button>' : ''}</div>
+    ${!WT.telegramReady ? '<div class="sub" style="margin-top:8px">Telegram is not connected on the server, so alerts show here only.</div>' : ''}
+    <div style="margin-top:8px">${WT.alerts.length ? WT.alerts.map((a) => `<div class="al ${a.read ? '' : 'new'}"><span class="k">${KWORD[a.kind] || a.kind}</span><div><span class="nm3" data-s="${esc(a.p)}">${esc(a.n)}</span> <span class="w">${when(a.at)}</span><div>${esc(a.text)}</div></div></div>`).join('') : '<div class="sub" style="padding:8px 0">No alerts yet. You get one when a watched stock reports new results, its score moves 5 points or changes band, its valuation verdict changes, promoters’ holding or pledge changes, a new red flag caps its score, or its NSE surveillance status changes.</div>'}</div>
+  </div>`;
+  if (WMSG !== 'confirm-del') WMSG = '';
+}
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  const st = t.closest('[data-star]');
+  if (st) { const p = st.dataset.star, l = curList(); if (!WT) return; if (isWatched(p)) { WT.lists.filter((x) => x.stocks.some((y) => y.p === p)).forEach((x) => watchOp({ op: 'remove', list: x.id, path: p })); } else watchOp({ op: 'add', list: l.id, path: p, name: st.dataset.name }); return; }
+  const rm = t.closest('[data-wrm]'); if (rm) { WSEL.delete(rm.dataset.wrm); watchOp({ op: 'remove', list: curList().id, path: rm.dataset.wrm }); return; }
+  const op = t.closest('[data-wop]');
+  if (op) {
+    const k = op.dataset.wop, name = ($('#wname') || {}).value || '';
+    if (k === 'deleteList') { if (WMSG === 'confirm-del') { WMSG = ''; const id = curList().id; WCUR = null; watchOp({ op: 'deleteList', list: id }); } else { WMSG = 'confirm-del'; drawWatch(); } return; }
+    if (k === 'telegram') return watchOp({ op: 'telegram', on: !WT.telegram });
+    if (k === 'newList' || k === 'renameList') return watchOp({ op: k, list: curList().id, name }).then(() => { if (k === 'newList' && WT && !WMSG) { WCUR = WT.lists[WT.lists.length - 1].id; try { localStorage.setItem('wcur', WCUR); } catch { } drawWatch(); } });
+    return watchOp({ op: k });
+  }
+  if (t.id === 'wcmp') {
+    const l = curList(), sel = [...WSEL].filter((p) => l.stocks.some((x) => x.p === p)).slice(0, 6);
+    if (sel.length < 2) { WMSG = 'Tick at least two stocks first.'; return drawWatch(); }
+    try { localStorage.setItem('cmp:' + sel[0], JSON.stringify(sel.slice(1))); } catch { }
+    CMP.main = null; open(sel[0]).then(() => { const c = $('#cmp'); if (c) c.scrollIntoView({ behavior: 'smooth' }); });
+  }
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.id === 'wlist') { WCUR = t.value; WSEL.clear(); try { localStorage.setItem('wcur', WCUR); } catch { } drawWatch(); }
+  if (t.dataset && t.dataset.wsel) { if (t.checked) WSEL.add(t.dataset.wsel); else WSEL.delete(t.dataset.wsel); drawWatch(); }
+});
+// The score over time on a stock's page: full snapshots if watched, else the light history.
+async function scoreHistory(path) {
+  let h; try { h = await (await fetch('/api/history?path=' + encodeURIComponent(path))).json(); } catch { return; }
+  if (!LAST || LAST.data.path !== path || !$('#charts')) return;
+  const pts = h.snaps.length >= 2 ? h.snaps.filter((x) => x.score != null).map((x) => [x.d, x.score]) : h.light;
+  const note = document.createElement('div'); note.className = 'sub'; note.style.marginTop = '10px';
+  const sc = $('#scorecard');
+  if (pts.length < 2) { note.textContent = pts.length ? `Score history starts ${pts[0][0]}: a chart appears here once it has moved or a month has passed.${h.watched ? '' : ' Watch the stock to record it every day.'}` : 'No score history yet for this stock. Watch it to start recording.'; if (sc) sc.appendChild(note); return; }
+  const first = pts[0], last = pts[pts.length - 1], dlt = last[1] - first[1];
+  note.textContent = `Since ${first[0]}: ${dlt === 0 ? 'unchanged at ' + last[1] : (dlt > 0 ? 'improved' : 'weakened') + ' from ' + first[1] + ' to ' + last[1]} (standard weights).`; if (sc) sc.appendChild(note);
+  const lab = pts.map((x) => { const [yy, mm, dd] = x[0].split('-'); return `${Number(dd)} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][mm - 1]} '${yy.slice(2)}`; });
+  addChart('Score history', h.snaps.length >= 2 ? 'Out of 100, recorded daily while watched' : 'Out of 100, recorded when it moves 3+ points or monthly', { type: 'line', data: { labels: lab, datasets: [Object.assign(line('Score', pts.map((x) => x[1]), C.s1), { stepped: true })] }, options: { scales: { x: { grid: { display: false }, border: { color: C.grid }, ticks: { maxRotation: 0, autoSkipPadding: 24 } }, y: { min: 0, max: 100, grid: { color: C.grid }, border: { display: false }, ticks: { stepSize: 25 } } } } });
+}
 
 // ============================ TECHNICALS (Phase 5) ============================
 // Price behaviour only. Loaded when the Technicals pill is tapped.
@@ -909,7 +1019,7 @@ try { Object.assign(S, JSON.parse(localStorage.getItem('scr') || '{}'), { show: 
 const save = () => { try { localStorage.setItem('scr', JSON.stringify(S)); } catch { } };
 
 async function showScreener() {
-  $('#main').style.display = 'none'; $('#scr').style.display = 'block';
+  $('#main').style.display = 'none'; $('#wat').style.display = 'none'; $('#scr').style.display = 'block';
   $('#views').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'scr'));
   if (!U) {
     $('#scr').innerHTML = '<div class="loading">Loading the stock list…</div>';
@@ -919,7 +1029,7 @@ async function showScreener() {
   drawScreener();
 }
 function showAnalysis() {
-  $('#scr').style.display = 'none'; $('#main').style.display = 'block';
+  $('#scr').style.display = 'none'; $('#wat').style.display = 'none'; $('#main').style.display = 'block';
   $('#views').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'ana'));
 }
 function passes(o) {
@@ -985,7 +1095,7 @@ function drawScreener() {
     <div class="sub" style="margin-top:10px">Prices and volumes are end of day, from the last nightly read. “—” means the figure isn’t available. Score and Value appear once a company’s page has been read${customW() ? '; the score uses your own weights' : ''}. Tap a company for its full analysis. Not investment advice.</div>
   </div>`;
 }
-$('#views').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'scr') { history.pushState({ v: 'scr' }, '', keepLook({ v: 'scr' })); showScreener(); } else { showAnalysis(); } });
+$('#views').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'scr') { history.pushState({ v: 'scr' }, '', keepLook({ v: 'scr' })); showScreener(); } else if (b.dataset.v === 'wat') { history.pushState({ v: 'wat' }, '', keepLook({ v: 'wat' })); showWatch(); } else { showAnalysis(); } });
 function keepLook(set) { const u = new URLSearchParams(location.search); u.delete('s'); u.delete('v'); for (const k in set) u.set(k, set[k]); return '?' + u.toString(); }
 const redraw = () => { save(); drawScreener(); };
 $('#scr').addEventListener('click', (e) => {
@@ -1058,6 +1168,8 @@ window.addEventListener('message', (e) => {
 const start = new URLSearchParams(location.search).get('s');
 if (start) open(start, false);
 else if (new URLSearchParams(location.search).get('v') === 'scr') showScreener();
+else if (new URLSearchParams(location.search).get('v') === 'wat') showWatch();
+loadWatch();
 
 // THE OPENED DROPDOWN LIST IS THE APP'S OWN (16 Dec 2026). Martin: "Make the
 // opened dropdown list neumorphic too, not the iPhone menu". This is the same

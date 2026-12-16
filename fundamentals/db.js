@@ -42,6 +42,9 @@ module.exports = {
   all() { return Object.entries(data.stocks).map(([p, s]) => ({ path: p, name: s.name, industry: s.industry, list: s.list || {}, listAt: s.listAt, deep: s.deep || null, deepAt: s.deepAt || null })); },
   // Not read since `before`, never-read ones first, oldest next.
   get: (p) => data.stocks[p] || null,
+  // A named object kept in the same file (watchlists, score history, alerts). Call touch() after changing it.
+  obj(k, def) { if (!data[k] || typeof data[k] !== 'object') data[k] = def; return data[k]; },
+  touch,
   todo(before, v) {
     return Object.entries(data.stocks).filter(([, s]) => (!s.deepAt || s.deepAt < before || !s.deep || s.deep.v !== v) && (s.fail || 0) < 4)
       .sort((a, b) => (a[1].deepAt || '').localeCompare(b[1].deepAt || '')).map(([p]) => p);

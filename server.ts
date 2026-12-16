@@ -28,7 +28,7 @@ import { getFuturesHeatmap, warmHeatmapMembers } from './server/futures_heatmap'
 import { registerGapScorecard, toISTString } from './server/gap_scorecard';
 import { registerCalendar, isNseHoliday as calIsNseHoliday, holidayName } from './server/calendar_service';
 import { registerMarketSnapshot } from './server/market_snapshot';
-import { registerEquityDepth } from './server/equity_depth';
+import { registerEquityDepth, registerFundamentalsNotify } from './server/equity_depth';
 import { registerBias, getTodayBias } from './server/bias';
 import { candlesToday } from './server/reversal_watch';
 import { guardIndicatorDoc, withHistory } from './server/indicator_doc';
@@ -3934,6 +3934,8 @@ setInterval(() => {
   registerMarketSnapshot(app);
   // Read-only best bid/ask for the Fundamentals app's penny-risk card (same key).
   try { registerEquityDepth(app); } catch (e) { console.error('[equity-depth] failed to start', e); }
+  // The Fundamentals app's watchlist alerts, sent by this app's Telegram bot (same key).
+  try { registerFundamentalsNotify(app); } catch (e) { console.error('[fundamentals-notify] failed to start', e); }
   try { registerChartRef(app); } catch (e) { console.error('[chart-ref] failed to start', e); }
   try { registerDhan(app, { db }); } catch (e) { console.error('[dhan] failed to start', e); }
   // Exercise the Dhan stand-in WITHOUT switching the app to it (step 2 checks).

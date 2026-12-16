@@ -111,6 +111,11 @@ async function run(opts = {}) {
     state.phase = 'companies';
     // Everything not read in the last three nights, never-read ones first.
     const todo = store.todo(opts.all ? '9999' : new Date(Date.now() - 68 * 3600 * 1000).toISOString(), FLAT_V); // every third night: results change quarterly, and prices come from the lists nightly
+    // Watched stocks are re-read every night, ahead of the rest (Phase 6).
+    const wl = store.obj('watch', {}).lists || [];
+    const day = new Date(Date.now() - 20 * 3600 * 1000).toISOString();
+    const pri = [...new Set(wl.flatMap((l) => l.paths || []))].filter((p) => { const r = store.get(p); return r && (!r.deepAt || r.deepAt < day) && !todo.includes(p); });
+    todo.unshift(...pri);
     state.total = todo.length; state.done = 0;
     // Screener answers 429 above roughly 3 requests a second; this runs at about 1.3 (two a company).
     await pool(todo, 2, 50, deepOne); // paced by screener.js's one queue

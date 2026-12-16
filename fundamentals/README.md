@@ -62,3 +62,14 @@ resistance from turning points in the closes, and returns against the Nifty 50
 (Screener id 1272594). Daily closes for one year, weekly for five; end of day,
 not live. On the stock's page it is a separate "Technicals" view with period
 pills (1M to 5Y); nothing in it feeds the valuation.
+
+## Watchlists, history, alerts (Phase 6, 16 Dec 2026)
+
+`watch.js`: named watchlists, a daily snapshot of each watched stock, a light
+(date, score) history for every scored stock, and alerts, all in the same JSON
+store so every device shows the same. Watched stocks are re-read first every
+night and checked at 08:50 and 19:30 IST; a change in results quarter, score
+(5+ points or band), valuation verdict, promoter holding or pledge, a new cap,
+or NSE surveillance status raises an alert in the app and one Telegram message
+a stock through the terminal's bot (`/api/fundamentals-notify`, same key, 30 an
+hour at most). No login: like the terminal, anyone with the address can edit.

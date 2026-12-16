@@ -6,8 +6,10 @@
 //     touches no state: no orders, no subscriptions, no database.
 //   * Protected by SNAPSHOT_API_KEY (?key=), the same key and check as
 //     /api/market-snapshot.
+import express from 'express';
 import { getKiteClient } from './kite_service';
 import { snapshotKeyOk } from './market_snapshot';
+import { signalNotify } from './signal_trader';
 
 let cache: { k: string; at: number; body: any } | null = null;
 
@@ -37,6 +39,32 @@ export function registerEquityDepth(app: any) {
       res.json(body);
     } catch (e: any) {
       res.status(502).json({ error: 'quote_failed' });
+    }
+  });
+}
+
+// /api/fundamentals-notify — the Fundamentals app's watchlist alerts, sent
+// through this app's own Telegram bot (16 Dec 2026; Martin chose "Telegram" and
+// "in the app" for those alerts). It only SENDS a message: same key as above,
+// text capped at 1,500 characters, and at most 30 messages an hour, so a fault
+// in the other service cannot flood the chat.
+const sent: number[] = [];
+export function registerFundamentalsNotify(app: any) {
+  app.post('/api/fundamentals-notify', express.json({ limit: '16kb' }), async (req: any, res: any) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!snapshotKeyOk(req.query?.key)) return res.status(401).json({ error: 'unauthorized' });
+    const text = String(req.body?.text || '').trim().slice(0, 1500);
+    if (!text) return res.status(400).json({ error: 'no_text' });
+    const now = Date.now();
+    while (sent.length && now - sent[0] > 3600000) sent.shift();
+    if (sent.length >= 30) return res.status(429).json({ error: 'too_many_alerts_this_hour' });
+    sent.push(now);
+    const url = typeof req.body?.url === 'string' && /^https:\/\/[a-z0-9.-]+\.up\.railway\.app\//.test(req.body.url) ? req.body.url : null;
+    try {
+      await signalNotify(text, url ? [{ text: 'Open in Fundamentals', url }] : undefined);
+      res.json({ ok: true });
+    } catch (e: any) {
+      res.status(502).json({ error: 'send_failed' });
     }
   });
 }
