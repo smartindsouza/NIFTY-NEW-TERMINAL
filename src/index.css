@@ -1236,7 +1236,9 @@ html.neu [data-layout='cards'] { padding-top: 28px !important; }
    restyling the search bar): it opened under the field and was cut off at the
    tab row's foot, the price row painted over what showed. */
 html.neu [data-chart-head] [data-layout='selector']:has([data-index-menu], [data-opt-menu], [data-search-results]) { filter: none !important; }
-html.neu :is([data-index-menu], [data-opt-menu]) { box-shadow: none !important; }
+/* (The lists had no shadow of their own from 11 Dec until 16 Dec 2026; they
+   now carry the one list design's, see ONE LIST DESIGN at the end of this file.
+   With the row's filter off while a list is open, the shadow draws cleanly.) */
 
 /* CARDS BELOW THE BOTTOM BAR ARE FADED OUT, and fade up into place as they
    scroll above it (src/hooks/useBelowBarFade.ts marks them; Martin, 13 Dec
@@ -4030,4 +4032,57 @@ html.neu.neu body select:not([multiple]) {
 }
 html.neu.neu body select:not([multiple]):focus-visible {
     box-shadow: inset 2px 2px 5px var(--neu-shade), inset -2px -2px 5px var(--neu-glow), 0 0 0 1.5px color-mix(in srgb, var(--primary) 60%, transparent) !important;
+}
+
+/* ONE LIST DESIGN FOR THE CHART'S AND SCALPERX'S OWN LISTS TOO. Martin, 16 Dec
+   2026, after the dropdowns' opened list was made neumorphic: "What about the
+   drop lists in the chart and scalperX screens. Indicator lists, time frame
+   lists etc." Those were never <select>s: they are lists the app draws itself
+   (the interval list, the indicators list, the index and option lists under
+   the tabs, ScalperX's interval, index and Options lists, the chain's own
+   menus, the drawings and strategy lists, the chip menu, the desktop's breaker
+   timeframes), and each had its own flat box with a hairline border. They take
+   the look of the dropdown list (.nsel in src/lib/neuSelect.ts): a raised card
+   with 16px corners and no border, rows with 11px corners and no rules between
+   them, and the chosen row pressed in and in the accent colour.
+   The chosen row is found by what each list already puts on it (text-primary,
+   the bg-primary/15 tint, aria-selected, or semibold in the chain's menus), so
+   no screen's code changed. Lists of switches (indicators, drawings, breaker
+   timeframes) have no single chosen row and get the card and the rows only.
+   ScalperX's large menu sheet (the rail of tiles) is a sheet, not a list, and
+   is left as it is. */
+html.neu body :is(
+    [data-interval-sheet],
+    [data-ind-list]:not(.scalp-menu-list),
+    [data-draw-sheet]:not(.scalp-menu-rows),
+    [data-strategy-sheet],
+    [data-index-menu],
+    [data-opt-menu],
+    [data-scalp='index-menu'],
+    [data-scalp-pill-menu],
+    [data-chain-menu],
+    [data-chip-menu-list],
+    [data-desk='breaker-tf-menu']
+) {
+    background: var(--card) !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    padding: 6px !important;
+    box-shadow: 6px 6px 14px var(--neu-shade), -5px -5px 12px var(--neu-glow) !important;
+}
+html.neu body :is(
+    [data-interval-sheet], [data-ind-list]:not(.scalp-menu-list), [data-draw-sheet]:not(.scalp-menu-rows), [data-strategy-sheet],
+    [data-index-menu], [data-opt-menu], [data-scalp='index-menu'], [data-chain-menu], [data-chip-menu-list], [data-desk='breaker-tf-menu']
+) > :is(button, div),
+html.neu body [data-scalp-pill-menu] [data-scalp-pill-row] {
+    border-radius: 11px !important;
+    border-bottom: 0 !important;
+}
+html.neu body :is([data-interval-sheet], [data-index-menu], [data-scalp='index-menu'], [data-chip-menu-list]) > button:is(.text-primary, [aria-selected='true']),
+html.neu body [data-opt-menu] > div[class*='bg-primary/15'],
+html.neu body [data-scalp-pill-menu] [data-scalp-pill-row]:has(> button.text-primary),
+html.neu body [data-chain-menu] > button.font-semibold {
+    background: transparent !important;
+    color: var(--primary) !important;
+    box-shadow: inset 2px 2px 5px var(--neu-shade), inset -2px -2px 5px var(--neu-glow) !important;
 }
