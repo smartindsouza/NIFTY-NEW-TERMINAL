@@ -2561,7 +2561,8 @@ html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::after { display: none
         [data-strategy-sheet],
         [data-interval-sheet]:not([data-interval-sheet='bar'], [data-interval-sheet='scalp']),
         [data-draw-sheet]:not(.scalp-menu-rows),
-        [data-ind-list]:not(.scalp-menu-list),
+        [data-ind-list]:not(.scalp-menu-list, .ind-card-list),
+        [data-ind-card],
         [data-settings-sheet='open']:not(.scalp-menu-rows)
     ) {
         left: var(--card-gutter, 16px) !important;
@@ -4061,7 +4062,8 @@ html.neu.neu body select:not([multiple]):focus-visible {
    is left as it is. */
 html.neu body :is(
     [data-interval-sheet],
-    [data-ind-list]:not(.scalp-menu-list),
+    [data-ind-list]:not(.scalp-menu-list, .ind-card-list),
+    [data-ind-card],
     [data-draw-sheet]:not(.scalp-menu-rows),
     [data-settings-sheet='open']:not(.scalp-menu-rows),
     [data-strategy-sheet],
@@ -4291,3 +4293,9 @@ html.neu body [data-guard-sheet] > div > div { padding-left: 26px !important; pa
    finished pictures. Scrolling the list 8px a frame in WebKit: 124ms a frame
    before and 90 after on the chart's list, 84 and 39 on ScalperX's. */
 html.neu body [data-ind-list] > div { will-change: transform; }
+
+/* The phone's Indicators card on the chart (16 Dec 2026; see ON A PHONE THE
+   CHART'S LIST IS BUILT AS SCALPERX'S IS in AdvancedChart): the card is in
+   the list design above and does not scroll; the box inside it scrolls and
+   has a layer of its own, as ScalperX's has. */
+html.neu body [data-ind-card] [data-ind-scroll] { will-change: transform; }

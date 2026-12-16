@@ -6452,6 +6452,10 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   const [confirmClose, setConfirmClose] = useState(() => confirmOnClose(confirmChart));
   const [menuBody, setMenuBody] = useState<HTMLDivElement | null>(null);
   const menuTo = (k: 'indicators' | 'drawings' | 'settings') => (scalp && scalpMenu === k ? menuBody : null);
+  // The chart's own Indicators list on a phone: the box on the page's body that
+  // its rows scroll in (see ON A PHONE THE CHART'S LIST IS BUILT AS SCALPERX'S IS).
+  const [indPhoneBody, setIndPhoneBody] = useState<HTMLDivElement | null>(null);
+  const indPhoneCard = !(scalp && scalpMenu === 'indicators') && (() => { try { return window.innerWidth < 768; } catch (e) { return false; } })();
   const drawGeomRef = useRef<Map<number, DrawGeom>>(new Map());
   const drawAnchorEls = useRef<(HTMLDivElement | null)[]>([]);
   const drawMoveEl = useRef<HTMLDivElement | null>(null);
@@ -6610,7 +6614,9 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     if (!bottomCardUp) return;
     try { if (window.innerWidth >= 768) return; } catch (e) { return; }
     const unlockPage = lockPageScroll();           // counted: see ONE LOCK, COUNTED in lib/scrollLock
-    const CARDS = '[data-range-sheet],[data-interval-sheet],[data-ind-list],[data-draw-sheet],[data-settings-sheet="open"]';
+    // The Indicators card, not its list of rows: the rows' box is what scrolls,
+    // and a list marked "takes no pan" would stop the box under it scrolling.
+    const CARDS = '[data-range-sheet],[data-interval-sheet],[data-ind-card],[data-draw-sheet],[data-settings-sheet="open"]';
     // NO LISTENER ON THE MOVES WHILE THE CARD IS UP (16 Dec 2026; see A LIST
     // THAT SCROLLS UNDER THE FINGER in lib/scrollLock). This used to be a
     // cancelling touchmove listener on the document that let a drag through
@@ -7121,6 +7127,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
+      // The phone's list is drawn on the page's body, outside this element: a press inside it is not "outside".
+      if ((event.target as Element | null)?.closest?.('[data-ind-card]')) return;
       if (indicatorsRef.current && !indicatorsRef.current.contains(event.target as Node)) {
         setIsIndicatorsOpen(false);
       }
@@ -19108,8 +19116,26 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                   onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); indClosedAtRef.current = Date.now(); setIsIndicatorsOpen(false); }}
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); }} />
               )}
-              {(isIndicatorsOpen || !!menuTo('indicators')) && (
-                <MenuPortal to={menuTo('indicators')}>
+              {/* ON A PHONE THE CHART'S LIST IS BUILT AS SCALPERX'S IS (16 Dec 2026).
+                  Martin, after four tries at its scrolling: "It's still laggy. One
+                  thing I noticed is the same indicator list in the scalper x screen is
+                  smooth as butter. Then why not in the chart screen?" They are the same
+                  rows; what differs is the box round them. In ScalperX the rows scroll
+                  inside a plain square-cornered box that is a child of the page's body.
+                  Here the card itself was the thing that scrolled: one element with the
+                  16px corners, the soft outer shadow AND the scrolling, placed inside
+                  the row of chart buttons. Scrolled rows have to be cut to those round
+                  corners on every frame, which a phone does with an extra off-screen
+                  pass, and the shadow belongs to the same box. Now, on a phone, the
+                  card (corners, shadow, place) is one element on the page's body and
+                  does not scroll, and inside it, clear of the corners, a plain box does
+                  the scrolling and holds the rows. The desktop's list is as it was. */}
+              {isIndicatorsOpen && indPhoneCard && createPortal(
+                <div data-ind-card="" className="fixed inset-x-4 bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] z-[90] bg-card border border-foreground/15 dark:border-white/10 rounded-2xl p-1.5 shadow-2xl">
+                  <div ref={setIndPhoneBody} data-ind-scroll="" className="max-h-[calc(55vh-14px)] overflow-y-auto overscroll-contain" />
+                </div>, document.body)}
+              {(isIndicatorsOpen || !!menuTo('indicators')) && (!indPhoneCard || !!indPhoneBody) && (
+                <MenuPortal to={menuTo('indicators') || (indPhoneCard ? indPhoneBody : null)}>
                 {/* AN OUTLINE ON THE LIGHT THEME TOO (18 Nov 2026). Martin: "add a light
                     outline to each and every card that appears from these bottom menus
                     because they cannot be distinguished from the chart background", then
@@ -19143,7 +19169,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                     - the NIFTY Bias card is the one card, as on the index chart.
                     An option chart's switches are its own and start off (v324); the alerts'
                     and Bias Levels' are now its own too — they were the index chart's. */}
-                <div data-ind-list="" className={menuTo('indicators') ? 'scalp-menu-list' : 'fixed md:absolute inset-x-2 md:inset-x-auto bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] md:bottom-auto md:top-full md:mt-1.5 md:right-0 min-w-0 md:min-w-[240px] max-h-[55vh] md:max-h-none overflow-y-auto overscroll-contain md:overflow-hidden bg-card border border-foreground/15 dark:border-white/10 md:border-0 rounded-xl md:rounded-md py-1.5 z-[45] shadow-2xl flex flex-col'}>
+                <div data-ind-list="" className={menuTo('indicators') ? 'scalp-menu-list' : indPhoneCard ? 'ind-card-list flex flex-col' : 'fixed md:absolute inset-x-2 md:inset-x-auto bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] md:bottom-auto md:top-full md:mt-1.5 md:right-0 min-w-0 md:min-w-[240px] max-h-[55vh] md:max-h-none overflow-y-auto overscroll-contain md:overflow-hidden bg-card border border-foreground/15 dark:border-white/10 md:border-0 rounded-xl md:rounded-md py-1.5 z-[45] shadow-2xl flex flex-col'}>
                   <div className="order-0 px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase">Available Indicators</div>
                   
                   {/* Previous Day High/Low */}
