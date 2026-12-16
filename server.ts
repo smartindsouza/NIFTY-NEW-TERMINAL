@@ -30,6 +30,7 @@ import { registerCalendar, isNseHoliday as calIsNseHoliday, holidayName } from '
 import { registerMarketSnapshot } from './server/market_snapshot';
 import { registerEquityDepth, registerFundamentalsNotify } from './server/equity_depth';
 import { registerBias, getTodayBias } from './server/bias';
+import { registerMorningBias } from './server/bias_openai';
 import { candlesToday } from './server/reversal_watch';
 import { guardIndicatorDoc, withHistory } from './server/indicator_doc';
 import { registerSetupAlerts } from './server/setup_alerts';
@@ -4052,6 +4053,16 @@ setInterval(() => {
       if (!kc || !kc.access_token) return [];
       return (await candlesToday(kc, 256265, now, 15)).map((k: any) => ({ t: k.t, c: k.c }));
     },
+    // One day's 15-minute candles, for scoring each note after the close
+    // (EVERY NOTE IS SCORED… in server/bias.ts).
+    niftyCandlesDay: async (date: string) => {
+      const kc: any = getKiteClient();
+      if (!kc || !kc.access_token) return [];
+      const raw: any[] = (await kc.getHistoricalData(256265, '15minute', `${date} 09:15:00`, `${date} 15:30:00`)) || [];
+      const open = Date.parse(`${date}T09:15:00+05:30`), close = Date.parse(`${date}T15:30:00+05:30`);
+      return raw.map((r: any) => ({ t: new Date(r.date).getTime(), c: +r.close }))
+        .filter((x) => x.t >= open && x.t + 15 * 60000 <= Math.min(close, Date.now()));
+    },
   });
 
   // TELEGRAM SIGNAL AUTO-TRADER. Everything it does to an open position goes
@@ -4199,12 +4210,21 @@ setInterval(() => {
     storeNote: (note: any) => biasStore.store({
       date: note.date, generated_at: note.generated_at, status: note.status, bias: note.bias, confidence: note.confidence,
       headline: note.headline, summary: note.summary, levels: note.levels, gap: note.gap, factors: note.factors, us30: note.us30, error: note.error,
+      model: note.model ?? null,
     }),
     getScheduled: () => getTodayBias(db),
     getSnapshot: async () => (await buildMarketSnapshot({
       kc: getKiteClient(), getGift: getGiftNiftyInstrument, getNfo: getNfoInstruments, nowMs: Date.now(),
     })).body,
   }));
+
+  // The 9:32 morning note written by ChatGPT (16 Dec 2026, server/bias_openai.ts).
+  registerMorningBias(app, {
+    store: biasStore.store,
+    getSnapshot: async () => (await buildMarketSnapshot({
+      kc: getKiteClient(), getGift: getGiftNiftyInstrument, getNfo: getNfoInstruments, nowMs: Date.now(),
+    })).body,
+  });
 
   // Gap Risk Gauge: pre-close estimate of EXPECTED OVERNIGHT MAGNITUDE (not direction).
   // Combines India VIX with the nearest-expiry ATM straddle (the option market's own

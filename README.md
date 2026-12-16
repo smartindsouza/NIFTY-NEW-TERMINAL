@@ -38,11 +38,31 @@ The scheduled ~09:33 IST analysis posts its note here; the terminal shows it at 
 Home, draws its levels on the NIFTY chart (Indicators → Today's Bias Levels) and alerts once a day.
 
 - Auth: `X-API-Key: $SNAPSHOT_API_KEY` header (or `?key=`). 401 otherwise. Body ≤ 50 KB.
-- `POST /api/bias` — upserts by `date` (a re-post replaces the note, keeps any `outcome`).
+- `POST /api/bias` — upserts by `date` (a re-post replaces the note; an automatic score is cleared
+  and worked out again, a score written by hand is kept). Optional `"model"`: which AI wrote it.
   Response: `{ ok, date, replaced, warnings[] }`; 400 lists every validation error.
 - `GET /api/bias/today` — today's (IST) note or `{"status":"pending"}`.
 - `GET /api/bias/history?days=30` — newest first. Stored in the app's sqlite (`daily_bias`), never deleted.
+- `GET /api/bias/scorecard?days=120` — each AI's track record (ChatGPT / Claude; a note with no
+  `model` is Claude's). Every note is scored by the server after 3:31 PM IST: NIFTY at the close of
+  the first 15-min candle ending at or after the note (about 9:45 AM) against the day's close.
+  Bullish right if higher, bearish right if lower; neutral not counted. Stored in `outcome`,
+  `outcome_note`, `outcome_pts`. Older notes are scored on start (Zerodha login needed).
 - Test: `npx tsx server/bias.test.ts`
+
+### The 9:32 note is ChatGPT's (`POST /api/bias/morning`, since 16 Dec 2026)
+
+`server/bias_openai.ts`. Builds the market snapshot in-process, gives it to ChatGPT (OpenAI
+Responses API, strict JSON) with the same instructions the Claude scheduled task follows, and stores
+the answer as today's note with `model` set. The Claude task "NIFTY First-15-Min Bias" (9:32 IST)
+calls this route first and sends the push; it writes the note itself, as Claude, only when the
+route fails. The card's refresh button also asks ChatGPT first, and Claude's `/api/bias/run` when
+the server has no OpenAI key. No key on the route; a 60 s gap and `BIAS_OPENAI_DAILY_CAP`
+(default 12) bound the cost.
+
+- Railway: `OPENAI_API_KEY` (required). Optional `BIAS_OPENAI_MODEL` (default `gpt-6.3-astra`),
+  `BIAS_OPENAI_EFFORT` (low / medium / high), `BIAS_OPENAI_TIMEOUT_S` (default 90).
+- `GET /api/bias/morning/check` — is the key set and the model accepted (no note written).
 
 ```
 curl -s -X POST "https://nifty-new-terminal-production.up.railway.app/api/bias" \

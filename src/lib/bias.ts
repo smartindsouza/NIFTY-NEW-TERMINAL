@@ -26,6 +26,10 @@ export type BiasRecord = {
     markets: { key: string; label: string; region: 'US' | 'Asia'; change_pct: number | null; last_trade_ist: string | null }[];
   } | null;
   received_at: string; outcome: string | null; outcome_note: string | null;
+  /** NIFTY's points from the scoring time (~9:45 AM) to the close; set by the server's scoring. */
+  outcome_pts?: number | null;
+  /** Which AI wrote the note ("gpt-…" = ChatGPT). None on notes before 16 Dec 2026: Claude's. */
+  model?: string | null;
   /** Set by the server when a 15-min NIFTY candle closes beyond the note's own
    *  invalidation level (see THE BIAS REVERSES… in server/bias.ts). */
   reversal?: { to: 'bullish' | 'bearish'; from: 'bullish' | 'bearish'; level: number; close: number; at: string; candle_start: string } | null;
@@ -79,6 +83,20 @@ export function useBiasHistory(enabled: boolean, days = 30) {
     queryFn: async () => (await fetch(`/api/bias/history?days=${days}`)).json(),
     enabled,
     staleTime: 60_000,
+  });
+}
+
+/** "ChatGPT" or "Claude" (a note without a model is from before 16 Dec 2026: Claude's). */
+export const biasAuthor = (model: string | null | undefined) => (/^(gpt|o\d|chatgpt)/i.test(String(model || '')) ? 'ChatGPT' : 'Claude');
+
+export type BiasScore = { author: string; first: string; last: string; notes: number; calls: number; right: number; wrong: number; neutral: number; unscored: number; pts: number; hit_pct: number | null };
+/** Each AI's track record on the morning call (GET /api/bias/scorecard). */
+export function useBiasScorecard(enabled: boolean) {
+  return useQuery<{ authors: BiasScore[] }>({
+    queryKey: ['bias-scorecard'],
+    queryFn: async () => (await fetch('/api/bias/scorecard')).json(),
+    enabled,
+    staleTime: 5 * 60_000,
   });
 }
 

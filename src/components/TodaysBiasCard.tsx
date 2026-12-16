@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { FolderCard } from '@/components/ui/card';
 import { UpdatePill } from './UpdatePill';
 import { cn } from '@/lib/utils';
-import { useTodayBias, useBiasHistory, isRecord, istToday, hhmmIST, time12IST, fmtLevel, type BiasRecord, type BiasRead } from '../lib/bias';
+import { useTodayBias, useBiasHistory, useBiasScorecard, biasAuthor, isRecord, istToday, hhmmIST, time12IST, fmtLevel, type BiasRecord, type BiasRead } from '../lib/bias';
 
 // "Today's Bias" — the morning note posted by the scheduled task at ~09:33 IST.
 // Top of the Home screen, collapsible. Display only: it never trades.
@@ -131,12 +131,56 @@ function PastBiasesList() {
           {r.status === 'ok' && r.bias
             ? <span className={cn('shrink-0 w-[64px] text-center px-1.5 py-0.5 rounded border text-[10px] font-bold', TONE[r.bias].pill)}>{TONE[r.bias].word}</span>
             : <span className="shrink-0 w-[64px] text-center px-1.5 py-0.5 rounded border border-border text-[10px] font-bold text-muted-foreground">{r.status === 'no_session' ? 'NO SESSION' : 'ERROR'}</span>}
-          <span className="shrink-0 w-[64px] text-muted-foreground capitalize">{r.confidence ?? '—'}</span>
-          <span className="min-w-0 flex-1 truncate" title={r.headline}>{r.headline}</span>
+          {/* ON A PHONE THE ROW IS DATE, CALL, WHO WROTE IT AND HOW IT WENT
+              (16 Dec 2026). With the author and the score added for the
+              ChatGPT test, a 430px row had room for one letter of the
+              headline and a reversed day ran off the edge, so the confidence
+              word and the headline are kept for wider screens. */}
+          <span className="max-sm:hidden shrink-0 w-[64px] text-muted-foreground capitalize">{r.confidence ?? '—'}</span>
+          <span className="max-sm:hidden min-w-0 flex-1 truncate" title={r.headline}>{r.headline}</span>
+          <span className="sm:hidden flex-1" />
           {r.reversal?.to && <span className="shrink-0 text-[10px] font-semibold text-muted-foreground" title={`Reversed at ${time12IST(r.reversal.at)}`}>→ {r.reversal.to}</span>}
-          {r.outcome && <span className="shrink-0 text-[10px] text-muted-foreground">{r.outcome}</span>}
+          {r.status === 'ok' && <span className="shrink-0 text-[10px] text-muted-foreground">{biasAuthor(r.model) === 'ChatGPT' ? 'GPT' : 'Claude'}</span>}
+          {r.outcome && (
+            <span title={r.outcome_note || undefined}
+              className={cn('shrink-0 text-[10px] font-semibold', r.outcome === 'right' ? UP : r.outcome === 'wrong' ? DOWN : 'text-muted-foreground')}>
+              {r.outcome === 'right' ? 'Right' : r.outcome === 'wrong' ? 'Wrong' : r.outcome === 'neutral' ? '—' : r.outcome}
+            </span>
+          )}
         </div>
       ))}
+    </div>
+  );
+}
+
+/** TRACK RECORD (16 Dec 2026). Martin: "I would like to change the morning
+ *  bias to chat gpt first and check its accuracy." Each AI's morning calls,
+ *  scored by the server after the close: NIFTY at about 9:45 AM (when the note
+ *  could first be acted on) against the day's close. Neutral calls are left
+ *  out of the count; "pts" is what following every call to the close made. */
+function TrackRecord({ today }: { today: BiasRecord | null }) {
+  const { data } = useBiasScorecard(true);
+  const rows = (data?.authors || []).filter((a) => a.notes > 0);
+  if (!rows.length) return null;
+  const by = today && today.status === 'ok' ? biasAuthor(today.model) : null;
+  return (
+    <div data-bias-score="" className="space-y-3">
+      <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+        Track record{by ? <span className="font-medium normal-case tracking-normal"> · today's note by {by}</span> : null}
+      </div>
+      {rows.map((a) => (
+        <div key={a.author} className="flex items-center gap-2 rounded-lg bg-muted/40 px-2.5 py-1.5 text-xs">
+          <span className="shrink-0 w-[62px] font-semibold">{a.author}</span>
+          <span className="min-w-0 flex-1 truncate text-muted-foreground">
+            {a.calls
+              ? <><span className="font-mono font-semibold tabular-nums text-foreground">{a.right} of {a.calls}</span> right{a.hit_pct != null ? ` (${a.hit_pct}%)` : ''}</>
+              : 'No calls scored yet'}
+            {a.unscored > 0 ? ` · ${a.unscored} to score` : ''}
+          </span>
+          {a.calls > 0 && <span className={cn('shrink-0 font-mono font-semibold tabular-nums', signTone(a.pts))}>{signed(a.pts)} pts</span>}
+        </div>
+      ))}
+      <div className="text-[10px] text-muted-foreground">NIFTY at about 9:45 AM against the close. Neutral days are not counted.</div>
     </div>
   );
 }
@@ -181,7 +225,7 @@ function Details({ r }: { r: BiasRecord }) {
           {extra.map(([k, v]) => <Level key={k} label={k} value={v} />)}
         </div>
       )}
-      {r.generated_at && <div className="text-[10px] text-muted-foreground">Generated {hhmmIST(r.generated_at)} IST · received {hhmmIST(r.received_at)} IST</div>}
+      {r.generated_at && <div className="text-[10px] text-muted-foreground">Written by {biasAuthor(r.model)} at {hhmmIST(r.generated_at)} IST · received {hhmmIST(r.received_at)} IST</div>}
     </div>
   );
 }
@@ -211,8 +255,17 @@ export function TodaysBiasCard() {
     if (running) return;
     setRunning(true);
     try {
-      const r = await fetch('/api/bias/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ store: true }) });
-      const j: any = await r.json().catch(() => ({}));
+      // ChatGPT first (16 Dec 2026: the morning note is ChatGPT's while its
+      // accuracy is checked); Claude's on-demand read only when the server
+      // has no OpenAI key.
+      let r = await fetch('/api/bias/morning', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      let j: any = await r.json().catch(() => ({}));
+      if (r.status === 503 && /OPENAI_API_KEY/.test(String(j.error || ''))) {
+        r = await fetch('/api/bias/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ store: true }) });
+        j = await r.json().catch(() => ({}));
+      } else if (j.note) {
+        j = { ...j.note, stored: j.stored, error: j.error ?? j.note.error };
+      }
       if (!r.ok || j.status === 'error') {
         const why = String(j.error || `the server answered ${r.status}`);
         toast.error(/kite session|access token/i.test(why) ? 'Bias could not run: log in to Zerodha first, then tap refresh again.' : `Bias could not run: ${why}`);
@@ -223,6 +276,7 @@ export function TodaysBiasCard() {
       } else {
         await qc.invalidateQueries({ queryKey: ['bias-today'] });
         qc.invalidateQueries({ queryKey: ['bias-history'] });
+        qc.invalidateQueries({ queryKey: ['bias-scorecard'] });
         toast.success("Today's bias is updated.");
       }
     } catch (e) {
@@ -387,6 +441,8 @@ export function TodaysBiasCard() {
               {showDetails && <div className="mt-2"><Details r={rec} /></div>}
             </div>
           )}
+
+          <TrackRecord today={rec && !stale ? rec : null} />
 
           <div className="pt-2 border-t border-border/60 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">

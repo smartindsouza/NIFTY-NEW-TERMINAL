@@ -21,7 +21,7 @@ const STATUSES = ['ok', 'error', 'no_session'];
 const BIASES = ['bullish', 'bearish', 'neutral'];
 const CONFIDENCES = ['low', 'moderate', 'high'];
 const READS = ['bullish', 'bearish', 'neutral'];
-const TOP_KEYS = ['date', 'generated_at', 'status', 'bias', 'confidence', 'headline', 'summary', 'levels', 'gap', 'factors', 'zones', 'us30', 'error'];
+const TOP_KEYS = ['date', 'generated_at', 'status', 'bias', 'confidence', 'headline', 'summary', 'levels', 'gap', 'factors', 'zones', 'us30', 'error', 'model'];
 
 export type BiasPayload = {
   date: string; generated_at: string; status: 'ok' | 'error' | 'no_session';
@@ -33,6 +33,9 @@ export type BiasPayload = {
   zones: { name: string; kind: 'support' | 'resistance'; low: number; high: number; note: string }[];
   us30: { close: number | null; change_pts: number | null; change_pct: number | null; driver: string | null } | null;
   error: string | null;
+  /** Which AI wrote the note (16 Dec 2026): "gpt-…" for ChatGPT, "claude…" for
+   *  Claude. Notes from before that day have none and were all Claude's. */
+  model?: string | null;
   /** Overnight cues (11 Dec 2026): attached by the SERVER from the snapshot the
    *  note was written from, never taken from the POST body. */
   cues?: OvernightCues | null;
@@ -125,12 +128,15 @@ export function validateBias(b: any): { ok: true; value: BiasPayload; warnings: 
   }
   const error = b.error ?? null;
   if (!isStrOrNull(error)) errors.push('error must be a string or null');
+  const model = b.model ?? null;
+  if (!isStrOrNull(model)) errors.push('model must be a string or null');
 
   if (errors.length) return { ok: false, errors };
   return {
     ok: true, warnings,
     value: { date, generated_at: b.generated_at, status: b.status, bias, confidence, headline: b.headline.trim(),
-      summary: String(summary), levels, gap, factors, zones, us30, error: error ? String(error).slice(0, 500) : null },
+      summary: String(summary), levels, gap, factors, zones, us30, error: error ? String(error).slice(0, 500) : null,
+      model: model ? String(model).slice(0, 60) : null },
   };
 }
 
@@ -167,12 +173,47 @@ export function biasReversal(note: { bias: string | null; status: string; genera
   return null;
 }
 
+// EVERY NOTE IS SCORED AFTER THE CLOSE (16 Dec 2026). Martin, before trying
+// several AIs at once: "I would like to change the morning bias to chat gpt
+// first and check its accuracy." The outcome / outcome_note columns were made
+// for this on day one and nothing ever filled them, so the only check of the
+// morning call was one done by hand that day: 13 of Claude's 24 bullish or
+// bearish calls right (54%), when saying "bullish" every day would have scored
+// 16 of 24. The rule is that check's, so the two AIs are measured the same way:
+// the price when the note could first be acted on (the close of the first
+// 15-minute NIFTY candle that ends at or after the note was written, about
+// 9:45 AM for a 9:33 note) against the day's close (the 3:15 PM candle's
+// close). A bullish call is right if NIFTY closed higher than that, a bearish
+// one if lower. A neutral call is not scored as right or wrong. The reversal
+// rule does not change the score: it is the morning call that is measured.
+export type BiasScore = { outcome: 'right' | 'wrong' | 'neutral' | 'flat'; pts: number; entry: number; exit: number; entry_at: string; note: string };
+export function scoreBias(note: { bias: string | null; status: string; generated_at: string }, candles15: { t: number; c: number }[]): BiasScore | null {
+  if (!note || note.status !== 'ok' || !note.bias) return null;
+  const since = Date.parse(note.generated_at);
+  if (Number.isNaN(since) || !candles15.length) return null;
+  const last = candles15[candles15.length - 1];
+  if (istIso(last.t).slice(11, 16) !== '15:15') return null;        // the day is not over (or the list is short): not yet
+  const first = candles15.find((k) => k.t + 15 * 60000 >= since);
+  if (!first || first === last) return null;
+  const entry = first.c, exit = last.c, pts = Math.round((exit - entry) * 100) / 100;
+  const outcome: BiasScore['outcome'] = note.bias === 'neutral' ? 'neutral'
+    : pts === 0 ? 'flat' : (pts > 0) === (note.bias === 'bullish') ? 'right' : 'wrong';
+  const at = istIso(first.t + 15 * 60000);
+  const hm = (iso: string) => { const [h, m] = iso.slice(11, 16).split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+  const f = (x: number) => Math.round(x).toLocaleString('en-IN');
+  return { outcome, pts, entry, exit, entry_at: at,
+    note: `NIFTY ${f(entry)} at ${hm(at)}, ${f(exit)} at the close (${pts > 0 ? '+' : ''}${Math.round(pts)} pts)` };
+}
+/** "ChatGPT" or "Claude": notes without a model are from before 16 Dec 2026, all Claude's. */
+export const biasAuthor = (model: string | null | undefined) => (/^(gpt|o\d|chatgpt)/i.test(String(model || '')) ? 'ChatGPT' : 'Claude');
+
 const rowToRecord = (r: any) => ({
   ...JSON.parse(r.payload),
   reversal: (() => { try { return r.reversal ? JSON.parse(r.reversal) : null; } catch (e) { return null; } })(),
   received_at: istIso(r.received_at),
   outcome: r.outcome ?? null,
   outcome_note: r.outcome_note ?? null,
+  outcome_pts: r.outcome_pts ?? null,
 });
 
 /** Today's (IST) stored note, or null. Used by the "Check bias" router so the
@@ -184,7 +225,11 @@ export function getTodayBias(db: any): any | null {
   } catch (e) { return null; }
 }
 
-export function registerBias(app: any, db: any, deps?: { niftyCandles15?: (now: number) => Promise<{ t: number; c: number }[]> }) {
+export function registerBias(app: any, db: any, deps?: {
+  niftyCandles15?: (now: number) => Promise<{ t: number; c: number }[]>;
+  /** NIFTY's 15-minute candles of one IST date (YYYY-MM-DD), for the scoring. */
+  niftyCandlesDay?: (date: string) => Promise<{ t: number; c: number }[]>;
+}) {
   db.exec(`CREATE TABLE IF NOT EXISTS daily_bias (
     date TEXT PRIMARY KEY,
     status TEXT NOT NULL,
@@ -201,15 +246,20 @@ export function registerBias(app: any, db: any, deps?: { niftyCandles15?: (now: 
   );`);
 
   try { db.exec('ALTER TABLE daily_bias ADD COLUMN reversal TEXT'); } catch (e) { /* column exists */ }
+  try { db.exec('ALTER TABLE daily_bias ADD COLUMN outcome_pts REAL'); } catch (e) { /* column exists */ }
 
   const upsert = db.prepare(`INSERT INTO daily_bias (date, status, bias, confidence, headline, generated_at, payload, received_at, updated_at)
     VALUES (@date, @status, @bias, @confidence, @headline, @generated_at, @payload, @now, @now)
     ON CONFLICT(date) DO UPDATE SET status = excluded.status, bias = excluded.bias, confidence = excluded.confidence,
       headline = excluded.headline, generated_at = excluded.generated_at, payload = excluded.payload,
-      received_at = excluded.received_at, updated_at = excluded.updated_at, post_count = daily_bias.post_count + 1, reversal = NULL`);
+      received_at = excluded.received_at, updated_at = excluded.updated_at, post_count = daily_bias.post_count + 1, reversal = NULL,
+      outcome = CASE WHEN daily_bias.outcome_pts IS NULL THEN daily_bias.outcome END,
+      outcome_note = CASE WHEN daily_bias.outcome_pts IS NULL THEN daily_bias.outcome_note END,
+      outcome_pts = NULL`);
+  // A score given by the automatic scoring (outcome_pts set) belonged to the
+  // note being replaced, so it is cleared and worked out again for the new one.
+  // A score written by hand (no outcome_pts) is kept, as before.
   // reversal IS cleared by a re-post: it belonged to the note that was replaced, and is worked out again for the new one.
-  // outcome / outcome_note are deliberately NOT in the update list: a re-post
-  // replaces the note, never a score already given to that day.
 
   // One way in for a note, whoever wrote it: the scheduled task's POST below,
   // and the card's refresh button (16 Dec 2026, see storeNote in server.ts).
@@ -287,7 +337,60 @@ export function registerBias(app: any, db: any, deps?: { niftyCandles15?: (now: 
     }, 60000);
   }
 
-  console.log('[bias] registered: POST /api/bias, GET /api/bias/today, /api/bias/history');
+  // THE TRACK RECORD, per AI (16 Dec 2026, see EVERY NOTE IS SCORED above).
+  app.get('/api/bias/scorecard', (req: any, res: any) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const days = Math.max(1, Math.min(365, Math.floor(Number(req.query?.days) || 120)));
+    const from = istToday(Date.now() - (days - 1) * 86400000);
+    const rows: any[] = db.prepare("SELECT * FROM daily_bias WHERE date >= ? AND status = 'ok' ORDER BY date").all(from);
+    const by: Record<string, any> = {};
+    for (const r of rows) {
+      let model: string | null = null;
+      try { model = JSON.parse(r.payload)?.model ?? null; } catch (e) {}
+      const who = biasAuthor(model);
+      const g = by[who] ||= { author: who, first: r.date, last: r.date, notes: 0, calls: 0, right: 0, wrong: 0, neutral: 0, unscored: 0, pts: 0 };
+      g.notes++; g.last = r.date;
+      if (!r.outcome) { g.unscored++; continue; }
+      if (r.outcome === 'neutral') { g.neutral++; continue; }
+      g.calls++;
+      if (r.outcome === 'right') g.right++; else g.wrong++;
+      // Points had the call been followed from the scoring time to the close.
+      if (typeof r.outcome_pts === 'number') g.pts += r.bias === 'bearish' ? -r.outcome_pts : r.outcome_pts;
+    }
+    const out = Object.values(by).map((g: any) => ({ ...g, pts: Math.round(g.pts), hit_pct: g.calls ? Math.round((g.right / g.calls) * 100) : null }));
+    out.sort((a: any, b: any) => (a.author === 'ChatGPT' ? -1 : b.author === 'ChatGPT' ? 1 : 0));
+    res.json({ days, from, authors: out });
+  });
+
+  // The scoring: every 2 minutes, notes with no score yet whose day is over
+  // (today's from 3:31 PM IST), a few at a time, so the first start also scores
+  // the notes kept before this existed. A day whose candles cannot be read
+  // (Zerodha not logged in) is simply tried again later.
+  if (deps?.niftyCandlesDay) {
+    let busy = false;
+    const pass = async () => {
+      if (busy) return; busy = true;
+      try {
+        const now = Date.now();
+        const d = new Date(now + 5.5 * 3600 * 1000), mins = d.getUTCHours() * 60 + d.getUTCMinutes();
+        const today = istToday(now);
+        const rows: any[] = db.prepare("SELECT * FROM daily_bias WHERE status = 'ok' AND bias IS NOT NULL AND outcome IS NULL ORDER BY date DESC LIMIT 12").all();
+        for (const r of rows) {
+          if (r.date > today || (r.date === today && mins < 15 * 60 + 31)) continue;
+          const sc = scoreBias(JSON.parse(r.payload), await deps.niftyCandlesDay!(r.date));
+          if (!sc) continue;
+          db.prepare('UPDATE daily_bias SET outcome = ?, outcome_note = ?, outcome_pts = ?, updated_at = ? WHERE date = ? AND outcome IS NULL')
+            .run(sc.outcome, sc.note, sc.pts, now, r.date);
+          console.log(`[bias] scored ${r.date} ${r.bias}: ${sc.outcome} (${sc.note})`);
+        }
+      } catch (e: any) { /* the next pass tries again */ }
+      finally { busy = false; }
+    };
+    setTimeout(pass, 30000);
+    setInterval(pass, 120000);
+  }
+
+  console.log('[bias] registered: POST /api/bias, GET /api/bias/today, /api/bias/history, /api/bias/scorecard');
   return { store };
 }
 
