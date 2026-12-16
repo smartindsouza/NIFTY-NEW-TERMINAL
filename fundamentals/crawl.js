@@ -25,21 +25,25 @@ async function waitForQuiet() {
 }
 
 // Run fn over items, a few at a time, backing off when Screener says slow down.
+// On a 429 the whole queue rests (20 s, then 40, up to 80), and the rest eases
+// off again after every 40 pages that go through. The first version slept each
+// worker up to 6 minutes and never eased off: one bad patch left the read at a
+// crawl for the rest of the night (16 Dec 2026).
 async function pool(items, workers, gapMs, fn) {
-  let i = 0, slow = 0;
+  let i = 0, slow = 0, okRun = 0;
   await Promise.all(Array.from({ length: workers }, async () => {
     while (i < items.length) {
       const it = items[i++];
       await waitForQuiet();
       for (let tryNo = 0; tryNo < 3; tryNo++) {
-        try { await fn(it); break; } catch (e) {
-          if (e.status === 429 || e.status === 403) { slow = Math.min(slow + 1, 6); state.note = `Screener asked to slow down (${e.status})`; await sleep(60000 * slow); }
-          else if (tryNo === 2) { state.errors++; store.fail(it.path || it); }
-          else await sleep(3000);
+        try { await fn(it); if (++okRun % 40 === 0 && slow > 0) slow--; if (!slow) state.note = ''; break; } catch (e) {
+          if (e.status === 429 || e.status === 403) { slow = Math.min(slow + 1, 4); state.slowdowns = (state.slowdowns || 0) + 1; state.note = `Screener asked to slow down (${e.status}), resting ${20 * slow}s`; scr.hold(20000 * slow); await sleep(20000 * slow); }
+          else if (tryNo < 2) await sleep(3000);
+          if (tryNo === 2) { state.errors++; store.fail(it.path || it); }
         }
       }
       state.done++;
-      await sleep(gapMs + slow * 500);
+      await sleep(gapMs);
     }
   }));
 }

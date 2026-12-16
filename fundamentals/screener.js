@@ -18,8 +18,10 @@ const TTL = 6 * 60 * 60 * 1000;
 // three requests a second, counted across the crawl and anyone using the app
 // (they share the proxy's address). So every request, whoever makes it, takes
 // the next slot, 450 ms apart: about 2.2 a second in all.
-const GAP_MS = 450;
+const GAP_MS = 700; // ~85 a minute. 450 ms (133 a minute) had Screener refusing the crawl for minutes at a time on 16 Dec.
 let gate = Promise.resolve();
+// Everyone waits this long more (the crawl calls it when Screener says slow down).
+function hold(ms) { gate = gate.then(() => new Promise((z) => setTimeout(z, ms))); }
 function slot() { const p = gate.then(() => new Promise((z) => setTimeout(z, GAP_MS))); gate = p; return p; }
 
 async function get(url, opts = {}) {
@@ -248,4 +250,4 @@ async function schedule(id, parent, consolidated, opts = {}) {
   } catch { return null; }
 }
 
-module.exports = { search, company, peers, industries, industryPage, chart, schedule };
+module.exports = { search, company, peers, industries, industryPage, chart, schedule, hold };
