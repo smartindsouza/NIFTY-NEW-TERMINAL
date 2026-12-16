@@ -61,7 +61,7 @@ function OvernightCues({ c }: { c: NonNullable<BiasRecord['cues']> }) {
   const verdict = cueVerdict(g?.change_pts, n?.gap_pts);
   const groups: ['US' | 'Asia', string][] = [['US', 'US, last night'], ['Asia', 'Asia, this morning']];
   return (
-    <div data-bias-cues="" className="space-y-1.5">
+    <div data-bias-cues="" className="space-y-3">
       <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Overnight cues</div>
       {g && (
         <div className="rounded-lg bg-muted/40 px-2.5 py-1.5 text-xs space-y-0.5">
@@ -87,8 +87,8 @@ function OvernightCues({ c }: { c: NonNullable<BiasRecord['cues']> }) {
         if (!ms.some((m) => m.change_pct != null)) return null;
         return (
           <div key={region}>
-            <div className="text-[10px] text-muted-foreground mb-1">{title}</div>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="text-[10px] text-muted-foreground mb-1.5">{title}</div>
+            <div className="grid grid-cols-3 gap-3">
               {ms.map((m) => (
                 <div key={m.key} className="min-w-0 rounded-lg bg-muted/40 px-2.5 py-1.5">
                   <div className="text-[10px] uppercase tracking-wider text-muted-foreground truncate">{m.label}</div>
@@ -270,7 +270,7 @@ function Details({ r }: { r: BiasRecord }) {
         </div>
       )}
       {extra.some(([, v]) => v !== null && v !== undefined) && (
-        <div className="grid grid-cols-4 md:grid-cols-8 gap-1.5">
+        <div className="grid grid-cols-4 md:grid-cols-8 gap-3">
           {extra.map(([k, v]) => <Level key={k} label={k} value={v} />)}
         </div>
       )}
@@ -352,7 +352,17 @@ export function TodaysBiasCard() {
   else if (rev) title = <span data-bias-reversed="" className="font-semibold">Reversed to {rev.to} at {time12IST(rev.at)} — NIFTY's 15-min candle closed {fmtLevel(rev.close)}, {rev.to === 'bullish' ? 'above' : 'below'} the morning's invalidation level {fmtLevel(rev.level)}.</span>;
   else title = <span className={cn('font-semibold', (stale || warn) && 'text-muted-foreground')}>{rec.headline}</span>;
 
-  const ToneIcon = tone?.Icon;
+  // On the accent tab, in the tab's own white. A span with role=button like
+  // before: the tab is not a button, but keeping one element type keeps the
+  // keyboard handling the same.
+  const refreshBtn = (
+    <span role="button" tabIndex={0} data-bias-run="" aria-label="Run today's bias now" title="Run today's bias now" aria-busy={running}
+      onClick={(e) => { e.stopPropagation(); void runNow(); }}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); void runNow(); } }}
+      className={cn('shrink-0 -m-1.5 p-1.5 inline-flex items-center justify-center cursor-pointer active:opacity-60', running && 'pointer-events-none')}>
+      <RefreshCw size={13} strokeWidth={2.4} className={running ? 'animate-spin' : undefined} />
+    </span>
+  );
   return (
     <>
     {/* THE UPDATE PILL STANDS ABOVE THE CARD, AT THE RIGHT (15 Dec 2026).
@@ -376,45 +386,44 @@ export function TodaysBiasCard() {
       data-testid="todays-bias"
       title="Today's bias"
       icon={<Compass size={15} />}
-      chip={live && ToneIcon ? <span className="inline-flex items-center gap-1"><ToneIcon size={12} /> {tone!.word}</span> : rev ? 'Reversed' : stale ? 'Stale' : warn ? (rec!.status === 'no_session' ? 'No session' : 'Error') : null}
+      // REFRESH ON THE TAB, BEFORE THE WORD (16 Dec 2026). Martin: "Move the
+      // refresh button before the Neutral text instead of the already existing
+      // icon". It sat in the headline's row with the time and the arrow, which
+      // kept the headline to about half the card's width. The arrows (up, down,
+      // sideways) it replaces only repeated the word beside them. The tab is
+      // always shown now, "Awaiting" before the 9:32 note, so refreshing is
+      // still one tap on a morning the note did not come (the reason the button
+      // exists: a day Zerodha's login failed).
+      chip={isLoading ? null : <span className="inline-flex items-center gap-1.5 min-w-0">{refreshBtn}<span className="truncate">{live && tone ? tone.word : rev ? 'Reversed' : stale ? 'Stale' : warn ? (rec!.status === 'no_session' ? 'No session' : 'Error') : isError ? 'Offline' : 'Awaiting'}</span></span>}
       chipTone={live ? (rec!.bias === 'bullish' ? 'up' : rec!.bias === 'bearish' ? 'down' : 'accent') : 'muted'}
       className="pb-1">
+      {/* THE HEADLINE RUNS TO THE CARD'S RIGHT EDGE, THE TIME UNDER IT (16 Dec
+          2026). Martin: "Extend the bias text to the right edge of the card.
+          Move the time below the text." The time, the refresh button and the
+          arrow used to share the headline's row, so a phone fitted about four
+          words to a line. Now the headline has the row to itself (one
+          truncated line closed, all of it open), and the line under it holds
+          the small badges, the time and the open / close arrow. */}
       <button
         onClick={() => setCollapsed((c) => !c)}
         aria-expanded={!collapsed}
-        className={cn('relative w-full flex gap-2 md:gap-3 px-4 md:px-5 pb-2.5 text-left', collapsed ? 'items-center' : 'items-start md:items-center')}>
-        {rev && live && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold uppercase text-muted-foreground">Reversed</span>}
-        {live && !rev && rec!.confidence && (
-          <span className="shrink-0 hidden sm:inline px-1.5 py-0.5 rounded border border-border text-[10px] font-semibold uppercase text-muted-foreground">{rec!.confidence}</span>
-        )}
-        {stale && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold text-muted-foreground">{dayLabel(rec!.date)}</span>}
-        {warn && <TriangleAlert size={13} className="shrink-0 text-primary" />}
-        {/* THE HEADLINE STAYS IN THE HEADER ROW, OPEN OR CLOSED (12 Dec 2026).
-            Opened on a phone, it used to move down into the body in full and
-            leave this row empty but for the arrow. Martin: "Don't waste this
-            area. Move the text upwards". Closed, it is one truncated line;
-            open, the same line wraps to show it all, and the body below no
-            longer repeats it. The row aligns to its top when open, so a
-            headline running to two lines (a reversal) keeps the arrow on the
-            first line, where it sits when closed. */}
-        <span className={cn('min-w-0 flex-1 text-sm leading-5 min-h-5', collapsed ? 'truncate' : 'md:truncate')}>{title}</span>
-        {rec && !stale && (
-          <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-muted-foreground font-mono" title={`Received ${rec.received_at}`}>
-            <Clock size={11} /> {hhmmIST(rec.received_at)}
-          </span>
-        )}
-        {/* A span, not a button: this whole row is already the button that
-            opens the card, and a button cannot sit inside a button. It stops
-            the tap from reaching the row, so refreshing does not also open or
-            close the card. */}
-        <span role="button" tabIndex={0} data-bias-run="" aria-label="Run today's bias now" title="Run today's bias now" aria-busy={running}
-          onClick={(e) => { e.stopPropagation(); void runNow(); }}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); void runNow(); } }}
-          className={cn('shrink-0 -my-1 w-[30px] h-[30px] rounded-full bg-card inline-flex items-center justify-center text-primary active:opacity-60', running && 'pointer-events-none')}
-          style={{ boxShadow: '3px 3px 6px var(--neu-shade), -3px -3px 6px var(--neu-glow)' }}>
-          <RefreshCw size={14} className={running ? 'animate-spin' : undefined} />
+        className="no-pill relative w-full flex flex-col gap-3 px-4 md:px-5 pb-2.5 text-left">
+        <span data-bias-headline="" className={cn('w-full min-w-0 text-sm leading-5 min-h-5', collapsed && 'truncate')}>{title}</span>
+        <span data-bias-meta="" className="w-full flex items-center gap-2">
+          {rev && live && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold uppercase text-muted-foreground">Reversed</span>}
+          {live && !rev && rec!.confidence && (
+            <span className="shrink-0 hidden sm:inline px-1.5 py-0.5 rounded border border-border text-[10px] font-semibold uppercase text-muted-foreground">{rec!.confidence}</span>
+          )}
+          {stale && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold text-muted-foreground">{dayLabel(rec!.date)}</span>}
+          {warn && <TriangleAlert size={13} className="shrink-0 text-primary" />}
+          {rec && !stale && (
+            <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-muted-foreground font-mono" title={`Received ${rec.received_at}`}>
+              <Clock size={11} /> {hhmmIST(rec.received_at)}
+            </span>
+          )}
+          <span className="flex-1" />
+          <ChevronDown size={16} className={cn('shrink-0 text-muted-foreground transition-transform', !collapsed && 'rotate-180')} />
         </span>
-        <ChevronDown size={16} className={cn('shrink-0 text-muted-foreground transition-transform', !collapsed && 'rotate-180 mt-0.5 md:mt-0')} />
       </button>
 
       {!collapsed && (
@@ -441,7 +450,7 @@ export function TodaysBiasCard() {
               {/* PLAIN NAMES (11 Dec 2026). Martin: "make the morning bias simple to
                   understand" — "Trigger", "Invalidation", "Next ref" and "OR" were
                   trader's shorthand. Same five numbers, said as what they mean. */}
-              <div className="grid grid-cols-3 md:grid-cols-5 gap-1.5">
+              <div data-bias-levels="" className="grid grid-cols-3 md:grid-cols-5 gap-3">
                 <Level label="Confirms past" value={rec!.levels?.trigger} tone={rev ? undefined : tone!.text} />
                 <Level label="Wrong past" value={rec!.levels?.invalidation} />
                 <Level label="Next target" value={rec!.levels?.next_reference} />
@@ -452,7 +461,7 @@ export function TodaysBiasCard() {
                   names — "can you add this to the morning bias as well so that the
                   important levels are mentioned". Floors in green, ceilings in red. */}
               {(rec!.zones?.length ?? 0) > 0 && (
-                <div data-bias-zones="" className="space-y-1">
+                <div data-bias-zones="" className="space-y-3">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Key zones</div>
                   {rec!.zones!.map((z, i) => (
                     <div key={i} className="flex items-start gap-2 rounded-lg bg-muted/40 px-2.5 py-1.5 text-xs">
@@ -467,7 +476,7 @@ export function TodaysBiasCard() {
               )}
               {rec!.cues && <OvernightCues c={rec!.cues} />}
               {rec!.factors?.length > 0 && (
-                <button onClick={() => setShowDetails((s) => !s)} className="flex flex-wrap gap-1.5 text-left" title="Show the full note">
+                <button data-bias-factors="" onClick={() => setShowDetails((s) => !s)} className="no-pill flex flex-wrap gap-x-2.5 gap-y-3 text-left" title="Show the full note">
                   {rec!.factors.map((f, i) => (
                     <span key={i} className={cn('px-2 py-0.5 rounded-full border text-[11px] font-medium', CHIP[f.read] || CHIP.neutral)}>{f.name}</span>
                   ))}

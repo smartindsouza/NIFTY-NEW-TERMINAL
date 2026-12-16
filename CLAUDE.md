@@ -39,6 +39,14 @@ Rules Martin has asked to be followed on every change, not only the one where he
   over ₹13.8) sit close as one item. When adding or moving anything, measure
   the gaps to its neighbours in a WebKit run (getBoundingClientRect), in every
   state it has (open and closed, one item and several), not only by eye.
+- **A little gap between buttons, side by side too.** Martin, 16 Dec 2026, with
+  red lines drawn between the Today's bias card's level boxes and factor chips:
+  "keep some gap between the buttons shapes", then "Always remember to maintain
+  little gaps between buttons. I already told you to remember this." Raised
+  shapes (buttons, chips, tiles, pills) never touch or nearly touch, sideways
+  or stacked: at least 10px apart side by side and 12px between rows, so each
+  shape's shadow stands clear of the next. Grids and wraps of them use `gap-3`
+  (or `gap-x-2.5 gap-y-3`), never `gap-1`/`gap-1.5`. Measure both directions.
 - **Small fonts** over big ones.
 - **Notifications appear at the top** of the screen and push the content down.
 - **Loading placeholders match the cards** they stand for, in size and position
