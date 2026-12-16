@@ -72,6 +72,8 @@ answers until the key is there, and the card says so.
   (`gpt-6.3-astra`), `BIAS_GEMINI_MODEL` (`gemini-pro-latest`), `BIAS_KIMI_MODEL` (`kimi-k3.1-pro`).
 - Kimi (Moonshot) has no schema mode: it is asked for `json_object` with the schema in words, at
   temperature 1 (the only one its reasoning models accept), and its answer is validated here.
+  Its K3 models always think, at full strength unless told otherwise, so `reasoning_effort` is sent
+  as `BIAS_KIMI_EFFORT` (default `low`) and Kimi is given at least `BIAS_KIMI_TIMEOUT_S` (170) to answer.
 
 ```
 curl -s -X POST "https://nifty-new-terminal-production.up.railway.app/api/bias" \

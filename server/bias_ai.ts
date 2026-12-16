@@ -25,11 +25,17 @@
 //            mode, only json_object, so the schema is given in words and the
 //            answer is checked by the caller. Its reasoning models accept
 //            temperature 1 only (learnt in the CRM: "invalid temperature: only
-//            1 is allowed for this model").
+//            1 is allowed for this model"). They also think at full strength
+//            unless told otherwise (reasoning_effort defaults to "max"), and
+//            thinking cannot be turned off on the K3 models: the first real
+//            morning note ran past 100 seconds unanswered (16 Dec 2026). So
+//            "low" is asked for and Kimi is given longer than the others.
 //
 // Railway variables: ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY,
 // KIMI_API_KEY (or MOONSHOT_API_KEY). Optional model names: BIAS_MODEL,
-// BIAS_OPENAI_MODEL, BIAS_GEMINI_MODEL, BIAS_KIMI_MODEL.
+// BIAS_OPENAI_MODEL, BIAS_GEMINI_MODEL, BIAS_KIMI_MODEL. For Kimi alone:
+// BIAS_KIMI_EFFORT (low | high | max, default low) and BIAS_KIMI_TIMEOUT_S
+// (the least it is given to answer, default 170).
 
 export type BiasAi = 'claude' | 'chatgpt' | 'gemini' | 'kimi';
 export const BIAS_AIS: BiasAi[] = ['claude', 'chatgpt', 'gemini', 'kimi'];
@@ -183,13 +189,17 @@ export async function askBiasAi(ai: BiasAi, o: AskOpts): Promise<AskResult> {
     return { out: lenientJson(text), usage: j.usageMetadata ?? null, model: String(j.modelVersion || model) };
   }
 
+  // reasoning_effort is the K3 models' own field (low | high | max); the K2
+  // ones take a different one, so it is sent only to a K3 name.
+  const kimiEffort = /k3/i.test(model) ? { reasoning_effort: process.env.BIAS_KIMI_EFFORT || 'low' } : {};
+  const kimiWait = Math.max(o.timeoutMs, Number(process.env.BIAS_KIMI_TIMEOUT_S || 170) * 1000);
   const j = await post(`${KIMI_BASE()}/chat/completions`, { authorization: `Bearer ${key}` }, {
-    model, temperature: 1, response_format: { type: 'json_object' },
+    model, temperature: 1, ...kimiEffort, response_format: { type: 'json_object' },
     messages: [
       { role: 'system', content: `${o.system}\n\nReply with ONE JSON object and nothing else (no code fence, no words before or after). It must fit this JSON Schema exactly, every listed field present, null where a value is unknown:\n${JSON.stringify(o.schema)}` },
       { role: 'user', content: o.user },
     ],
-  }, o.timeoutMs, who);
+  }, kimiWait, who);
   const text = String(j?.choices?.[0]?.message?.content || '');
   if (!text) throw new Error('Kimi returned no text');
   // The model name is the one asked for: Moonshot may echo an internal name
