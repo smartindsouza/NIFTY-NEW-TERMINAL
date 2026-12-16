@@ -2559,7 +2559,7 @@ html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::after { display: none
 @media (max-width: 767px) {
     :is(
         [data-strategy-sheet],
-        [data-interval-sheet]:not([data-interval-sheet='bar']),
+        [data-interval-sheet]:not([data-interval-sheet='bar'], [data-interval-sheet='scalp']),
         [data-draw-sheet]:not(.scalp-menu-rows),
         [data-ind-list]:not(.scalp-menu-list),
         [data-settings-sheet='open']:not(.scalp-menu-rows)

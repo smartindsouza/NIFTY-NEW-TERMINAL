@@ -21212,12 +21212,20 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                     // no higher than the top of ScalperX's own top row (below the phone's status bar)
                     const ceil = Math.max(8, (document.querySelector('[data-scalp="tab"]') as HTMLElement | null)?.getBoundingClientRect().top ?? 56);
                     const pos = r ? { right: Math.max(4, window.innerWidth - r.right + 4), bottom: window.innerHeight - r.top + 2, maxHeight: Math.max(120, r.top - 2 - ceil) } : { right: 4, bottom: 32 };
+                    // A NARROW COLUMN HERE TOO (16 Dec 2026). Martin, with this list open
+                    // across the whole screen, after the chart's was narrowed: "Do the
+                    // same for scalper x screen for the time frame list". It was written
+                    // narrow (96pt, above its button) and was stretched to the cards'
+                    // width by the phone rule for the chart's pop-up lists, which names
+                    // every interval list. It is marked "scalp" and left out of that
+                    // rule, 62pt wide over the price scale, labels centred, the chosen
+                    // one in the accent with no tick, as the chart's is.
                     return (
-                  <div data-interval-sheet="" style={pos} className="fixed z-[90] min-w-[96px] bg-card border border-white/10 rounded-xl shadow-2xl overflow-y-auto overscroll-contain">
+                  <div data-interval-sheet="scalp" style={pos} className="fixed z-[90] w-[62px] bg-card border border-white/10 rounded-xl shadow-2xl overflow-y-auto overscroll-contain">
                     {([['1', '1m'], ['5', '5m'], ['15', '15m'], ['60', '1h'], ['240', '4h'], ['1440', '1D']] as const).map(([k, label]) => (
                       <button key={k} type="button" data-interval-pick={k} onClick={() => { setTimeframe(k); setTfOpen(false); }}
-                        className={`w-full flex items-center justify-between gap-3 px-3 py-2 text-left text-[13px] font-medium active:bg-muted ${String(timeframe) === k ? 'text-primary' : 'text-foreground'}`}>
-                        <span>{label}</span>{String(timeframe) === k && <Check size={14} />}
+                        className={`w-full flex items-center justify-center px-1 py-2 text-center text-[13px] font-medium active:bg-muted ${String(timeframe) === k ? 'text-primary' : 'text-foreground'}`}>
+                        <span>{label}</span>
                       </button>
                     ))}
                   </div>
