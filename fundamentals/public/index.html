@@ -1186,7 +1186,12 @@ if (window.parent !== window) {
   let lastH = 0;
   let lastHead = 0;
   const send = () => {
-    const h = document.documentElement.scrollHeight, bar = $('header.bar'), head = bar ? Math.ceil(bar.offsetTop + bar.offsetHeight) : 0;
+    // The CONTENT's height, not the document's scroll height: inside a frame the
+    // scroll height is never less than the frame itself, so once the frame had
+    // grown for a long view (Fundamentals) it could not shrink for a shorter one
+    // (Technicals, the Watchlist), leaving blank space to scroll through
+    // (Martin, 16 Dec 2026: "long blank space at the end of the page which never ends").
+    const h = Math.ceil(document.body.getBoundingClientRect().height), bar = $('header.bar'), head = bar ? Math.ceil(bar.offsetTop + bar.offsetHeight) : 0;
     if (h !== lastH || head !== lastHead) { lastH = h; lastHead = head; parent.postMessage({ type: 'fundamentals-height', h, head }, '*'); }
   };
   new ResizeObserver(send).observe(document.body);
