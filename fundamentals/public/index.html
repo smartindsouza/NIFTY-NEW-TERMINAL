@@ -383,7 +383,7 @@ function render(payload) {
 
   $('#main').innerHTML = `
   <div class="card">
-    <div class="hdr1"><h1>${esc(d.name)}</h1><button class="pillbtn ${isWatched(d.path) ? 'on' : ''}" id="star" data-star="${esc(d.path)}" data-name="${esc(d.name)}">${isWatched(d.path) ? '★ Watching' : '☆ Watch'}</button></div>
+    <div class="hdr1"><h1>${esc(d.name)}</h1><button class="pillbtn ${isWatched(d.path) ? 'on' : ''}" id="star" data-star="${esc(d.path)}" data-name="${esc(d.name)}">${isWatched(d.path) ? '★ Watching' : '☆ Watch'}</button></div><div id="starpick"></div>
     <div class="sub">${esc([d.nse && 'NSE: ' + d.nse, d.bse && 'BSE: ' + d.bse, d.broadIndustry, d.industry].filter(Boolean).join(' · '))} · ${d.consolidated ? 'Consolidated' : 'Standalone'} · <a href="${esc(d.url)}" target="_blank" rel="noopener">Screener ↗</a></div>
     <div class="kpis">
       <div class="kpi"><div class="l">Price</div><div class="v">₹${fmt(t['Current Price'], 2)}</div></div>
@@ -438,6 +438,7 @@ function render(payload) {
   </div>
   <div id="techv" style="display:none"></div>
   `;
+  STARP = false;
   TECH = { path: d.path, data: null, per: TECH.per || '1Y', busy: false };
   tcharts.forEach((c) => c.destroy()); tcharts = [];
 
@@ -625,6 +626,13 @@ function setWatch(j) {
   WT = j; const b = $('#wbadge'); if (b) { b.textContent = j.unread; b.style.display = j.unread ? 'inline-block' : 'none'; }
   const st = $('#star'); if (st) { const on = isWatched(st.dataset.star); st.classList.toggle('on', on); st.textContent = on ? '★ Watching' : '☆ Watch'; }
 }
+let STARP = false;
+function drawStarPick() {
+  const box = $('#starpick'), st = $('#star'); if (!box || !st || !WT) return;
+  if (!STARP) { box.innerHTML = ''; return; }
+  const p = st.dataset.star;
+  box.innerHTML = `<div class="sub" style="margin:10px 0 6px">Tap a list to add this stock to it, or to take it out:</div><div class="wrow" style="margin-top:0">${WT.lists.map((l) => { const has = l.stocks.some((y) => y.p === p); return `<button class="pillbtn ${has ? 'on' : ''}" data-pick="${esc(l.id)}">${has ? '✓ ' : '+ '}${esc(l.name)}</button>`; }).join('')}</div>`;
+}
 async function loadWatch() { try { const r = await fetch('/api/watch'); if (r.ok) setWatch(await r.json()); } catch { } }
 async function watchOp(body) {
   try {
@@ -666,7 +674,7 @@ function drawWatch() {
     </table></div>
     <div class="wrow"><button class="pillbtn ${sel.length >= 2 ? 'on' : ''}" id="wcmp">Compare selected${sel.length ? ' (' + sel.length + ')' : ''}</button><button class="pillbtn" data-wop="checkNow">Check for changes now</button></div>
     <div class="sub" style="margin-top:8px">Tick two to six stocks to compare them side by side. Each watched stock is read again every night, and checked at 8:50 AM and 7:30 PM IST${WT.lastCheck ? '; last check ' + when(WT.lastCheck) : ''}. “NSE lists” shows any surveillance or suspension; “—” means not known (BSE-only or not read).</div>`
-    : `<div class="sub" style="margin-top:12px">Nothing in this list yet. Open any stock and tap “☆ Watch” beside its name.</div>`}
+    : `<div class="sub" style="margin-top:12px">Nothing in this list yet. Open any stock and tap “☆ Watch” beside its name${WT.lists.length > 1 ? ', then pick this list' : ''}.</div>`}
   </div>
   <div class="card"><h2>Alerts${WT.unread ? `<span class="badge">${WT.unread}</span>` : ''}</h2>
     <div class="wrow" style="margin-top:0"><button class="pillbtn ${WT.telegram ? 'on' : ''}" data-wop="telegram">Telegram ${WT.telegram ? 'on' : 'off'}</button><button class="pillbtn" data-wop="test">Send a test</button>${WT.unread ? '<button class="pillbtn" data-wop="readAll">Mark all read</button>' : ''}</div>
@@ -678,7 +686,16 @@ function drawWatch() {
 document.addEventListener('click', (e) => {
   const t = e.target;
   const st = t.closest('[data-star]');
-  if (st) { const p = st.dataset.star, l = curList(); if (!WT) return; if (isWatched(p)) { WT.lists.filter((x) => x.stocks.some((y) => y.p === p)).forEach((x) => watchOp({ op: 'remove', list: x.id, path: p })); } else watchOp({ op: 'add', list: l.id, path: p, name: st.dataset.name }); return; }
+  if (st) {
+    const p = st.dataset.star; if (!WT) return;
+    // One list: the star adds or removes. Several lists: it opens a chooser, one pill a list
+    // (Martin, 16 Dec 2026: "How to add the stock to a particular watchlist when there are multiple lists").
+    if (WT.lists.length === 1) { if (isWatched(p)) watchOp({ op: 'remove', list: WT.lists[0].id, path: p }); else watchOp({ op: 'add', list: WT.lists[0].id, path: p, name: st.dataset.name }); }
+    else { STARP = !STARP; drawStarPick(); }
+    return;
+  }
+  const pk = t.closest('[data-pick]');
+  if (pk) { const p = $('#star').dataset.star, id = pk.dataset.pick, l = WT.lists.find((x) => x.id === id), has = l && l.stocks.some((y) => y.p === p); watchOp(has ? { op: 'remove', list: id, path: p } : { op: 'add', list: id, path: p, name: $('#star').dataset.name }).then(drawStarPick); return; }
   const rm = t.closest('[data-wrm]'); if (rm) { WSEL.delete(rm.dataset.wrm); watchOp({ op: 'remove', list: curList().id, path: rm.dataset.wrm }); return; }
   const op = t.closest('[data-wop]');
   if (op) {
