@@ -266,6 +266,21 @@ td.ck{width:26px;padding-right:0} td.ck input{width:16px;height:16px;accent-colo
    whatever is under it (the exchange line, or the list dropdown), and the
    name sits centred on the button's height instead of on its top. */
 .hdr1 h1{margin:0}
+/* TOP OPPORTUNITIES (16 Dec 2026): a view of its own. One card a stock. */
+.trow{display:flex;gap:12px 10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.tstats{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px 14px;margin-top:14px}
+.tstats .l{color:var(--ink2);font-size:11px} .tstats .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.rankn{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;box-shadow:3px 3px 6px var(--shade),-3px -3px 6px var(--glow)}
+.thead{display:flex;gap:12px;align-items:center}
+.thead .nm4{font-size:14px;font-weight:700;line-height:1.3}
+.s3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.s3>div{padding:10px;border-radius:14px;text-align:center;box-shadow:inset 2px 2px 5px var(--shade),inset -2px -2px 5px var(--glow)}
+.s3 .l{font-size:10px;color:var(--ink2)} .s3 .v{font-size:17px;font-weight:800}
+.tp{margin-top:14px} .tp b.h{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);margin-bottom:4px}
+.tp ul{margin:0;padding-left:18px} .tp li{margin:3px 0}
+.chg{font-size:10px;font-weight:700;margin-left:6px}
+.pfrow{display:grid;grid-template-columns:1fr 62px 86px 28px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px}
+.pfrow .field{width:100%;text-align:right;padding:0 10px}
 /* In the terminal's frame: the page shows through, and room is kept round the
    cards for their shade and glow, which the frame's edge would otherwise cut. */
 body.embed{background:transparent}
@@ -298,10 +313,11 @@ body.embed header.bar{position:relative;background:none;margin:0;padding:2px 12p
       <input id="q" placeholder="Search any NSE / BSE stock…" autocomplete="off" autocapitalize="characters" spellcheck="false">
       <div class="results" id="res"></div>
     </div>
-    <div class="views" id="views"><button data-v="ana" class="on">Analysis</button><button data-v="scr">Screener</button><button data-v="wat">Watchlist<span class="badge" id="wbadge" style="display:none"></span></button></div>
+    <div class="views" id="views"><button data-v="ana" class="on">Analysis</button><button data-v="scr">Screener</button><button data-v="top">Top 10</button><button data-v="wat">Watchlist<span class="badge" id="wbadge" style="display:none"></span></button></div>
   </header>
   <main id="scr" style="display:none"></main>
   <main id="wat" style="display:none"></main>
+  <main id="top" style="display:none"></main>
   <main id="main">
     <div class="empty"><b>Fundamental analysis</b>Search a company by name or NSE symbol.
       <div class="chips">
@@ -375,7 +391,7 @@ async function open(path, push = true) {
     main.innerHTML = `<div class="card err">Couldn't load this stock: ${esc(e.message)}</div>`;
   }
 }
-window.addEventListener('popstate', () => { const u = new URLSearchParams(location.search), s = u.get('s'); if (s) open(s, false); else if (u.get('v') === 'scr') showScreener(); else if (u.get('v') === 'wat') showWatch(); else showAnalysis(); });
+window.addEventListener('popstate', () => { const u = new URLSearchParams(location.search), s = u.get('s'); if (s) open(s, false); else if (u.get('v') === 'scr') showScreener(); else if (u.get('v') === 'wat') showWatch(); else if (u.get('v') === 'top') showTop(); else showAnalysis(); });
 
 const TAG = { g: ['✓', 'Good'], a: ['!', 'OK'], r: ['✕', 'Weak'], na: ['–', 'N/A'] };
 
@@ -626,6 +642,183 @@ function reweigh(keepOpen) {
 
 
 
+
+// ========================= TOP OPPORTUNITIES (16 Dec 2026) =========================
+// The ten most attractive stocks in each size band, ranked by the server from the
+// whole list on every load. Filters, sorting and the sample portfolio are worked
+// out here from what it sends.
+const BANDN = { L: 'Large cap', M: 'Mid cap', S: 'Small cap', X: 'Micro cap' };
+let TP = { data: null, sel: 'L', hz: 5, sort: 'attr', open: false, how: false, f: { app: 'all', sec: '', minAttr: null, maxRisk: null, minCagr: null }, micro: 1000, det: {}, busy: false };
+let PF = { amount: 100000, w: {}, meta: {} };
+try { const j = JSON.parse(localStorage.getItem('topv') || 'null'); if (j) Object.assign(TP, { sel: j.sel || 'L', hz: j.hz || 5, micro: j.micro || 1000 }); const q = JSON.parse(localStorage.getItem('pf') || 'null'); if (q && q.w) PF = q; } catch { }
+const saveTop = () => { try { localStorage.setItem('topv', JSON.stringify({ sel: TP.sel, hz: TP.hz, micro: TP.micro })); localStorage.setItem('pf', JSON.stringify(PF)); } catch { } };
+const rcol = (n) => (n == null ? 'var(--ink2)' : n < 30 ? 'var(--good)' : n < 50 ? 'var(--warn)' : 'var(--bad)');
+const VALF = { U: 'Undervalued', F: 'Fairly valued', O: 'Overvalued' };
+const pc = (v) => (v == null ? '—' : (v > 0 ? '+' : '') + fmt(v, 1) + '%');
+async function showTop() {
+  $('#main').style.display = 'none'; $('#scr').style.display = 'none'; $('#wat').style.display = 'none'; $('#top').style.display = 'block';
+  $('#views').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'top'));
+  if (!TP.data) await loadTop(); else drawTop();
+}
+async function loadTop() {
+  if (TP.busy) return; TP.busy = true;
+  $('#top').innerHTML = '<div class="card"><div class="sub">Ranking every company in the list…</div></div>';
+  try { const r = await fetch('/api/top?micro=' + TP.micro); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Failed'); TP.data = j; }
+  catch (e) { TP.busy = false; $('#top').innerHTML = `<div class="card err">Couldn’t build the rankings: ${esc(e.message)}</div>`; return; }
+  TP.busy = false; drawTop();
+}
+function topList() {
+  const D = TP.data, style = TP.sel.startsWith('st:') ? D.styles.find((s) => s.k === TP.sel.slice(3)) : null;
+  let a = (style ? style.list : D.bands[TP.sel] || []).slice();
+  const f = TP.f, cg = (x) => x.pj.sc.base[TP.hz].cagr;
+  a = a.filter((x) => (f.app === 'cons' ? x.risk < 30 : f.app === 'bal' ? x.risk < 50 : true) && (!f.sec || x.sec === f.sec) && (f.minAttr == null || x.attr >= f.minAttr) && (f.maxRisk == null || x.risk <= f.maxRisk) && (f.minCagr == null || cg(x) >= f.minCagr));
+  const by = { attr: (x, y) => y.attr - x.attr || x.risk - y.risk, cagr: (x, y) => cg(y) - cg(x), risk: (x, y) => x.risk - y.risk, pe: (x, y) => x.pe - y.pe, growth: (x, y) => (y.profit3 ?? -1e9) - (x.profit3 ?? -1e9) };
+  if (!(style && TP.sort === 'attr')) a.sort(by[TP.sort] || by.attr);
+  return { list: a.slice(0, 10), style, pool: (style ? style.list : D.bands[TP.sel] || []) };
+}
+function drawTop() {
+  const D = TP.data; if (!D) return;
+  const { list, style, pool } = topList(), st = D.stats, f = TP.f;
+  for (const x of [].concat(...Object.values(D.bands), ...D.styles.map((s) => s.list))) PF.meta[x.p] = x;
+  const secs = [...new Set(pool.map((x) => x.sec).filter(Boolean))].sort();
+  const dt = (iso) => (iso ? new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
+  const bs = !style ? st.bands[TP.sel] || {} : null;
+  const nF = (f.app !== 'all' ? 1 : 0) + (f.sec ? 1 : 0) + ['minAttr', 'maxRisk', 'minCagr'].filter((k) => f[k] != null).length;
+  const sc3 = (x) => `<div class="s3"><div><div class="l">Fundamental score</div><div class="v" style="color:${colOf(x.fund)}">${x.fund}</div></div><div><div class="l">Attractiveness</div><div class="v" style="color:${colOf(x.attr)}">${x.attr}</div></div><div><div class="l">Risk · ${esc(x.rcls)}</div><div class="v" style="color:${rcol(x.risk)}">${x.risk}</div></div></div>`;
+  const card = (x, i) => {
+    const s = x.pj.sc, a = x.pj.asm, open = !!TP.det[x.p], inPf = PF.w[x.p] != null, T = TP.hz;
+    const chg = x.prev === 'new' ? '<span class="chg up">NEW</span>' : (x.prev && !style && TP.sort === 'attr' && !nF) ? (x.prev > i + 1 ? `<span class="chg up">▲ ${x.prev - i - 1}</span>` : x.prev < i + 1 ? `<span class="chg dn">▼ ${i + 1 - x.prev}</span>` : '') : '';
+    const row = (l, k, d = 1, pre = '', suf = '') => `<tr><td>${l}</td>${['bear', 'base', 'bull'].map((c) => `<td>${s[c][T][k] == null ? '—' : pre + fmt(s[c][T][k], d) + suf}</td>`).join('')}</tr>`;
+    return `<div class="card">
+      <div class="thead"><div class="rankn">${i + 1}</div><div style="min-width:0"><div class="nm4">${esc(x.n)}${chg}</div><div class="sub">${esc([/^\d+$/.test(x.s) ? 'BSE ' + x.s : 'NSE: ' + x.s, BANDN[x.band], x.sec].filter(Boolean).join(' · '))}</div></div></div>
+      <div class="kpis"><div class="kpi"><div class="l">Share price</div><div class="v">₹${fmt(x.price, 2)}</div></div><div class="kpi"><div class="l">Market cap</div><div class="v">${cr(x.mcap)}</div></div><div class="kpi"><div class="l">Valuation</div><div class="v" style="color:${x.val === 'U' ? 'var(--good)' : x.val === 'O' ? 'var(--bad)' : 'var(--warn)'}">${VALF[x.val] || 'Unclear'}</div></div></div>
+      ${sc3(x)}
+      <div class="scroll" style="margin-top:14px"><table><tr><th>Estimated return a year</th><th>Bear</th><th>Base</th><th>Bull</th></tr>
+        ${[1, 3, 5].map((y) => `<tr><td>${y} year${y > 1 ? 's' : ''}</td><td class="${s.bear[y].cagr < 0 ? 'dn' : ''}">${pc(s.bear[y].cagr)}</td><td style="font-weight:700">${pc(s.base[y].cagr)}</td><td>${pc(s.bull[y].cagr)}</td></tr>`).join('')}</table></div>
+      <div class="sub" style="margin-top:6px">Model estimates from this app’s assumptions, dividends included. Not a forecast, not guaranteed.</div>
+      <div class="tp"><b class="h">Why it ranks here</b>${esc(x.thesis)}${x.why ? ` <span class="sub">In this list for: ${esc(x.why)}.</span>` : ''}</div>
+      <div class="tp"><b class="h">Three biggest risks</b><ul>${x.risks.map((r) => `<li><b>${r.name} risk (${r.v}/100):</b> ${esc(r.note)}.</li>`).join('')}</ul></div>
+      <div class="trow"><button class="pillbtn on" data-s="${esc(x.p)}">Full analysis</button><button class="pillbtn ${open ? 'on' : ''}" data-tdet="${esc(x.p)}">${open ? 'Hide details' : 'Details'}</button><button class="pillbtn ${inPf ? 'on' : ''}" data-tpf="${esc(x.p)}">${inPf ? '✓ In portfolio' : '+ Portfolio'}</button></div>
+      ${open ? `<div class="tp"><b class="h">The ${T}-year sums, three ways</b><div class="scroll"><table><tr><th></th><th>Bear</th><th>Base</th><th>Bull</th></tr>
+          <tr><td>Earnings growth a year</td>${['bear', 'base', 'bull'].map((c) => `<td>${pc(a.growth[c])}</td>`).join('')}</tr>
+          ${row('EPS then', 'eps', 2, '₹')}${row('P/E then', 'pe', 1)}${row('Share price then', 'price', 2, '₹')}${row('Price gain', 'gain', 1, '', '%')}${row('Dividends collected', 'div', 2, '₹')}${row('Total return', 'total', 1, '', '%')}${row('A year (CAGR)', 'cagr', 1, '', '%')}</table></div>
+          <div class="sub" style="margin-top:8px">Starts from a price of ₹${fmt(a.price, 2)}, EPS ₹${fmt(a.eps0, 2)}${a.peak ? ` (the last 12 months’ ₹${fmt(a.eps, 2)} cut 15%, because profit jumped 40%+ and may be a peak)` : ''} and a P/E of ${fmt(a.pe, 1)}. Past profit growth of ${pc(a.growthHist)} a year (the slower of 3 and 5 years, held near sales growth) is cut by 30% and capped at 15% for the base case. The P/E heads for ${fmt(a.normalPE, 1)}, the lower of its own 5-year median${a.ownMedPE ? ' (' + fmt(a.ownMedPE, 1) + ')' : ' (not available)'} and its industry’s${a.indPE ? ' (' + fmt(a.indPE, 1) + ')' : ' (not available)'}; in the base case it may rise at most 25% from today. Dividends start at today’s ${fmt(a.divYield, 2)}% yield, grow with earnings and are not reinvested. Future price = EPS × P/E; CAGR = (end value ÷ today’s price)^(1 ÷ years) − 1. These are this model’s sums, not analysts’ consensus.</div></div>
+        <div class="tp"><b class="h">Risk score ${x.risk} of 100, part by part</b><div class="checks">${Object.entries(x.rparts).map(([k, r]) => `<div class="chk"><div style="flex:1"><div class="t"><span class="lab">${k[0].toUpperCase() + k.slice(1)} · ${D.riskWeights[k]}% of the score</span><span class="val" style="color:${rcol(r.v)}">${r.v ?? 'n/a'}</span></div><div class="note">${esc(r.note)}</div></div></div>`).join('')}</div></div>
+        <div class="tp"><b class="h">Attractiveness ${x.attr}, how it adds up</b><div class="sub">${[['quality', 'Quality'], ['growth', 'Growth'], ['health', 'Financial health'], ['governance', 'Governance'], ['liquidity', 'Liquidity'], ['valuation', 'Valuation'], ['ret', 'Base-case 5-year return'], ['downside', 'Bear-case 3-year return']].map(([k, l]) => `${l} ${x.aparts[k] ?? 'n/a'} × ${D.weights[k]}%`).join(' · ')}${x.apen ? ` · less ${x.apen} for risk above 40` : ''}. Every part is out of 100.</div></div>
+        <div class="sub" style="margin-top:10px">Figures read from Screener.in on ${esc(x.at || '—')}; results up to ${esc(x.qd || '—')}, financial year to ${esc(x.yr || '—')}. Price is end of day.</div>` : ''}
+    </div>`;
+  };
+  $('#top').innerHTML = `
+  <div class="card"><h2>Top opportunities</h2>
+    <div class="sub">The ten most attractive stocks to research in each size band, ranked afresh from every company in the list. A research shortlist built by fixed rules, not advice to buy.</div>
+    <div class="tstats">
+      <div><div class="l">Companies analysed</div><div class="v">${fmt(st.analysed)}</div></div>
+      <div><div class="l">Passed every check</div><div class="v">${fmt(st.eligible)}</div></div>
+      <div><div class="l">Attractiveness 70+</div><div class="v">${fmt(st.highAttr)}</div></div>
+      <div><div class="l">Left out for risk</div><div class="v">${fmt(st.excludedRisk)}</div></div>
+      <div><div class="l">Left out for thin data</div><div class="v">${fmt(st.excludedData)}</div></div>
+      <div><div class="l">Analysed</div><div class="v" style="font-size:13px">${dt(new Date().toISOString())}</div></div>
+      <div><div class="l">Prices as of</div><div class="v" style="font-size:13px">${dt(D.pricesAt)}</div></div>
+      <div><div class="l">Financials read up to</div><div class="v" style="font-size:13px">${dt(D.readThrough)}</div></div>
+    </div>
+    <div class="trow">${Object.entries(BANDN).map(([k, n]) => `<button class="pillbtn ${TP.sel === k ? 'on' : ''}" data-tband="${k}">${n}</button>`).join('')}</div>
+    <div class="trow"><label class="pick" style="flex:1;min-width:180px;margin-top:0"><select class="field" id="tstyle" aria-label="Lists by style"><option value="">Lists by investing style…</option>${D.styles.map((s) => `<option value="st:${s.k}" ${TP.sel === 'st:' + s.k ? 'selected' : ''}>${esc(s.name)} (${s.list.length})</option>`).join('')}</select></label></div>
+    <div class="sub" style="margin-top:12px">${style ? esc(style.rule) : `${BANDN[TP.sel]}: ${fmt(bs.analysed || 0)} companies, ${fmt(bs.eligible || 0)} passed the checks (${fmt(bs.excludedRisk || 0)} left out for risk, ${fmt(bs.excludedData || 0)} for thin data). ${TP.sel === 'L' ? 'The 100 largest by market cap.' : TP.sel === 'M' ? 'The 101st to 250th largest by market cap.' : TP.sel === 'S' ? `The 251st onwards, with a market cap of ₹${fmt(D.micro)} Cr or more.` : `The 251st onwards, with a market cap under ₹${fmt(D.micro)} Cr.`}`}</div>
+    <div class="trow">
+      <label class="pick" style="margin-top:0"><select class="field" id="tsort" aria-label="Order"><option value="attr" ${TP.sort === 'attr' ? 'selected' : ''}>${style ? 'This list’s own order' : 'Highest attractiveness'}</option><option value="cagr" ${TP.sort === 'cagr' ? 'selected' : ''}>Highest expected return</option><option value="risk" ${TP.sort === 'risk' ? 'selected' : ''}>Lowest risk</option><option value="pe" ${TP.sort === 'pe' ? 'selected' : ''}>Lowest P/E</option><option value="growth" ${TP.sort === 'growth' ? 'selected' : ''}>Highest profit growth</option></select></label>
+      <button class="pillbtn ${TP.open ? 'on' : ''}" id="tfopen">Filters${nF ? ' · ' + nF : ''}</button><button class="pillbtn ${TP.how ? 'on' : ''}" id="thow">How it works</button>
+    </div>
+    ${TP.open ? `<div class="trow"><span class="sub">Horizon</span>${[1, 3, 5].map((y) => `<button class="pillbtn ${TP.hz === y ? 'on' : ''}" data-thz="${y}">${y} year${y > 1 ? 's' : ''}</button>`).join('')}</div>
+      <div class="trow"><label class="pick" style="margin-top:0;flex:1;min-width:150px"><select class="field" id="tapp" aria-label="Risk appetite"><option value="all" ${f.app === 'all' ? 'selected' : ''}>Any risk level</option><option value="cons" ${f.app === 'cons' ? 'selected' : ''}>Cautious: low risk only</option><option value="bal" ${f.app === 'bal' ? 'selected' : ''}>Balanced: low or moderate</option></select></label>
+        <label class="pick" style="margin-top:0;flex:1;min-width:150px"><select class="field" id="tsec" aria-label="Sector"><option value="">All sectors</option>${secs.map((x) => `<option ${x === f.sec ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label></div>
+      <div class="fgrid">${[['minAttr', 'Attractiveness at least'], ['maxRisk', 'Risk score at most'], ['minCagr', `Base ${TP.hz}-year return at least %`]].map(([k, l]) => `<div class="frow" style="grid-template-columns:1fr 76px"><label>${l}</label><input class="field" type="number" inputmode="decimal" data-tf="${k}" value="${f[k] ?? ''}"></div>`).join('')}</div>
+      <div class="trow"><label class="pick" style="margin-top:0;flex:1"><select class="field" id="tmicro" aria-label="Micro cap threshold">${[500, 1000, 2500, 5000].map((m) => `<option value="${m}" ${TP.micro === m ? 'selected' : ''}>Micro cap = under ₹${fmt(m)} Cr</option>`).join('')}</select></label></div>
+      <div class="sub" style="margin-top:8px">Filters pick from the 40 best in the band, so a tight filter can leave fewer than ten.</div>` : ''}
+    ${TP.how ? `<div class="tp"><b class="h">How it works</b><div class="sub">
+      <p><b>Size bands.</b> AMFI’s method: the 100 largest companies by market cap are large caps, the next 150 mid caps, the rest small caps. AMFI ranks on six months’ average market cap; this uses the latest, so a few names at the borders can differ from AMFI’s list. Micro cap is not an AMFI band: here it is a small cap under ₹${fmt(D.micro)} Cr, which you can change under Filters.</p>
+      <p><b>Checks before ranking.</b> A company is left out if it is unread or stale (10+ days), cannot be scored, is loss-making or lacks the figures for a return estimate, is suspended or on NSE’s GSM list, long-term ASM stage 2+ or ESM stage 2, trades trade-for-trade, has a red flag capping its score at 49, or its risk is very high. Small and micro caps face more: any ASM or ESM listing, any cap on the score, debt above 1.5× equity, promoters under 25% or selling, risk 60+, a share not on NSE (its surveillance cannot be checked), and micro caps under ₹100 Cr. Minimum traded a day: ₹5 Cr large and mid, ₹1 Cr small, ₹0.25 Cr micro.</p>
+      <p><b>Fundamental score.</b> The same score as everywhere else in EquityLens (profitability 20, growth 20, health 20, valuation 15, governance 15, liquidity and trend 10), so there is one method, not two.</p>
+      <p><b>Attractiveness.</b> How good the purchase is at today’s price: quality 15%, growth 15%, health 10%, governance 10%, liquidity 5%, valuation 20%, base-case 5-year return 20% (18% a year scores full marks), bear-case 3-year return 5%. Risk above 40 takes half a point off for each point over. So a fine company at a high price ranks below a good one at a fair price.</p>
+      <p><b>Risk score.</b> 0 calm to 100 dangerous: valuation 15%, financial 15%, earnings 15%, governance 15%, business 10%, liquidity 10%, market 10%, industry 10%. Under 30 low, 30–49 moderate, 50–69 high, 70+ very high. Business and market risk are stand-ins (returns and margins; the year’s price range), because customer, product and beta data are not available.</p>
+      <p><b>Returns.</b> Future price = future EPS × future P/E, in bear, base and bull cases; tap Details on any stock for its exact sums. They are this model’s estimates on stated assumptions, not analysts’ forecasts and not a promise.</p>
+      <p><b>Not covered.</b> Auditor qualifications, related-party deals, company announcements and BSE’s surveillance lists are not in the data. No back-test exists: the app holds no past snapshots of fundamentals, so the ranking’s record starts ${D.tracked > 1 ? 'on its first recorded day' : 'today'} and is kept daily from here.</p></div></div>` : ''}
+  </div>
+  ${list.length ? list.map(card).join('') : '<div class="card"><div class="sub">Nothing passes these filters. Loosen one.</div></div>'}
+  ${list.length ? `<div class="card"><h2>Side by side</h2><div class="scroll"><table>
+    <tr><th>#</th><th style="text-align:left">Company</th><th>Price</th><th>Mkt cap Cr</th><th>P/E</th><th>ROE %</th><th>ROCE %</th><th>Sales 3y %</th><th>Profit 3y %</th><th>Debt/Eq</th><th>Fund.</th><th>Attract.</th><th>Risk</th><th>3Y base</th><th>5Y base</th></tr>
+    ${list.map((x, i) => `<tr class="link" data-s="${esc(x.p)}"><td>${i + 1}</td><td class="nm" style="text-align:left">${esc(x.n)}</td><td>${fmt(x.price, 2)}</td><td>${fmt(x.mcap)}</td><td>${fmt(x.pe, 1)}</td><td>${fmt(x.roe, 1)}</td><td>${fmt(x.roce, 1)}</td><td>${fmt(x.sales3)}</td><td>${fmt(x.profit3)}</td><td>${fmt(x.de, 2)}</td><td style="color:${colOf(x.fund)};font-weight:700">${x.fund}</td><td style="color:${colOf(x.attr)};font-weight:700">${x.attr}</td><td style="color:${rcol(x.risk)};font-weight:700">${x.risk}</td><td>${pc(x.pj.sc.base[3].cagr)}</td><td>${pc(x.pj.sc.base[5].cagr)}</td></tr>`).join('')}
+  </table></div><div class="sub" style="margin-top:8px">Change the order with the dropdown at the top. “—” means not available or not meaningful (ROCE and debt for lenders). Returns are base-case model estimates a year.</div></div>` : ''}
+  ${pfCard()}`;
+}
+// ---- sample portfolio
+function pfSuggest() {
+  const ps = Object.keys(PF.w).filter((p) => PF.meta[p]); const n = ps.length; if (!n) return;
+  let w = {}; for (const p of ps) { const x = PF.meta[p]; w[p] = x.attr * (100 - x.risk); }
+  const norm = () => { const t = Object.values(w).reduce((a, b) => a + b, 0) || 1; for (const p in w) w[p] = (w[p] / t) * 100; };
+  const capOne = n >= 7 ? 15 : Math.min(100, (100 / n) * 1.4), secs = new Set(ps.map((p) => PF.meta[p].sec)).size, capSec = secs >= 4 ? 30 : 100;
+  norm();
+  for (let it = 0; it < 30; it++) {
+    let over = 0; for (const p in w) if (w[p] > capOne + 0.01) { over += w[p] - capOne; w[p] = capOne; }
+    const bySec = {}; for (const p in w) bySec[PF.meta[p].sec] = (bySec[PF.meta[p].sec] || 0) + w[p];
+    for (const s in bySec) if (bySec[s] > capSec + 0.01) { const k = capSec / bySec[s]; for (const p in w) if (PF.meta[p].sec === s) { over += w[p] * (1 - k); w[p] *= k; } }
+    if (over < 0.05) break;
+    const free = Object.keys(w).filter((p) => w[p] < capOne - 0.01 && bySecOk(w, p, capSec)); if (!free.length) break;
+    const ft = free.reduce((a, p) => a + w[p], 0) || 1; for (const p of free) w[p] += (over * w[p]) / ft;
+  }
+  norm(); for (const p in w) PF.w[p] = Math.round(w[p] * 10) / 10;
+}
+function bySecOk(w, p, cap) { const s = PF.meta[p].sec; let t = 0; for (const q in w) if (PF.meta[q].sec === s) t += w[q]; return t < cap - 0.01; }
+function pfCard() {
+  const ps = Object.keys(PF.w).filter((p) => PF.meta[p]);
+  if (!ps.length) return `<div class="card"><h2>Sample portfolio</h2><div class="sub">Tap “+ Portfolio” on any stock above to try a mix. It shows how an amount would be split, what the model’s three cases come to, and where the mix is concentrated.</div></div>`;
+  const tot = ps.reduce((a, p) => a + (Number(PF.w[p]) || 0), 0), W = (p) => (tot ? (Number(PF.w[p]) || 0) / tot : 0);
+  const cg = (k, T) => { let fv = 0; for (const p of ps) fv += W(p) * Math.pow(1 + PF.meta[p].pj.sc[k][T].cagr / 100, T); return { cagr: (Math.pow(fv, 1 / T) - 1) * 100, value: PF.amount * fv }; };
+  const risk = Math.round(ps.reduce((a, p) => a + W(p) * PF.meta[p].risk, 0));
+  const grp = (key, names) => { const g = {}; for (const p of ps) { const k = names ? names[PF.meta[p][key]] : PF.meta[p][key] || 'Other'; g[k] = (g[k] || 0) + W(p) * 100; } return Object.entries(g).sort((a, b) => b[1] - a[1]); };
+  const sec = grp('sec'), caps = grp('band', BANDN), maxOne = Math.max(...ps.map((p) => W(p) * 100));
+  const smallShare = ps.reduce((a, p) => a + (PF.meta[p].band === 'S' || PF.meta[p].band === 'X' ? W(p) * 100 : 0), 0);
+  const warn = [];
+  if (ps.length < 5) warn.push(`Only ${ps.length} stock${ps.length > 1 ? 's' : ''}: one bad result moves the whole mix.`);
+  if (maxOne > 25) warn.push(`One stock is ${fmt(maxOne, 0)}% of the mix.`);
+  if (sec[0] && sec[0][1] > 35) warn.push(`${sec[0][0]} is ${fmt(sec[0][1], 0)}% of the mix.`);
+  if (smallShare > 50) warn.push(`${fmt(smallShare, 0)}% is in small and micro caps, which fall hardest in a weak market and can be hard to sell.`);
+  const rc = risk < 30 ? 'Low' : risk < 50 ? 'Moderate' : risk < 70 ? 'High' : 'Very high';
+  return `<div class="card" id="pfcard"><h2>Sample portfolio</h2>
+    <div class="trow" style="margin-top:0"><span class="sub">Amount ₹</span><input class="field" id="pfamt" type="number" inputmode="numeric" value="${PF.amount}" style="width:130px;text-align:right"><button class="pillbtn" id="pfsug">Suggest a split</button><button class="pillbtn" id="pfclr">Clear</button></div>
+    <div style="margin-top:12px">${ps.map((p) => { const x = PF.meta[p]; return `<div class="pfrow"><div style="min-width:0"><b>${esc(x.n)}</b><div class="sub">${BANDN[x.band]} · ${esc(x.sec || '')} · risk ${x.risk}</div></div><input class="field" type="number" inputmode="decimal" data-pfw="${esc(p)}" value="${PF.w[p]}" aria-label="Share of the mix, %"><div style="text-align:right;font-variant-numeric:tabular-nums">₹${fmt(PF.amount * W(p))}</div><button class="pillbtn" data-tpf="${esc(p)}" aria-label="Remove" style="padding:0 8px">✕</button></div>`; }).join('')}</div>
+    <div class="sub" style="margin-top:8px">The middle column is each stock’s share in %. ${Math.abs(tot - 100) > 0.5 ? `They add up to ${fmt(tot, 1)}, so they are scaled to 100%.` : 'They add up to 100%.'} “Suggest a split” gives more to stocks with higher attractiveness and lower risk, and aims for no more than ${ps.length >= 7 ? '15%' : fmt(Math.min(100, (100 / ps.length) * 1.4), 0) + '%'} a stock${new Set(ps.map((p) => PF.meta[p].sec)).size >= 4 ? ' and 30% a sector' : ''}; with few stocks or sectors it cannot always keep to both.</div>
+    <div class="scroll" style="margin-top:14px"><table><tr><th>If held</th><th>Bear</th><th>Base</th><th>Bull</th></tr>
+      ${[1, 3, 5].map((T) => { const b = cg('bear', T), m = cg('base', T), u = cg('bull', T); return `<tr><td>${T} year${T > 1 ? 's' : ''}, a year</td><td class="${b.cagr < 0 ? 'dn' : ''}">${pc(b.cagr)}</td><td style="font-weight:700">${pc(m.cagr)}</td><td>${pc(u.cagr)}</td></tr><tr><td class="sub">₹${fmt(PF.amount)} becomes</td><td>₹${fmt(b.value)}</td><td>₹${fmt(m.value)}</td><td>₹${fmt(u.value)}</td></tr>`; }).join('')}</table></div>
+    <div class="s3"><div><div class="l">Risk · ${rc}</div><div class="v" style="color:${rcol(risk)}">${risk}</div></div><div><div class="l">Stocks</div><div class="v">${ps.length}</div></div><div><div class="l">Biggest holding</div><div class="v">${fmt(maxOne, 0)}%</div></div></div>
+    <div class="tp"><b class="h">By sector</b><div class="sub">${sec.map(([k, v]) => `${esc(k)} ${fmt(v, 0)}%`).join(' · ')}</div></div>
+    <div class="tp"><b class="h">By size</b><div class="sub">${caps.map(([k, v]) => `${esc(k)} ${fmt(v, 0)}%`).join(' · ')}</div></div>
+    ${warn.length ? `<div class="warnbox">${warn.map((x) => `<div>${esc(x)}</div>`).join('')}</div>` : ''}
+    <div class="sub" style="margin-top:10px">A what-if, not a plan. The three cases assume every stock has its bear, base or bull outcome together, which overstates both ends; real results will differ, and money can be lost. Costs and taxes are not counted. The mix’s risk is the holdings’ risk scores weighted by share, which ignores how they move together.</div>
+  </div>`;
+}
+document.addEventListener('click', (e) => {
+  const t = e.target; if (!t.closest || !t.closest('#top')) return;
+  const b = t.closest('[data-tband]'); if (b) { TP.sel = b.dataset.tband; TP.f.sec = ''; saveTop(); return drawTop(); }
+  const d = t.closest('[data-tdet]'); if (d) { TP.det[d.dataset.tdet] = !TP.det[d.dataset.tdet]; return drawTop(); }
+  const h = t.closest('[data-thz]'); if (h) { TP.hz = Number(h.dataset.thz); saveTop(); return drawTop(); }
+  const pf = t.closest('[data-tpf]'); if (pf) { const p = pf.dataset.tpf; if (PF.w[p] != null) delete PF.w[p]; else { PF.w[p] = 0; pfSuggest(); } saveTop(); return drawTop(); }
+  if (t.id === 'tfopen') { TP.open = !TP.open; return drawTop(); }
+  if (t.id === 'thow') { TP.how = !TP.how; return drawTop(); }
+  if (t.id === 'pfsug') { pfSuggest(); saveTop(); return drawTop(); }
+  if (t.id === 'pfclr') { PF.w = {}; saveTop(); return drawTop(); }
+});
+document.addEventListener('change', (e) => {
+  const t = e.target; if (!t.closest || !t.closest('#top')) return;
+  if (t.id === 'tstyle') { TP.sel = t.value || 'L'; TP.sort = 'attr'; TP.f.sec = ''; saveTop(); return drawTop(); }
+  if (t.id === 'tsort') { TP.sort = t.value; return drawTop(); }
+  if (t.id === 'tapp') { TP.f.app = t.value; return drawTop(); }
+  if (t.id === 'tsec') { TP.f.sec = t.value; return drawTop(); }
+  if (t.id === 'tmicro') { TP.micro = Number(t.value); TP.data = null; saveTop(); return loadTop(); }
+  if (t.dataset.tf) { const v = t.value === '' ? null : Number(t.value); TP.f[t.dataset.tf] = Number.isFinite(v) ? v : null; return drawTop(); }
+  if (t.id === 'pfamt') { const v = Number(t.value); if (v > 0) PF.amount = v; saveTop(); return drawTop(); }
+  if (t.dataset.pfw) { const v = Number(t.value); PF.w[t.dataset.pfw] = v >= 0 ? v : 0; saveTop(); return drawTop(); }
+});
+
 // ==================== WATCHLIST, HISTORY, ALERTS (Phase 6) ====================
 let WT = null, WSEL = new Set(), WCUR = null, WMSG = '';
 try { WCUR = localStorage.getItem('wcur'); } catch { }
@@ -666,7 +859,7 @@ async function watchOp(body) {
   if ($('#wat').style.display !== 'none') drawWatch();
 }
 async function showWatch() {
-  $('#main').style.display = 'none'; $('#scr').style.display = 'none'; $('#wat').style.display = 'block';
+  $('#top').style.display = 'none'; $('#main').style.display = 'none'; $('#scr').style.display = 'none'; $('#wat').style.display = 'block';
   $('#views').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'wat'));
   if (!WT) { $('#wat').innerHTML = '<div class="loading">Loading your watchlist…</div>'; }
   await loadWatch();
@@ -1060,7 +1253,7 @@ try { Object.assign(S, JSON.parse(localStorage.getItem('scr') || '{}'), { show: 
 const save = () => { try { localStorage.setItem('scr', JSON.stringify(S)); } catch { } };
 
 async function showScreener() {
-  $('#main').style.display = 'none'; $('#wat').style.display = 'none'; $('#scr').style.display = 'block';
+  $('#top').style.display = 'none'; $('#main').style.display = 'none'; $('#wat').style.display = 'none'; $('#scr').style.display = 'block';
   $('#views').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'scr'));
   if (!U) {
     $('#scr').innerHTML = '<div class="loading">Loading the stock list…</div>';
@@ -1070,7 +1263,7 @@ async function showScreener() {
   drawScreener();
 }
 function showAnalysis() {
-  $('#scr').style.display = 'none'; $('#wat').style.display = 'none'; $('#main').style.display = 'block';
+  $('#top').style.display = 'none'; $('#scr').style.display = 'none'; $('#wat').style.display = 'none'; $('#main').style.display = 'block';
   $('#views').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'ana'));
 }
 function passes(o) {
@@ -1136,7 +1329,7 @@ function drawScreener() {
     <div class="sub" style="margin-top:10px">Prices and volumes are end of day, from the last nightly read. “—” means the figure isn’t available. Score and Value appear once a company’s page has been read${customW() ? '; the score uses your own weights' : ''}. Tap a company for its full analysis. Not investment advice.</div>
   </div>`;
 }
-$('#views').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'scr') { history.pushState({ v: 'scr' }, '', keepLook({ v: 'scr' })); showScreener(); } else if (b.dataset.v === 'wat') { history.pushState({ v: 'wat' }, '', keepLook({ v: 'wat' })); showWatch(); } else { showAnalysis(); } });
+$('#views').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'scr') { history.pushState({ v: 'scr' }, '', keepLook({ v: 'scr' })); showScreener(); } else if (b.dataset.v === 'wat') { history.pushState({ v: 'wat' }, '', keepLook({ v: 'wat' })); showWatch(); } else if (b.dataset.v === 'top') { history.pushState({ v: 'top' }, '', keepLook({ v: 'top' })); showTop(); } else { showAnalysis(); } });
 function keepLook(set) { const u = new URLSearchParams(location.search); u.delete('s'); u.delete('v'); for (const k in set) u.set(k, set[k]); return '?' + u.toString(); }
 const redraw = () => { save(); drawScreener(); };
 $('#scr').addEventListener('click', (e) => {
@@ -1215,6 +1408,7 @@ const start = new URLSearchParams(location.search).get('s');
 if (start) open(start, false);
 else if (new URLSearchParams(location.search).get('v') === 'scr') showScreener();
 else if (new URLSearchParams(location.search).get('v') === 'wat') showWatch();
+else if (new URLSearchParams(location.search).get('v') === 'top') showTop();
 loadWatch();
 
 // THE OPENED DROPDOWN LIST IS THE APP'S OWN (16 Dec 2026). Martin: "Make the

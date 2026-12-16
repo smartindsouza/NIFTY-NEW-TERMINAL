@@ -73,3 +73,16 @@ night and checked at 08:50 and 19:30 IST; a change in results quarter, score
 or NSE surveillance status raises an alert in the app and one Telegram message
 a stock through the terminal's bot (`/api/fundamentals-notify`, same key, 30 an
 hour at most). No login: like the terminal, anyone with the address can edit.
+
+## Top opportunities (16 Dec 2026)
+
+`top.js` + `/api/top?micro=`: for every company in the store, a bear / base /
+bull return estimate (`project`), a 0-100 risk score in eight parts (`riskOf`),
+mandatory exclusions (`excluded`, stricter for small and micro caps) and an
+Investment Attractiveness score (`attract`) that weighs valuation and the
+model's expected return alongside the existing category marks. The top 40 of
+each size band (AMFI's rank method on latest market cap; micro = small cap
+under a threshold) and eight style lists go to the page, which filters, sorts,
+shows ten, and runs the sample portfolio. The day's top 20 per band are kept in
+`topHist` for rank changes. The fundamental score is the app's one score; no
+second scoring method. No back-test: there are no past fundamentals to test on.

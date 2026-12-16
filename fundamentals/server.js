@@ -182,6 +182,31 @@ app.get('/api/compare', wrap(async (req, res) => {
   }
   res.json({ rows: out, failed });
 }));
+// ---- TOP OPPORTUNITIES: ranked afresh from the whole list on every request ----
+const topRank = require('./top');
+const topCache = new Map();
+app.get('/api/top', wrap(async (req, res) => {
+  const micro = [500, 1000, 2500, 5000].includes(Number(req.query.micro)) ? Number(req.query.micro) : 1000;
+  const hit = topCache.get(micro);
+  if (hit && Date.now() - hit.t < 2 * 60 * 1000) return res.json(hit.v);
+  const u = universe();
+  const t = topRank.build(u.rows, surveillance.lookup, { micro });
+  // Yesterday's (or the last recorded day's) ranks, to show who moved. Recorded once a day at the standard threshold.
+  const H = store.obj('topHist', {});
+  const days = Object.keys(H).sort(), prevDay = days.filter((d) => d < t.asOf).pop();
+  if (micro === 1000 && t.stats.eligible > 50) {
+    H[t.asOf] = Object.fromEntries(Object.entries(t.bands).map(([k, a]) => [k, a.slice(0, 20).map((x) => [x.p, x.attr, x.fund, x.risk])]));
+    for (const d of days.slice(0, Math.max(0, days.length - 400))) delete H[d];
+    store.touch();
+  }
+  if (prevDay && micro === 1000) for (const k of Object.keys(t.bands)) { const pr = (H[prevDay][k] || []).map((x) => x[0]); t.bands[k].forEach((x, i) => { const j = pr.indexOf(x.p); x.prev = j < 0 ? (i < 10 ? 'new' : null) : j + 1; }); }
+  t.prevDay = micro === 1000 ? prevDay || null : null;
+  t.tracked = Object.keys(H).length;
+  t.pricesAt = u.status.listAt || null; t.readThrough = u.status.newest || null; t.surveillanceAt = surveillance.status().at || null; t.stocks = u.rows.length;
+  topCache.set(micro, { t: Date.now(), v: t });
+  res.json(t);
+}));
+
 // ---- WATCHLISTS, HISTORY, ALERTS (Phase 6) ----
 const watch = require('./watch')({
   store, recordFor, surveillance, universe,
