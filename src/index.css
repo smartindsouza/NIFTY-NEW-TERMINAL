@@ -2559,12 +2559,20 @@ html.neu .fcard:not([style*='--fc-line-x']) > .fcard-glow::after { display: none
 @media (max-width: 767px) {
     :is(
         [data-strategy-sheet],
-        [data-interval-sheet],
+        [data-interval-sheet]:not([data-interval-sheet='bar']),
         [data-draw-sheet]:not(.scalp-menu-rows),
         [data-ind-list]:not(.scalp-menu-list),
         [data-settings-sheet='open']:not(.scalp-menu-rows)
     ) {
         left: var(--card-gutter, 16px) !important;
+        right: var(--card-gutter, 16px) !important;
+    }
+    /* The chart's interval list is the exception (16 Dec 2026; Martin: "too
+       wide and a waste of space ... narrow down the width to fit it inside
+       the y axis area of the chart"). It keeps the cards' right edge and is
+       only as wide as the price scale it stands over. */
+    [data-interval-sheet='bar'] {
+        left: auto !important;
         right: var(--card-gutter, 16px) !important;
     }
 }

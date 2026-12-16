@@ -18808,7 +18808,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               its height, so everything measured against it still fits. */}
           <div className="flex flex-1 items-center gap-1.5 sm:gap-2 justify-end min-w-0 md:contents max-md:justify-between max-md:gap-0">
           {!isPane && (
-            <div className="md:hidden relative flex-1 flex justify-center order-1">
+            <div className="md:hidden relative flex-1 flex justify-center order-2">
               <button type="button" data-bar="strategy" title="Strategies"
                 onClick={() => {
                   // The same tap that closed the list must not open it again (see A SECOND TAP HIDES THE LIST, on the interval button).
@@ -18944,7 +18944,19 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             })()}
           </div>
 
-          <div className="relative flex items-center gap-2 shrink-0 md:order-4 max-md:order-2 max-md:flex-1 max-md:h-10 max-md:flex-col max-md:justify-center max-md:gap-0.5" data-bar="interval">
+          {/* THE INTERVAL IS THE LAST BUTTON, AND ITS LIST STANDS OVER THE PRICE SCALE
+              (16 Dec 2026). Martin, with the list open across the whole screen:
+              "This time frame list is too wide and a waste of space. Move this
+              button towards the extreme right of the screen and narrow down the
+              width to fit it inside the y axis area of the chart. Move the
+              settings buttons to the extreme left". Eight labels of at most three
+              letters were spread over 414pt and hid the candles. The row now reads
+              Settings, Strategy, Indicators, Drawings, Interval; the list is a
+              62pt column at the right edge, over the price scale and under its own
+              button, with the labels centred. The tick is gone with the room for
+              it: the chosen row is in the accent (and pressed in, in the
+              neumorphic theme). */}
+          <div className="relative flex items-center gap-2 shrink-0 md:order-4 max-md:order-5 max-md:flex-1 max-md:h-10 max-md:flex-col max-md:justify-center max-md:gap-0.5" data-bar="interval">
             {/* Phone: what is seen is these two lines; the chooser itself is laid
                 over them, invisible, so a tap anywhere on the pair opens the
                 phone's own picker. */}
@@ -18971,11 +18983,11 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             {tfOpen && !scalp && (
               <>
                 <div className="touch-none md:hidden fixed inset-0 z-[88]" aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); sheetClosedAtRef.current = Date.now(); setTfOpen(false); }} />
-                <div data-interval-sheet="" className="md:hidden fixed inset-x-2 bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] z-[90] bg-card border border-foreground/15 dark:border-white/10 rounded-xl shadow-2xl overflow-hidden">
+                <div data-interval-sheet="bar" className="md:hidden fixed right-4 w-[62px] bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] z-[90] bg-card border border-foreground/15 dark:border-white/10 rounded-xl shadow-2xl overflow-hidden">
                   {([['1', '1m'], ['5', '5m'], ['15', '15m'], ['60', '1h'], ['240', '4h'], ['1440', '1D'], ['10080', '1W'], ['43200', '1M']] as const).map(([k, label]) => (
                     <button key={k} type="button" data-interval-pick={k} onClick={() => { setTimeframe(k); setTfOpen(false); }}
-                      className={`w-full flex items-center justify-between px-3 py-2.5 text-left text-[13px] font-medium active:bg-muted ${String(timeframe) === k ? 'text-primary' : 'text-foreground'}`}>
-                      <span>{label}</span>{String(timeframe) === k && <Check size={15} />}
+                      className={`w-full flex items-center justify-center px-1 py-2.5 text-center text-[13px] font-medium active:bg-muted ${String(timeframe) === k ? 'text-primary' : 'text-foreground'}`}>
+                      <span>{label}</span>
                     </button>
                   ))}
                 </div>
@@ -19885,7 +19897,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             </div>
           </div>
           {!isPane && (
-            <div className="md:hidden relative flex-1 flex justify-center order-5">
+            <div className="md:hidden relative flex-1 flex justify-center order-1">
               <button type="button" data-bar="settings" title="Settings"
                 onClick={() => { if (Date.now() - settingsClosedAtRef.current < 500) { settingsClosedAtRef.current = 0; return; } pageToTop(); setRangeOpen(false); setRrMenuOpen(false); setIsIndicatorsOpen(false); setPhoneSettingsOpen(o => !o); }}
                 className={`h-10 w-full flex flex-col items-center justify-center gap-0.5 rounded-md ${phoneSettingsOpen ? 'text-primary' : 'text-foreground/90'}`}>
