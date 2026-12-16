@@ -251,6 +251,9 @@ th.co.me{color:var(--s1)}
 /* WATCHLIST (Phase 6, 16 Dec 2026): a third view, the star on a stock, alerts. */
 .badge{display:inline-block;min-width:16px;height:16px;line-height:16px;border-radius:99px;background:var(--bad);color:#fff;font-size:10px;font-weight:700;text-align:center;padding:0 4px;margin-left:6px}
 .wrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.starrow{flex-wrap:nowrap;margin:14px 0}
+.starrow .pick{flex:1;min-width:0;margin-top:0}
+.starrow .pillbtn{flex:none;height:36px;padding:0 18px}
 .al{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)} .al:last-child{border-bottom:0}
 .al .k{flex:none;font-size:9px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:2px 7px;border-radius:99px;height:max-content;margin-top:2px;color:var(--ink2);background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .al.new .k{color:#fff;background:var(--acc)}
@@ -631,8 +634,23 @@ function drawStarPick() {
   const box = $('#starpick'), st = $('#star'); if (!box || !st || !WT) return;
   if (!STARP) { box.innerHTML = ''; return; }
   const p = st.dataset.star;
-  box.innerHTML = `<div class="sub" style="margin:10px 0 6px">Tap a list to add this stock to it, or to take it out:</div><div class="wrow" style="margin-top:0">${WT.lists.map((l) => { const has = l.stocks.some((y) => y.p === p); return `<button class="pillbtn ${has ? 'on' : ''}" data-pick="${esc(l.id)}">${has ? '✓ ' : '+ '}${esc(l.name)}</button>`; }).join('')}</div>`;
+  // ONE DROPDOWN OF THE LISTS AND ONE BUTTON (16 Dec 2026). Martin, with the
+  // chooser open on PC Jeweller and its sentence and pills underlined: "Keep some
+  // gap above and below the watchlist names. Also instead of showing all the
+  // watchlist names, show them as a list beside add watchlist button". A pill a
+  // list grew a row for every list made and ran into the exchange line under it.
+  // Now the lists are one dropdown (a tick beside those that hold this stock), and
+  // the button beside it adds the stock to the chosen list or takes it out. The
+  // sentence explaining the pills went with them. The row stands 14px clear of
+  // the name above and the exchange line below.
+  if (!WT.lists.some((l) => l.id === STARL)) STARL = (WT.lists.find((l) => l.stocks.some((y) => y.p === p)) || curList()).id;
+  const l = WT.lists.find((x) => x.id === STARL), has = l.stocks.some((y) => y.p === p);
+  box.innerHTML = `<div class="wrow starrow">
+    <label class="pick"><select class="field" id="starlist" aria-label="Which list">${WT.lists.map((x) => `<option value="${esc(x.id)}" ${x.id === l.id ? 'selected' : ''}>${x.stocks.some((y) => y.p === p) ? '✓ ' : ''}${esc(x.name)}</option>`).join('')}</select></label>
+    <button class="pillbtn ${has ? '' : 'on'}" data-pick="${esc(l.id)}">${has ? 'Remove' : '+ Add'}</button></div>`;
 }
+let STARL = null;   // the list chosen in the dropdown under the name
+document.addEventListener('change', (e) => { if (e.target.id === 'starlist') { STARL = e.target.value; drawStarPick(); } });
 async function loadWatch() { try { const r = await fetch('/api/watch'); if (r.ok) setWatch(await r.json()); } catch { } }
 async function watchOp(body) {
   try {
