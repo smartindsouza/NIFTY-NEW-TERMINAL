@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LoadingBars } from '@/components/ui/loading-bars';
-import { Compass, ChevronDown, TrendingUp, TrendingDown, MoveHorizontal, Bell, BellRing, BellOff, TriangleAlert, History, Clock, RefreshCw } from 'lucide-react';
+import { Compass, ChevronDown, TrendingUp, TrendingDown, MoveHorizontal, Bell, BellRing, BellOff, TriangleAlert, History, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { FolderCard } from '@/components/ui/card';
@@ -384,7 +384,15 @@ export function TodaysBiasCard() {
         it used to have are gone with the old shape. */}
     <FolderCard
       data-testid="todays-bias"
-      title="Today's bias"
+      // THE TIME ON THE TITLE TAB (16 Dec 2026). Martin: "Move the time below
+      // the bias text beside the today's bias title tab. Remove the arrow to
+      // expand and hide and decrease the card height". It had a line of its own
+      // under the headline, with the open / close arrow; the whole headline
+      // still opens and closes the card, so the arrow went, and with it the
+      // line, and the closed card is one line of text under its tabs.
+      title={rec && !stale
+        ? <span data-bias-time-tab="" className="inline-flex items-baseline gap-2 min-w-0"><span className="truncate">Today's bias</span><span className="shrink-0 text-[11px] font-mono font-medium text-muted-foreground" title={`Received ${rec.received_at}`}>{hhmmIST(rec.received_at)}</span></span>
+        : "Today's bias"}
       icon={<Compass size={15} />}
       // REFRESH ON THE TAB, BEFORE THE WORD (16 Dec 2026). Martin: "Move the
       // refresh button before the Neutral text instead of the already existing
@@ -407,23 +415,12 @@ export function TodaysBiasCard() {
       <button
         onClick={() => setCollapsed((c) => !c)}
         aria-expanded={!collapsed}
-        className="no-pill relative w-full flex flex-col gap-3 px-4 md:px-5 pb-2.5 text-left">
-        <span data-bias-headline="" className={cn('w-full min-w-0 text-sm leading-5 min-h-5', collapsed && 'truncate')}>{title}</span>
-        <span data-bias-meta="" className="w-full flex items-center gap-2">
-          {rev && live && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold uppercase text-muted-foreground">Reversed</span>}
-          {live && !rev && rec!.confidence && (
-            <span className="shrink-0 hidden sm:inline px-1.5 py-0.5 rounded border border-border text-[10px] font-semibold uppercase text-muted-foreground">{rec!.confidence}</span>
-          )}
-          {stale && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold text-muted-foreground">{dayLabel(rec!.date)}</span>}
-          {warn && <TriangleAlert size={13} className="shrink-0 text-primary" />}
-          {rec && !stale && (
-            <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-muted-foreground font-mono" title={`Received ${rec.received_at}`}>
-              <Clock size={11} /> {hhmmIST(rec.received_at)}
-            </span>
-          )}
-          <span className="flex-1" />
-          <ChevronDown size={16} className={cn('shrink-0 text-muted-foreground transition-transform', !collapsed && 'rotate-180')} />
-        </span>
+        title={collapsed ? 'Show the full bias' : 'Hide the details'}
+        className="no-pill relative w-full flex items-start gap-2 px-4 md:px-5 pb-2.5 text-left">
+        {rev && live && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold uppercase text-muted-foreground">Reversed</span>}
+        {stale && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold text-muted-foreground">{dayLabel(rec!.date)}</span>}
+        {warn && <TriangleAlert size={13} className="shrink-0 mt-[3px] text-primary" />}
+        <span data-bias-headline="" className={cn('min-w-0 flex-1 text-sm leading-5 min-h-5', collapsed && 'truncate')}>{title}</span>
       </button>
 
       {!collapsed && (
