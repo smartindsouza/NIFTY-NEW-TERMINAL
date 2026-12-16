@@ -9,6 +9,8 @@ const scr = require('./screener');
 const { analyse } = require('./analysis');
 const { build, flat } = require('./metrics');
 const scoring = require('./scoring');
+const surveillance = require('./surveillance');
+const { pennyRisk, behaviour } = require('./risk');
 const store = require('./db');
 const crawl = require('./crawl');
 const compression = require('compression');
@@ -24,6 +26,31 @@ const wrap = (fn) => (req, res) => fn(req, res).catch((e) => {
   console.error(e);
   res.status(502).json({ error: e.message || 'Something went wrong' });
 });
+
+// Best buyer and seller, and the day's circuit limits, from the terminal's Kite
+// session (its read-only /api/equity-depth). Only in market hours; never guessed.
+const TERMINAL = (process.env.TERMINAL_URL || '').replace(/\/$/, '');
+const depthCache = new Map();
+async function liveDepth(sym) {
+  if (!sym) return { why: 'Not an NSE share: no live quote' };
+  if (!TERMINAL || !process.env.TERMINAL_KEY) return { why: 'Not connected to the terminal’s Kite feed' };
+  const ist = new Date(Date.now() + 5.5 * 3600 * 1000), m = ist.getUTCHours() * 60 + ist.getUTCMinutes(), wd = ist.getUTCDay();
+  if (!(wd >= 1 && wd <= 5 && m >= 9 * 60 + 15 && m <= 15 * 60 + 30)) return { why: 'The market is closed: the spread is read live from Kite between 9:15 and 3:30' };
+  const hit = depthCache.get(sym); if (hit && Date.now() - hit.t < 15000) return hit.v;
+  let v;
+  try {
+    const r = await fetch(`${TERMINAL}/api/equity-depth?symbols=${encodeURIComponent(sym)}&key=${encodeURIComponent(process.env.TERMINAL_KEY)}`, { signal: AbortSignal.timeout(6000) });
+    const j = await r.json(); const q = j && j.quotes && j.quotes[sym];
+    if (!r.ok || !q) v = { why: (j && j.error) ? `Kite quote not available (${j.error})` : 'Kite has no quote for this share' };
+    else {
+      const depth = { bid: q.bid, ask: q.ask, ltp: q.ltp, upper: q.upper_circuit, lower: q.lower_circuit };
+      if (!(q.bid > 0) !== !(q.ask > 0)) depth.oneSided = q.bid > 0 ? 'Buyers only, no sellers' : 'Sellers only, no buyers';
+      if (!(q.bid > 0) && !(q.ask > 0)) v = { why: 'No buy or sell orders in the book right now' }; else v = { depth };
+    }
+  } catch (e) { v = { why: 'The terminal did not answer' }; }
+  depthCache.set(sym, { t: Date.now(), v }); if (depthCache.size > 200) depthCache.delete(depthCache.keys().next().value);
+  return v;
+}
 
 async function load(p) {
   const d = await scr.company(p);
@@ -53,8 +80,14 @@ async function load(p) {
   const pp = near.map((x) => x['Price to Earning']).filter((x) => x > 0 && x < 500);
   o.peerPE = pp.length >= 3 ? Math.round(median(pp) * 10) / 10 : null;
   const sc = scoring.score(o);
+  // Penny-stock risk: its own reading, apart from the score (Phase 4).
+  const nse = d.nse || null;
+  const sv = surveillance.lookup(nse);
+  const dq = await liveDepth(nse);
+  const risk = pennyRisk(o, sv, { beh: ch ? behaviour(ch.Price, ch.Volume) : null, depth: dq.depth, depthWhy: dq.why });
+  risk.live = dq.depth || null;
   const peHist = peh && peh['Price to Earning'] ? { dates: peh['Price to Earning'].map((x) => x[0]), pe: peh['Price to Earning'].map((x) => x[1]), median: medPE } : null;
-  return { data: d, analysis: a, peers, fund, score: sc, peHist, rivals: near.map((x) => x.name), rivalPaths: near.map((x) => x.path), indPESource: row && row.indPE != null ? 'all companies in the industry' : 'the industry’s largest companies' };
+  return { data: d, analysis: a, peers, fund, score: sc, risk, peHist, rivals: near.map((x) => x.name), rivalPaths: near.map((x) => x.path), indPESource: row && row.indPE != null ? 'all companies in the industry' : 'the industry’s largest companies' };
 }
 
 app.get('/api/search', wrap(async (req, res) => {
@@ -106,7 +139,14 @@ function universe() {
     o.val = { Undervalued: 'U', 'Fairly valued': 'F', Overvalued: 'O' }[sc.valuation.verdict] || '';
     o.mos = sc.valuation.iv ? sc.valuation.iv.mos : null;
   }
-  const v = { rows, status: crawl.status(), weights: scoring.WEIGHTS, noData: scoring.NO_DATA_MARK };
+  // Penny risk for every share at ₹100 or under (the exchange flags apply even to unread ones).
+  const RK = { 'NOT ASSESSED': null, LOW: 1, MODERATE: 2, HIGH: 3, REJECT: 4 };
+  for (const o of rows) {
+    if (!(o.price > 0 && o.price <= 100)) continue;
+    const r = pennyRisk(o, surveillance.lookup(/^\d+$/.test(o.s) ? null : o.s));
+    o.risk = RK[r.level]; o.rpts = r.assessed ? r.points : null; o.rwhy = r.hard.length ? r.hard[0].why : '';
+  }
+  const v = { rows, surveillance: surveillance.status(), status: crawl.status(), weights: scoring.WEIGHTS, noData: scoring.NO_DATA_MARK };
   uniCache = { t: Date.now(), v };
   return v;
 }
@@ -142,6 +182,7 @@ app.get('/api/compare', wrap(async (req, res) => {
   res.json({ rows: out, failed });
 }));
 app.get('/api/crawl/status', (req, res) => res.json(crawl.status()));
+app.get('/api/surveillance/status', (req, res) => res.json(surveillance.status()));
 
 const verdictCache = new Map();
 const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
@@ -206,4 +247,4 @@ app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
 app.use((req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 const port = process.env.PORT || 3000;
-app.listen(port, () => { console.log('Fundamentals app on', port); if (process.env.NO_CRAWL !== '1') crawl.schedule(); });
+app.listen(port, () => { console.log('Fundamentals app on', port); if (process.env.NO_CRAWL !== '1') { crawl.schedule(); surveillance.schedule(); } });
