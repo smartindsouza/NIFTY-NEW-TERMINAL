@@ -115,7 +115,10 @@ export function Header() {
     { href: '/research', label: 'Research', icon: Activity },
     { href: '/telegram-signals', label: 'Telegram Auto-Trade', icon: Send },
     { href: '/expiry-skew', label: 'Expiry Skew', icon: Scale },
-    { href: '/fundamentals', label: 'Fundamentals', icon: ScanSearch },
+    // RENAMED EquityLens (16 Dec 2026; Martin: "Rename the fundamentals screen
+    // to EquityLens"). The address stays /fundamentals, so a saved link and the
+    // saved tab order still find it.
+    { href: '/fundamentals', label: 'EquityLens', icon: ScanSearch },
   ];
 
   // Apply the user's saved tab order; any tab not in the saved list (e.g. newly added features) is appended.
@@ -191,10 +194,13 @@ export function Header() {
   // chart and home". Home is now at the right-hand end, nearest the thumb.
   // The pocket round the open tab (BottomBarRelief) finds the tab by measuring
   // it, so it follows the new order with nothing else to change.
-  const primaryHrefs = ['/news', '/institutional-flow', '/journal', '/advanced-chart', '/'];
+  // EQUITYLENS IN FLOW'S PLACE (16 Dec 2026). Martin: "Move this to the
+  // bottom bar and the flow screen [to] the more list". EquityLens takes the
+  // second slot Flow had; Flow joins the More sheet with everything not here.
+  const primaryHrefs = ['/news', '/fundamentals', '/journal', '/advanced-chart', '/'];
   const closeDiagnostics = () => { try { window.dispatchEvent(new CustomEvent('close_diagnostics')); } catch (e) {} };
   const shortLabels: Record<string, string> = {
-    '/': 'Home', '/advanced-chart': 'Chart', '/journal': 'Journal', '/news': 'News', '/institutional-flow': 'Flow',
+    '/': 'Home', '/advanced-chart': 'Chart', '/journal': 'Journal', '/news': 'News', '/fundamentals': 'EquityLens',
   };
   // The journal's second screen (/journal/analysis) is still the Journal tab.
   const isActive = (href: string) => location === href || (href === '/journal' && location.startsWith('/journal/'));

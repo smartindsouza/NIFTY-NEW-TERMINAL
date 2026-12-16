@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fundamentals</title>
+<title>EquityLens</title>
 <meta name="theme-color" content="#272a31">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap">
@@ -386,7 +386,7 @@ function render(payload) {
   LAST = payload;
   const total = myScore(sc);
   charts.forEach((c) => c.destroy()); charts = [];
-  document.title = d.name + ' · Fundamentals';
+  document.title = d.name + ' · EquityLens';
   const t = d.top;
   const range = t['52w High'] && t['Current Price'] ? Math.round((t['Current Price'] / t['52w High'] - 1) * 100) : null;
 

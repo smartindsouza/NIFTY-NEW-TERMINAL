@@ -125,7 +125,7 @@ module.exports = function init({ store, recordFor, surveillance, universe, refre
     else if (op === 'deleteList') { if (W.lists.length <= 1) return { error: 'The last list cannot be deleted' }; W.lists = W.lists.filter((l) => l.id !== b.list); store.touch(); }
     else if (op === 'readAll') { A.items.forEach((x) => { x.read = 1; }); store.touch(); }
     else if (op === 'telegram') { W.telegram = !!b.on; store.touch(); }
-    else if (op === 'test') { const r = await telegram('📊 Fundamentals: this is a test alert. Alerts for your watched stocks will arrive here.'); return Object.assign(view(), { test: r }); }
+    else if (op === 'test') { const r = await telegram('📊 EquityLens: this is a test alert. Alerts for your watched stocks will arrive here.'); return Object.assign(view(), { test: r }); }
     else if (op === 'checkNow') { const r = await check({ fresh: false }); return Object.assign(view(), { checked: r }); }
     else return { error: 'Unknown request' };
     return view();

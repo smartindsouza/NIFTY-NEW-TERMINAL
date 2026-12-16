@@ -183,7 +183,8 @@ export default function App() {
   // are still fetched when first opened, as before.
   useEffect(() => {
     try { if ((navigator as any).connection?.saveData) return; } catch (e) {}
-    const pages = [AdvancedChart, TradeJournal, Dashboard, News, InstitutionalFlow];
+    // EquityLens took Flow's place on the bar (16 Dec 2026), so it is the one warmed up.
+    const pages = [AdvancedChart, TradeJournal, Dashboard, News, Fundamentals];
     let dead = false, i = 0, timer: any = 0;
     const idle = (fn: () => void) => { const ric = (window as any).requestIdleCallback; if (ric) ric(fn, { timeout: 1500 }); else timer = setTimeout(fn, 200); };
     const next = () => { if (dead || i >= pages.length) return; pages[i++].preload(); timer = setTimeout(() => idle(next), 400); };
