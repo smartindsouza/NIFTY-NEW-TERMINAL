@@ -4278,3 +4278,16 @@ html.neu body [data-guard-sheet] > div > div { padding-left: 26px !important; pa
     html.neu body [data-ind-list] > div { padding-right: 6px !important; }
     html.neu body [data-ind-list] > div > button:has(> svg:only-child) { margin-left: 18px; }
 }
+
+/* EACH ROW OF AN INDICATORS LIST IS DRAWN ONCE (16 Dec 2026). Martin, a fourth
+   time, after v734 stopped the charts repainting under a scrolling finger:
+   "It's still slower to scroll in the indicators list". What is left is the
+   drawing of the list itself. It is 26 rows, about 1150pt, which at a phone's
+   three pixels to the point is taller than a browser keeps as one picture, so
+   it is drawn in strips as it is scrolled into view, and since v730 every
+   strip holds a dozen soft shadows (the raised star and gear buttons, the
+   pressed-in marks), the slowest thing there is to draw. Each row is now a
+   layer of its own: drawn once, small, and after that a scroll only moves
+   finished pictures. Scrolling the list 8px a frame in WebKit: 124ms a frame
+   before and 90 after on the chart's list, 84 and 39 on ScalperX's. */
+html.neu body [data-ind-list] > div { will-change: transform; }
