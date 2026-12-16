@@ -251,7 +251,7 @@ th.co.me{color:var(--s1)}
 /* WATCHLIST (Phase 6, 16 Dec 2026): a third view, the star on a stock, alerts. */
 .badge{display:inline-block;min-width:16px;height:16px;line-height:16px;border-radius:99px;background:var(--bad);color:#fff;font-size:10px;font-weight:700;text-align:center;padding:0 4px;margin-left:6px}
 .wrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
-.starrow{flex-wrap:nowrap;margin:14px 0}
+.starrow{flex-wrap:nowrap;margin:0 0 14px}
 .starrow .pick{flex:1;min-width:0;margin-top:0}
 .starrow .pillbtn{flex:none;height:36px;padding:0 18px}
 .al{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)} .al:last-child{border-bottom:0}
@@ -259,7 +259,13 @@ th.co.me{color:var(--s1)}
 .al.new .k{color:#fff;background:var(--acc)}
 .al .nm3{font-weight:700;font-size:13px;cursor:pointer} .al .w{font-size:10px;color:var(--ink2)}
 td.ck{width:26px;padding-right:0} td.ck input{width:16px;height:16px;accent-color:var(--acc)}
-.hdr1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.hdr1{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+/* A GAP UNDER THE NAME ROW (16 Dec 2026). Martin, with the name and the Watch
+   button resting on the exchange line: "Again there's no gap maintained here.
+   Pls remember these rules when designing the UI." The row now keeps 12px to
+   whatever is under it (the exchange line, or the list dropdown), and the
+   name sits centred on the button's height instead of on its top. */
+.hdr1 h1{margin:0}
 /* In the terminal's frame: the page shows through, and room is kept round the
    cards for their shade and glow, which the frame's edge would otherwise cut. */
 body.embed{background:transparent}

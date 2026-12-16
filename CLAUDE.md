@@ -29,6 +29,16 @@ Rules Martin has asked to be followed on every change, not only the one where he
   card is a sub-heading or a raised tile, not another `FolderCard`.
 - **Keep padding inside cards**: nothing touches a card's edge; screens have 16px
   side padding on the phone (`p-4`).
+- **A gap between everything stacked.** Martin, 16 Dec 2026, twice in one
+  afternoon on the Fundamentals stock card: "Keep some gap above and below the
+  watchlist names", then, of the name and Watch button resting on the exchange
+  line: "Again there's no gap maintained here. Pls remember these rules when
+  designing the UI." A row of controls, a heading row, a sub-line, a block of
+  text: each stands at least 12px clear of the one above and below it, and a
+  row of buttons or fields about 14px. Only a label and its own value (Price
+  over ₹13.8) sit close as one item. When adding or moving anything, measure
+  the gaps to its neighbours in a WebKit run (getBoundingClientRect), in every
+  state it has (open and closed, one item and several), not only by eye.
 - **Small fonts** over big ones.
 - **Notifications appear at the top** of the screen and push the content down.
 - **Loading placeholders match the cards** they stand for, in size and position
