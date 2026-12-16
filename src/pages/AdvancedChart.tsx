@@ -17,7 +17,7 @@ import { confluenceSignals, detectSwapSweep, ssIstDay, ssTime, type SsConfluence
 import { detectGiftDivergence, type GiftDiv } from "../lib/giftDivergence";
 import { mergeLiveCandles, archiveFingerprint } from "../lib/liveCandles";
 import { DRAWINGS_KEY, DRAW_COLORS, FIB_LEVELS, parseDrawings, timeToIndex, indexToTime, hitDrawing, anchorsOf, moveAnchor, slideDrawing, textSizePx, isPositionType, positionOutcome, positionTexts, POS_COLORS, type Drawing, type DrawingType, type DrawPoint, type DrawGeom, type AnchorKey, type PosBar, type DrawRect } from "../lib/chartDrawings";
-import { usePageScrollLock, lockPageScroll } from "../lib/scrollLock";
+import { usePageScrollLock, lockPageScroll, holdListOpen, touchMoveGuard, stillCards } from "../lib/scrollLock";
 import { saveOptionList } from "../lib/optionListStore";
 import { loadTa, setTaClock, taStoreStats } from "../lib/taStore";
 import { putClosed, closedBarFixes, lastGridStart } from "../lib/candleSync";
@@ -6611,17 +6611,16 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     try { if (window.innerWidth >= 768) return; } catch (e) { return; }
     const unlockPage = lockPageScroll();           // counted: see ONE LOCK, COUNTED in lib/scrollLock
     const CARDS = '[data-range-sheet],[data-interval-sheet],[data-ind-list],[data-draw-sheet],[data-settings-sheet="open"]';
-    const onMove = (e: TouchEvent) => {
-      const t = e.target as Element | null;
-      const card = t && t.closest ? t.closest(CARDS) as HTMLElement | null : null;
-      if (!card) { if (e.cancelable) e.preventDefault(); return; }
-      let el: HTMLElement | null = t as HTMLElement;
-      while (el && el !== card.parentElement) {
-        if (el.scrollHeight > el.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) return;
-        el = el.parentElement;
-      }
-      if (e.cancelable) e.preventDefault();
-    };
+    // NO LISTENER ON THE MOVES WHILE THE CARD IS UP (16 Dec 2026; see A LIST
+    // THAT SCROLLS UNDER THE FINGER in lib/scrollLock). This used to be a
+    // cancelling touchmove listener on the document that let a drag through
+    // only inside something scrollable in the card; it made every scroll of
+    // the Indicators list wait for the page's code. The same is now said in
+    // CSS when the card opens (stillCards), the layer behind the card is
+    // touch-none as before, and the other cancelling listeners stand down
+    // while the card is up (holdListOpen).
+    const unstill = stillCards(CARDS);
+    const listClosed = holdListOpen();
     // A finger that goes down OUTSIDE the card closes it, and the same finger
     // then drags on: the page must not start moving under it once the card is
     // gone. Two ways a card closes on a touch outside it, and each needs its own
@@ -6645,7 +6644,6 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     const onLift = (e: TouchEvent) => { if (e.touches.length === 0) down = false; };
     const release = () => {
       if (released) return; released = true;
-      document.removeEventListener('touchmove', onMove);
       document.removeEventListener('touchmove', onHeldMove);
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('touchstart', onDown, true);
@@ -6661,14 +6659,13 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     const onHeldLift = (e: TouchEvent) => { if (e.touches.length === 0) release(); };
     const onNewTouch = () => release();
     let timer: any = null;
-    document.addEventListener('touchmove', onMove, { passive: false });
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('touchstart', onDown, true);
     document.addEventListener('touchend', onLift, true);
     document.addEventListener('touchcancel', onLift, true);
     return () => {
+      unstill(); listClosed();
       if (!down) { release(); return; }
-      document.removeEventListener('touchmove', onMove);
       document.addEventListener('touchmove', onHeldMove, { passive: false });
       document.addEventListener('touchend', onHeldLift, true);
       document.addEventListener('touchcancel', onHeldLift, true);
@@ -7181,9 +7178,12 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     const onTouchMove = (ev: TouchEvent) => {
       if ((draggingLineRef.current || exitDragRef.current) && ev.cancelable) ev.preventDefault();
     };
-    document.addEventListener('touchmove', onTouchMove, { passive: false });
-    return () => document.removeEventListener('touchmove', onTouchMove);
+    // Off while a list is open (touchMoveGuard): no line can be dragged then,
+    // and left on it made the lists' scrolling wait for the page's code.
+    return touchMoveGuard(document, onTouchMove);
   }, []);
+  // ScalperX's menu sheet (Range, Indicators, Drawings, Settings) is a list too.
+  useEffect(() => (scalpMenu ? holdListOpen() : undefined), [scalpMenu]);
 
   // The SL/TP lines and their spot mirrors use a document-listener drag (the
   // old R:R box's edges had the same one), for two reasons that broke it: the

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RotateCw } from 'lucide-react';
+import { touchMoveGuard } from '../lib/scrollLock';
 
 // PULL DOWN TO REFRESH (phone chart screen, 17 Nov 2026). Martin, with a picture
 // of Lemonn's spinner at the top of its chart screen: "enable the pull down to
@@ -75,12 +76,14 @@ export function PullRefresh({ rootRef, enabled, onRefresh }: {
       } else { s.pull = 0; setPull(0); }
     };
     el.addEventListener('touchstart', start, { passive: true });
-    el.addEventListener('touchmove', move, { passive: false });
+    // Taken off while a list is open on the page (see lib/scrollLock): there is
+    // nothing to pull then, and it made the list's scrolling wait for this code.
+    const offMove = touchMoveGuard(el, move);
     el.addEventListener('touchend', end, { passive: true });
     el.addEventListener('touchcancel', end, { passive: true });
     return () => {
       el.removeEventListener('touchstart', start);
-      el.removeEventListener('touchmove', move);
+      offMove();
       el.removeEventListener('touchend', end);
       el.removeEventListener('touchcancel', end);
     };
