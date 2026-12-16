@@ -159,7 +159,12 @@ export async function askBiasAi(ai: BiasAi, o: AskOpts): Promise<AskResult> {
   if (ai === 'chatgpt') {
     const j = await post('https://api.openai.com/v1/responses', { authorization: `Bearer ${key}` }, {
       model, instructions: o.system, input: o.user,
-      ...(process.env.BIAS_OPENAI_EFFORT ? { reasoning: { effort: process.env.BIAS_OPENAI_EFFORT } } : {}),
+      // THINKING SET TO HIGH (16 Dec 2026; Martin: "Use thinking to high for
+      // ChatGPT"). With no effort sent, the first real morning note used 32
+      // thinking tokens against Claude's 1,201 and Kimi's 2,206: ChatGPT was
+      // barely thinking, which is no way to judge its accuracy.
+      // BIAS_OPENAI_EFFORT can still change it.
+      reasoning: { effort: process.env.BIAS_OPENAI_EFFORT || 'high' },
       text: { format: { type: 'json_schema', name: o.name, schema: o.schema, strict: true } },
       store: false,
     }, o.timeoutMs, who);

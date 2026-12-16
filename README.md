@@ -70,6 +70,8 @@ answers until the key is there, and the card says so.
 - Railway keys: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `KIMI_API_KEY` (or
   `MOONSHOT_API_KEY`). Optional model names: `BIAS_MODEL` (`claude-sonnet-5-5`), `BIAS_OPENAI_MODEL`
   (`gpt-6.3-astra`), `BIAS_GEMINI_MODEL` (`gemini-pro-latest`), `BIAS_KIMI_MODEL` (`kimi-k3.1-pro`).
+- ChatGPT is asked to think at `high` (`BIAS_OPENAI_EFFORT` changes it): with no level sent it
+  barely thought (32 thinking tokens on the first morning note).
 - Kimi (Moonshot) has no schema mode: it is asked for `json_object` with the schema in words, at
   temperature 1 (the only one its reasoning models accept), and its answer is validated here.
   Its K3 models always think, at full strength unless told otherwise, so `reasoning_effort` is sent
