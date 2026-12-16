@@ -75,15 +75,37 @@ export function biasAiState(db: any) {
   return { chosen, effective, options: BIAS_AIS.map((id) => ({ id, label: AI_LABEL[id], model: aiModel(id), ready: !!aiKey(id), key_name: aiKeyName(id) })) };
 }
 
-/** JSON Schema's `type: [x, "null"]` as `anyOf`, the form Claude's structured outputs take. */
-export function nullableAsAnyOf(s: any): any {
-  if (Array.isArray(s)) return s.map(nullableAsAnyOf);
-  if (!s || typeof s !== 'object') return s;
-  if (Array.isArray(s.type)) {
-    const { type, ...rest } = s;
-    return { ...rest, anyOf: type.map((t: string) => ({ type: t })) };
-  }
-  return Object.fromEntries(Object.entries(s).map(([k, v]) => [k, nullableAsAnyOf(v)]));
+/** THE SCHEMA AS CLAUDE TAKES IT. Claude's structured outputs have no
+ *  `type: [x, "null"]`; a nullable field is `anyOf` with null. And it allows
+ *  only 16 such fields in one schema: the first real morning run answered "400:
+ *  Schemas contains too many parameters with union types (19 ... limit: 16)"
+ *  (the note has 13 levels, 2 gap figures and 4 US figures that may be
+ *  unknown). So the first 12 nullable fields become anyOf and the rest become
+ *  optional instead (plain type, taken out of `required`): a field Claude
+ *  leaves out reads as null everywhere downstream, which is what null meant. */
+export function schemaForClaude(schema: any, maxUnions = 12): any {
+  let unions = 0;
+  const walk = (s: any): any => {
+    if (Array.isArray(s)) return s.map(walk);
+    if (!s || typeof s !== 'object') return s;
+    const out: any = {};
+    const optional: string[] = [];
+    for (const [k, v] of Object.entries(s)) {
+      if (k !== 'properties' || !v || typeof v !== 'object') { out[k] = walk(v); continue; }
+      out.properties = {};
+      for (const [name, prop] of Object.entries(v as Record<string, any>)) {
+        if (prop && Array.isArray(prop.type) && prop.type.includes('null')) {
+          const { type, ...rest } = prop;
+          const real = type.filter((t: string) => t !== 'null');
+          if (unions < maxUnions) { unions++; out.properties[name] = { ...rest, anyOf: [...real.map((t: string) => ({ type: t })), { type: 'null' }] }; }
+          else { optional.push(name); out.properties[name] = { ...rest, type: real.length === 1 ? real[0] : real }; }
+        } else out.properties[name] = walk(prop);
+      }
+    }
+    if (optional.length && Array.isArray(out.required)) out.required = out.required.filter((r: string) => !optional.includes(r));
+    return out;
+  };
+  return walk(schema);
 }
 
 /** The first JSON object in a reply that may be fenced or prefaced (Kimi has no schema mode). */
@@ -119,7 +141,7 @@ export async function askBiasAi(ai: BiasAi, o: AskOpts): Promise<AskResult> {
   if (ai === 'claude') {
     const j = await post('https://api.anthropic.com/v1/messages', { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, {
       model, max_tokens: 16000, system: o.system,
-      output_config: { effort: o.effort || process.env.BIAS_EFFORT || 'medium', format: { type: 'json_schema', schema: nullableAsAnyOf(o.schema) } },
+      output_config: { effort: o.effort || process.env.BIAS_EFFORT || 'medium', format: { type: 'json_schema', schema: schemaForClaude(o.schema) } },
       messages: [{ role: 'user', content: o.user }],
     }, o.timeoutMs, who);
     if (j.stop_reason === 'refusal' || j.stop_reason === 'max_tokens') throw new Error(`Claude stopped early (${j.stop_reason})`);
