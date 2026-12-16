@@ -4267,3 +4267,14 @@ html.neu body [data-guard-sheet] [data-guard-foot] > button:not([data-guard='sav
    which on a sheet with 24px corners left the fields and the switch hard
    against its side. They stand 26px in now, heading, rules and buttons alike. */
 html.neu body [data-guard-sheet] > div > div { padding-left: 26px !important; padding-right: 26px !important; }
+/* Martin, 16 Dec 2026, with a line drawn between the gears and the stars:
+   "Increase the gap between these settings and star icons. Move it closer to
+   the edges of the screen with some padding". A row kept 36px clear at its
+   right, so the star stood well in from the edge with the gear 8px from it,
+   two small targets side by side. The row keeps 6px now, which puts the star
+   near the edge, and the two buttons are 18px apart. Phone widths only; both
+   Indicators lists. */
+@media (max-width: 767px) {
+    html.neu body [data-ind-list] > div { padding-right: 6px !important; }
+    html.neu body [data-ind-list] > div > button:has(> svg:only-child) { margin-left: 18px; }
+}
