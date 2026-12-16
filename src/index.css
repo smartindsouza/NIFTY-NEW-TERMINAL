@@ -4055,6 +4055,7 @@ html.neu body :is(
     [data-interval-sheet],
     [data-ind-list]:not(.scalp-menu-list),
     [data-draw-sheet]:not(.scalp-menu-rows),
+    [data-settings-sheet='open']:not(.scalp-menu-rows),
     [data-strategy-sheet],
     [data-index-menu],
     [data-opt-menu],
@@ -4071,7 +4072,7 @@ html.neu body :is(
     box-shadow: 6px 6px 14px var(--neu-shade), -5px -5px 12px var(--neu-glow) !important;
 }
 html.neu body :is(
-    [data-interval-sheet], [data-ind-list]:not(.scalp-menu-list), [data-draw-sheet]:not(.scalp-menu-rows), [data-strategy-sheet],
+    [data-interval-sheet], [data-ind-list]:not(.scalp-menu-list), [data-draw-sheet]:not(.scalp-menu-rows), [data-settings-sheet='open']:not(.scalp-menu-rows), [data-strategy-sheet],
     [data-index-menu], [data-opt-menu], [data-scalp='index-menu'], [data-chain-menu], [data-chip-menu-list], [data-desk='breaker-tf-menu']
 ) > :is(button, div),
 html.neu body [data-scalp-pill-menu] [data-scalp-pill-row] {
@@ -4084,5 +4085,42 @@ html.neu body [data-scalp-pill-menu] [data-scalp-pill-row]:has(> button.text-pri
 html.neu body [data-chain-menu] > button.font-semibold {
     background: transparent !important;
     color: var(--primary) !important;
+    box-shadow: inset 2px 2px 5px var(--neu-shade), inset -2px -2px 5px var(--neu-glow) !important;
+}
+
+/* THE TWO LEFT OUT (16 Dec 2026). Martin, with pictures of the chart's
+   Settings list (Trade guard, SL & TP) and of ScalperX's menu sheet: "These
+   are the lists left out without neumorphism". The Settings list is in the
+   rule above now. The sheet I had left alone as "a sheet, not a list"; it was
+   drawn to Lemonn's measurements (hairline boxes round every tile and row,
+   12.6pt apart), which is the one flat thing left on a raised screen. Its
+   sizes and places stay; the hairlines go:
+   - the sheet has no line along its top, and the rail none down its side;
+   - a tile is a raised button, and the open one is pressed in, in the accent;
+   - a row is a plain row with the list design's 11px corners, 2px apart
+     instead of 12.6 now that no boxes need the room, and a chosen one (Range)
+     is pressed in. */
+html.neu body [data-scalp-menu] > div:last-child { border-top: 0 !important; box-shadow: 0 -6px 16px var(--neu-shade) !important; }
+html.neu body [data-scalp-menu] [data-menu-rail] { border-right: 0 !important; gap: 14px !important; }
+html.neu body [data-scalp-menu] [data-menu-tile] {
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: var(--card) !important;
+    color: var(--foreground) !important;
+    box-shadow: 4px 4px 9px var(--neu-shade), -4px -4px 9px var(--neu-glow) !important;
+}
+html.neu body [data-scalp-menu] [data-menu-tile][aria-pressed='true'] {
+    color: var(--primary) !important;
+    box-shadow: inset 3px 3px 6px var(--neu-shade), inset -3px -3px 6px var(--neu-glow) !important;
+}
+html.neu body [data-scalp-menu] :is(.scalp-menu-list, .scalp-menu-rows) { gap: 2px !important; }
+html.neu body [data-scalp-menu] :is(.scalp-menu-list > div, .scalp-menu-rows > button) {
+    border: 0 !important;
+    border-radius: 11px !important;
+    min-height: 42px;
+}
+html.neu body [data-scalp-menu] .scalp-menu-rows > button { height: 42px !important; }
+html.neu body [data-scalp-menu] .scalp-menu-rows > button.text-primary {
+    background: transparent !important;
     box-shadow: inset 2px 2px 5px var(--neu-shade), inset -2px -2px 5px var(--neu-glow) !important;
 }
