@@ -4262,3 +4262,8 @@ html.neu body [data-guard-sheet] [data-guard-foot] > button:not([data-guard='sav
     background: var(--card) !important;
     box-shadow: 4px 4px 9px var(--neu-shade), -4px -4px 9px var(--neu-glow) !important;
 }
+/* Martin, 16 Dec 2026, with both sides of the Trade guard sheet marked:
+   "Increase the padding at the edges". The sheet's contents stood 16px in,
+   which on a sheet with 24px corners left the fields and the switch hard
+   against its side. They stand 26px in now, heading, rules and buttons alike. */
+html.neu body [data-guard-sheet] > div > div { padding-left: 26px !important; padding-right: 26px !important; }
