@@ -79,7 +79,18 @@ export async function dhanToken(): Promise<string> {
     try { tok = await minting; saveTok(tok); lastError = ''; return tok.token; }
     catch (e: any) { lastError = e?.message || String(e); if (!env('DHAN_ACCESS_TOKEN')) throw e; }
   }
-  if (env('DHAN_ACCESS_TOKEN')) { tok = { token: env('DHAN_ACCESS_TOKEN'), expiresAt: Date.now() + 3600e3, source: 'env' }; return tok.token; }
+  // THE FALLBACK TOKEN IS HELD BRIEFLY WHEN THE APP CAN MAKE ITS OWN (16 Dec
+  // 2026). DHAN_ACCESS_TOKEN is a 24-hour token pasted into Railway weeks ago,
+  // so by now it is dead. When one TOTP login was refused ("Token can be
+  // generated once every 2 minutes") the app fell back to it and kept it for
+  // an hour, and every Dhan call in that hour answered 401 — found when the
+  // expired-option history would not load for a backtest, with Dhan last
+  // working on 12 Dec. With PIN + TOTP set, the fallback now lasts 2.5 minutes
+  // (just past Dhan's two-minute limit on logins), after which the app logs
+  // in again. With no PIN + TOTP it is the only token there is, and is kept
+  // the hour as before. ("fresh" needs 10 minutes of life left, hence 12.5.)
+  const canMint = !!(env('DHAN_PIN') && env('DHAN_TOTP_SECRET') && env('DHAN_CLIENT_ID'));
+  if (env('DHAN_ACCESS_TOKEN')) { tok = { token: env('DHAN_ACCESS_TOKEN'), expiresAt: Date.now() + (canMint ? 12.5 * 60e3 : 3600e3), source: 'env' }; return tok.token; }
   throw new Error('Dhan is not set up: add DHAN_CLIENT_ID and either DHAN_PIN + DHAN_TOTP_SECRET or DHAN_ACCESS_TOKEN in Railway.');
 }
 
