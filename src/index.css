@@ -4299,3 +4299,11 @@ html.neu body [data-ind-list] > div { will-change: transform; }
    the list design above and does not scroll; the box inside it scrolls and
    has a layer of its own, as ScalperX's has. */
 html.neu body [data-ind-card] [data-ind-scroll] { will-change: transform; }
+
+/* Drawings and Strategy cut nothing to their round corners (16 Dec 2026; see
+   THE OTHER THREE CARDS, BUILT AS THE INDICATORS CARD IS in AdvancedChart).
+   The list design above stands their rows 6px inside the card with 11px
+   corners of their own, so nothing reaches the card's corners to be cut. */
+@media (max-width: 767px) {
+    html.neu body :is([data-strategy-sheet], [data-draw-sheet]:not(.scalp-menu-rows)) { overflow: visible !important; }
+}

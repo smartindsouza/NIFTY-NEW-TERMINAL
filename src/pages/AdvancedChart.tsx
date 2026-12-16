@@ -6700,6 +6700,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   useEffect(() => {
     if (!rrMenuOpen) return;
     const onDown = (ev: MouseEvent | TouchEvent) => {
+      // The phone's card is drawn on the page's body, outside this element: a touch inside it is not "outside".
+      if ((ev.target as Element | null)?.closest?.('[data-draw-sheet]')) return;
       if (rrMenuRef.current && !rrMenuRef.current.contains(ev.target as Node)) setRrMenuOpen(false);
     };
     document.addEventListener('mousedown', onDown);
@@ -18891,7 +18893,19 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                 <span data-squircle="phone" data-bar-sq="" style={{ ['--sq' as string]: '54px' }} className="relative"><StrategyIcon size={18} />{jodiState && <span data-bar="strategy-dot" className="absolute -top-0.5 -right-1.5 h-2 w-2 rounded-full bg-primary" />}</span>
                 <span data-bar-label="" className="text-[10px] leading-none font-medium text-muted-foreground">Strategy</span>
               </button>
-              {strategyOpen && (
+              {/* THE OTHER THREE CARDS, BUILT AS THE INDICATORS CARD IS (16 Dec 2026).
+                  Martin, once the Indicators list scrolled smoothly: "Do the same
+                  rebuild for the Drawings, Settings and Strategy lists". Each was
+                  drawn inside the row of chart buttons, and Drawings and Strategy cut
+                  their rows to the card's round corners. On a phone each card is now
+                  an element on the page's body, as ScalperX's sheet and the Indicators
+                  card are, and cuts nothing (the neumorphic rule in index.css: the
+                  rows stand 6px inside the card with corners of their own). None of
+                  the three is long enough to scroll, so none has an inner box; one
+                  that grows gets the Indicators card's. Rows, handlers and the layer
+                  that closes each card are the same code, in the same place in the
+                  React tree. */}
+              {strategyOpen && <MenuPortal to={isPhoneChart() ? document.body : null}>
                 <>
                   <div className="touch-none fixed inset-0 z-[88]" aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); sheetClosedAtRef.current = Date.now(); setStrategyOpen(false); }} />
                   <div data-strategy-sheet="" className="fixed inset-x-2 bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] z-[90] bg-card border border-foreground/15 dark:border-white/10 rounded-xl shadow-2xl overflow-hidden">
@@ -18928,7 +18942,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                     </button>
                   </div>
                 </>
-              )}
+              </MenuPortal>}
             </div>
           )}
           {/* Desktop: an icon until clicked. Mobile: unchanged — the field is
@@ -19002,7 +19016,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                 // the button — the tool bar is at the top of the chart there, and the
                 // old two-item menu opened upwards, off the top of the page; seven
                 // rows would have left only the last of them on screen.
-                <MenuPortal to={menuTo('drawings')}>
+                <MenuPortal to={menuTo('drawings') || (isPhoneChart() ? document.body : null)}>
                 <div data-draw-sheet="" className={menuTo('drawings') ? 'scalp-menu-rows' : 'fixed md:absolute inset-x-2 md:inset-x-auto bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] md:bottom-auto md:top-full md:mt-2 md:right-0 z-[90] md:w-60 bg-card border border-foreground/15 dark:border-white/10 rounded-xl md:rounded-lg shadow-2xl md:shadow-xl overflow-hidden'}>
                   <div className="px-3 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Drawing Tools</div>
                   {tools.map((t) => (
@@ -20013,7 +20027,11 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             <div className="touch-none md:hidden fixed inset-0 z-[88]" aria-hidden="true"
               onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); settingsClosedAtRef.current = Date.now(); setPhoneSettingsOpen(false); }} />
           )}
-          <MenuPortal to={menuTo('settings')}>
+          {/* On a phone the sheet lives on the page's body whether it is open or not
+              (hidden while closed), so opening it does not move its buttons to a new
+              parent and start them afresh: the Trade guard among them holds its own
+              open dialog. */}
+          <MenuPortal to={menuTo('settings') || (!isPane && isPhoneChart() ? document.body : null)}>
           <div data-settings-sheet={phoneSettingsOpen ? 'open' : 'closed'}
             className={menuTo('settings') ? 'scalp-menu-rows flex flex-col items-stretch' : `${phoneSettingsOpen && !isPane
               ? 'max-md:flex max-md:fixed max-md:inset-x-2 max-md:bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] max-md:z-[90] max-md:flex-col max-md:items-stretch max-md:gap-0 max-md:max-w-none max-md:overflow-visible max-md:rounded-xl max-md:border max-md:border-foreground/15 max-md:dark:border-white/10 max-md:bg-card max-md:p-1.5 max-md:shadow-2xl'
