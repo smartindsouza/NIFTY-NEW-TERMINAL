@@ -133,6 +133,9 @@ export function registerMorningBias(app: any, deps: {
       schema: MORNING_SCHEMA, name: 'morning_bias', timeoutMs: Number(process.env.BIAS_MORNING_TIMEOUT_S || 100) * 1000,
     });
     const seconds = Math.round((Date.now() - t0) / 1000);
+    // An unknown "driver" has come back as the word "null" (Claude, first live
+    // run: the field is optional there, see schemaForClaude). It is no driver.
+    if (out?.us30 && /^(null|none|n\/a|unknown)?$/i.test(String(out.us30.driver ?? '').trim())) out.us30.driver = null;
     const note = { ...base, ...out, model, status: 'ok', error: null };
     const author = biasAuthor(model);
     // "Claude wrote it because ChatGPT has no key" is said in the answer, so the
