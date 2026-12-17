@@ -4307,3 +4307,19 @@ html.neu body [data-ind-card] [data-ind-scroll] { will-change: transform; }
 @media (max-width: 767px) {
     html.neu body :is([data-strategy-sheet], [data-draw-sheet]:not(.scalp-menu-rows)) { overflow: visible !important; }
 }
+
+/* No scroll bar on the Indicators list (17 Dec 2026). Martin: "Also disable
+   the scroll indicator in the indicators list in all the charts". The list
+   still scrolls by finger, wheel and trackpad; only the bar is hidden. Three
+   boxes can scroll it: the list itself (desktop, and the older phone list),
+   the box inside the chart's phone card, and ScalperX's menu body while it
+   shows Indicators. Spot and option charts use the same three. */
+:is([data-ind-list], [data-ind-scroll], [data-scalp-menu] [data-menu-body='indicators']) {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+:is([data-ind-list], [data-ind-scroll], [data-scalp-menu] [data-menu-body='indicators'])::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
