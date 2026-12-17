@@ -33,7 +33,17 @@ type Payload = {
 };
 
 const INDEX_CHIPS = ['Nifty 50', 'Sensex', 'Nifty Bank', 'Nifty Financial Services', 'Nifty Midcap 50', 'Nifty 100', 'Nifty 500'] as const;
-const SECTOR_CHIPS = ['Auto', 'Banks', 'Metals', 'Finance', 'IT', 'Pharma', 'FMCG', 'Energy', 'Oil & Gas', 'Realty', 'Media', 'PSU Banks', 'Pvt Banks', 'Healthcare', 'Consumer Durables'] as const;
+// ALL SECTORS (17 Dec 2026). Martin: "I need an option where the future heat
+// map shows the overall sector wise map for all 16 sectors. Currently it shows
+// a filter for the heatmap for companies in individual sector." Then: "You
+// can add an all option in the list when I select sector in the filter list".
+// So the Sector list opens with "All": one tile a sector instead of one a stock (the
+// list then holds 16 entries, the overview and the 15 sectors). A sector's tile
+// is the plain average of its stock futures (each stock counts the same; the
+// feed carries no weights): the day's change on Price, the OI change and the
+// build-up of those two averages on OI.
+export const ALL_SECTORS = 'All';
+const SECTOR_CHIPS = [ALL_SECTORS, 'Auto', 'Banks', 'Metals', 'Finance', 'IT', 'Pharma', 'FMCG', 'Energy', 'Oil & Gas', 'Realty', 'Media', 'PSU Banks', 'Pvt Banks', 'Healthcare', 'Consumer Durables'] as const;
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "23 Nov 2026" — written out by hand, as en-GB now spells September "Sept". */
@@ -88,14 +98,51 @@ export function greenCount(rows: Row[], view: 'Price' | 'OI'): { green: number; 
   return { green, total: rows.length };
 }
 
+const mean = (vs: (number | null)[]): number | null => {
+  const ok = vs.filter((v): v is number => v !== null && Number.isFinite(v));
+  return ok.length ? +(ok.reduce((a, b) => a + b, 0) / ok.length).toFixed(2) : null;
+};
+
+export type SectorRow = Row & { n: number; up: number };
+
+/** One row a sector: the averages of its members' futures (see ALL SECTORS). */
+export function sectorRows(groups: Group[], rows: Row[]): SectorRow[] {
+  const by = new Map(rows.map((r) => [r.s, r]));
+  const out: SectorRow[] = [];
+  for (const g of groups) {
+    const mine = g.symbols.map((s) => by.get(s)).filter((r): r is Row => !!r);
+    if (!mine.length) continue;
+    out.push({
+      s: g.name, p: 0, oi: null, n: mine.length,
+      up: mine.filter((r) => r.c !== null && r.c >= 0).length,
+      c: mean(mine.map((r) => r.c)), oc: mean(mine.map((r) => r.oc)),
+    });
+  }
+  return out;
+}
+
 const pct = (v: number | null) => (v === null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`);
 const rupees = (v: number) => '₹' + v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function Tile({ r, view }: { r: Row; view: 'Price' | 'OI' }) {
+function Tile({ r, view }: { r: Row | SectorRow; view: 'Price' | 'OI' }) {
   const b = view === 'OI' ? buildUp(r.c, r.oc) : null;
   const tone = view === 'OI' ? (b ? b.tone : '#262626') : priceTone(r.c);
   const line2 = view === 'OI' ? pct(r.oc) : pct(r.c);
-  const line3 = view === 'OI' ? (b ? b.label : '') : rupees(r.p);
+  // A sector's third line on Price is how many of its stocks are up, in place
+  // of a price (a sector has none).
+  const sec = 'n' in r;
+  const line3 = view === 'OI' ? (b ? b.label : '') : sec ? `${r.up}/${r.n} up` : rupees(r.p);
+  if (sec) {
+    // The sector's name may take two lines ("Consumer Durables" does not fit
+    // one in a phone's tile); the rest is the stock tile's.
+    return (
+      <div data-heatmap-sector={r.s} className="aspect-square min-w-0 rounded-[12px] px-1 flex flex-col items-center justify-center gap-[3px] text-white text-center" style={{ background: tone }}>
+        <div className="max-w-full text-[11px] leading-[14px] font-bold line-clamp-2 break-words">{r.s}</div>
+        <div className="max-w-full text-[12px] leading-4 font-semibold whitespace-nowrap overflow-hidden text-ellipsis">{line2}</div>
+        <div className="max-w-full text-[10px] leading-[13px] font-medium whitespace-nowrap overflow-hidden text-ellipsis opacity-90">{line3}</div>
+      </div>
+    );
+  }
   // SMALLER, ROUNDED, APART (11 Dec 2026). Martin: "Reduce the size of each
   // square and make the edges rounded and keep some gap between them." The
   // tiles were Upstox's 119pt-tall blocks, three a row, edge to edge with a 1pt
@@ -167,18 +214,24 @@ export function FuturesHeatmap() {
     placeholderData: keepPreviousData,
   });
 
-  const rows = useMemo(() => {
+  const allSectors = mode === 'Sector' && chip === ALL_SECTORS;
+  const rows = useMemo<(Row | SectorRow)[]>(() => {
     if (!data || !data.ok) return [];
-    const groups = mode === 'Index' ? data.index : data.sector;
-    const g = groups.find((x) => x.name === chip);
-    const keep = new Set(g ? g.symbols : []);
     const key = (r: Row) => (view === 'OI' ? r.oc : r.c);
-    return data.rows.filter((r) => keep.has(r.s)).sort((a, b) => {
+    let list: (Row | SectorRow)[];
+    if (allSectors) list = sectorRows(data.sector, data.rows);
+    else {
+      const groups = mode === 'Index' ? data.index : data.sector;
+      const g = groups.find((x) => x.name === chip);
+      const keep = new Set(g ? g.symbols : []);
+      list = data.rows.filter((r) => keep.has(r.s));
+    }
+    return list.sort((a, b) => {
       const x = key(a), y = key(b);
       if (x === null || y === null) return x === null ? (y === null ? 0 : 1) : -1;
       return y - x;
     });
-  }, [data, mode, chip, view]);
+  }, [data, mode, chip, view, allSectors]);
 
   const expiry = data?.expiry || asked;
   const tally = greenCount(rows, view);
@@ -231,7 +284,7 @@ export function FuturesHeatmap() {
           are green, red when fewer than half, plain at exactly half. */}
       {data && data.ok && rows.length ? (
         <div data-heatmap-tally={`${tally.green}/${tally.total}`} className="mt-3 text-center text-[12px] leading-4 font-semibold text-muted-foreground">
-          <span className={tally.green * 2 > tally.total ? 'text-emerald-400' : tally.green * 2 < tally.total ? 'text-rose-400' : 'text-foreground'}>{tally.green}</span> out of {tally.total} green
+          <span className={tally.green * 2 > tally.total ? 'text-emerald-400' : tally.green * 2 < tally.total ? 'text-rose-400' : 'text-foreground'}>{tally.green}</span> out of {tally.total}{allSectors ? ' sectors' : ''} green
         </div>
       ) : null}
       <div className="mt-3">
