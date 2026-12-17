@@ -47,6 +47,14 @@ Rules Martin has asked to be followed on every change, not only the one where he
   or stacked: at least 10px apart side by side and 12px between rows, so each
   shape's shadow stands clear of the next. Grids and wraps of them use `gap-3`
   (or `gap-x-2.5 gap-y-3`), never `gap-1`/`gap-1.5`. Measure both directions.
+- **20px between boxes inside a card.** Martin, 17 Dec 2026, with red lines
+  between the Today's bias card's morning note, level tiles and key zone rows:
+  "Always maintain a gap between cards at the top, bottom and sides". At 12px
+  the raised boxes' shadows nearly met. Boxes in a card (tiles, notes, rows of
+  a list drawn as boxes) stand 20px apart, above, below and beside
+  (`space-y-5`, `gap-5`), and the body's first box 20px under the line above
+  it. Where 20px leaves a tile too narrow for its value, use fewer columns, not
+  a smaller gap.
 - **Small fonts** over big ones.
 - **Notifications appear at the top** of the screen and push the content down.
 - **Loading placeholders match the cards** they stand for, in size and position

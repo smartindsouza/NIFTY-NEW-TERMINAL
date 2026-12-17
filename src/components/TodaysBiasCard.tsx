@@ -61,7 +61,7 @@ function OvernightCues({ c }: { c: NonNullable<BiasRecord['cues']> }) {
   const verdict = cueVerdict(g?.change_pts, n?.gap_pts);
   const groups: ['US' | 'Asia', string][] = [['US', 'US, last night'], ['Asia', 'Asia, this morning']];
   return (
-    <div data-bias-cues="" className="space-y-3">
+    <div data-bias-cues="" className="space-y-5">
       <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Overnight cues</div>
       {g && (
         <div className="rounded-lg bg-muted/40 px-2.5 py-1.5 text-xs space-y-0.5">
@@ -87,8 +87,8 @@ function OvernightCues({ c }: { c: NonNullable<BiasRecord['cues']> }) {
         if (!ms.some((m) => m.change_pct != null)) return null;
         return (
           <div key={region}>
-            <div className="text-[10px] text-muted-foreground mb-1.5">{title}</div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="text-[10px] text-muted-foreground mb-3">{title}</div>
+            <div className="grid grid-cols-3 gap-5">
               {ms.map((m) => (
                 <div key={m.key} className="min-w-0 rounded-lg bg-muted/40 px-2.5 py-1.5">
                   <div className="text-[10px] uppercase tracking-wider text-muted-foreground truncate">{m.label}</div>
@@ -213,7 +213,7 @@ function TrackRecord({ today }: { today: BiasRecord | null }) {
   if (!rows.length) return null;
   const by = today && today.status === 'ok' ? biasAuthor(today.model) : null;
   return (
-    <div data-bias-score="" className="space-y-3">
+    <div data-bias-score="" className="space-y-5">
       <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
         Track record{by ? <span className="font-medium normal-case tracking-normal"> · today's note by {by}</span> : null}
       </div>
@@ -243,7 +243,7 @@ function Details({ r }: { r: BiasRecord }) {
     ['CPR pivot', L.cpr_pivot], ['CPR TC', L.cpr_tc], ['CPR BC', L.cpr_bc],
   ];
   return (
-    <div className="space-y-3">
+    <div className="space-y-5">
       {r.summary && <p className="text-sm leading-relaxed whitespace-pre-line text-foreground/90">{r.summary}</p>}
       {r.factors?.some((f) => f.note) && (
         <ul className="space-y-1">
@@ -270,7 +270,7 @@ function Details({ r }: { r: BiasRecord }) {
         </div>
       )}
       {extra.some(([, v]) => v !== null && v !== undefined) && (
-        <div className="grid grid-cols-4 md:grid-cols-8 gap-3">
+        <div className="grid grid-cols-3 md:grid-cols-8 gap-5">
           {extra.map(([k, v]) => <Level key={k} label={k} value={v} />)}
         </div>
       )}
@@ -444,14 +444,19 @@ export function TodaysBiasCard() {
         onClick={() => setCollapsed((c) => !c)}
         aria-expanded={!collapsed}
         title={collapsed ? 'Show the full bias' : 'Hide the details'}
-        className="no-pill relative w-full flex items-start gap-2 px-4 md:px-5 pb-2.5 text-left">
+        className={cn('no-pill relative w-full flex items-start gap-2 px-4 md:px-5 text-left', collapsed ? 'pb-2.5' : 'pb-5')}>
         {stale && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold text-muted-foreground">{dayLabel(rec!.date)}</span>}
         {warn && <TriangleAlert size={13} className="shrink-0 mt-[3px] text-primary" />}
         <span data-bias-headline="" className={cn('min-w-0 flex-1 text-sm leading-5 min-h-5', collapsed && 'truncate')}>{title}</span>
       </button>
 
+      {/* 20PX BETWEEN THE BOXES (17 Dec 2026). Martin, with red lines under
+          the headline, between the morning note, the level tiles and the key
+          zone rows: "Always maintain a gap between cards at the top, bottom
+          and sides". At 12px their shadows nearly met. Every box in the body
+          now stands 20px from the next, above, below and beside. */}
       {!collapsed && (
-        <div className="relative px-4 md:px-5 pb-4 space-y-3">
+        <div className="relative px-4 md:px-5 pb-4 space-y-5">
           {rev && (
             <div className="rounded-lg bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
               <span className="font-semibold text-foreground/80">Morning note, {time12IST(rec!.generated_at)} ({rev.from}{rec!.confidence ? `, ${rec!.confidence}` : ''}):</span> {rec!.headline}
@@ -474,7 +479,7 @@ export function TodaysBiasCard() {
               {/* PLAIN NAMES (11 Dec 2026). Martin: "make the morning bias simple to
                   understand" — "Trigger", "Invalidation", "Next ref" and "OR" were
                   trader's shorthand. Same five numbers, said as what they mean. */}
-              <div data-bias-levels="" className="grid grid-cols-3 md:grid-cols-5 gap-3">
+              <div data-bias-levels="" className="grid grid-cols-3 md:grid-cols-5 gap-5">
                 <Level label="Confirms past" value={rec!.levels?.trigger} tone={rev ? undefined : tone!.text} />
                 <Level label="Wrong past" value={rec!.levels?.invalidation} />
                 <Level label="Next target" value={rec!.levels?.next_reference} />
@@ -485,7 +490,7 @@ export function TodaysBiasCard() {
                   names — "can you add this to the morning bias as well so that the
                   important levels are mentioned". Floors in green, ceilings in red. */}
               {(rec!.zones?.length ?? 0) > 0 && (
-                <div data-bias-zones="" className="space-y-3">
+                <div data-bias-zones="" className="space-y-5">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Key zones</div>
                   {rec!.zones!.map((z, i) => (
                     <div key={i} className="flex items-start gap-2 rounded-lg bg-muted/40 px-2.5 py-1.5 text-xs">
