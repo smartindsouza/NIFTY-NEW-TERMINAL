@@ -349,7 +349,7 @@ export function TodaysBiasCard() {
   if (isLoading) title = <LoadingBars variant="line" label="Loading today's bias" />;
   else if (isError) title = <span className="text-muted-foreground">Bias unavailable — could not reach the terminal.</span>;
   else if (!rec) title = <span className="text-muted-foreground">Awaiting 9:32 bias…</span>;
-  else if (rev) title = <span data-bias-reversed="" className="font-semibold">Reversed to {rev.to} at {time12IST(rev.at)} — NIFTY's 15-min candle closed {fmtLevel(rev.close)}, {rev.to === 'bullish' ? 'above' : 'below'} the morning's invalidation level {fmtLevel(rev.level)}.</span>;
+  else if (rev) title = <span data-bias-reversed="" className="font-semibold">Reversed to {rev.to} — NIFTY's 15-min candle closed {fmtLevel(rev.close)}, {rev.to === 'bullish' ? 'above' : 'below'} the morning's invalidation level {fmtLevel(rev.level)}.</span>;
   else title = <span className={cn('font-semibold', (stale || warn) && 'text-muted-foreground')}>{rec.headline}</span>;
 
   // On the accent tab, in the tab's own white. A span with role=button like
@@ -390,8 +390,12 @@ export function TodaysBiasCard() {
       // under the headline, with the open / close arrow; the whole headline
       // still opens and closes the card, so the arrow went, and with it the
       // line, and the closed card is one line of text under its tabs.
+      // THE REVERSAL TIME ON THE TAB (17 Dec 2026). Martin: "change the time to
+      // the reversed time instead of showing it in the text". On a reversed day
+      // the tab shows when it reversed, and the line under it no longer says
+      // "at 11:00 AM"; the morning note's own time stays in its box below.
       title={rec && !stale
-        ? <span data-bias-time-tab="" className="inline-flex items-baseline gap-2 min-w-0"><span className="truncate">Today's bias</span><span className="shrink-0 text-[11px] font-mono font-medium text-muted-foreground" title={`Received ${rec.received_at}`}>{hhmmIST(rec.received_at)}</span></span>
+        ? <span data-bias-time-tab="" className="inline-flex items-baseline gap-2 min-w-0"><span className="truncate">Today's bias</span><span className="shrink-0 text-[11px] font-mono font-medium text-muted-foreground" title={rev ? `Reversed at ${time12IST(rev.at)}` : `Received ${rec.received_at}`}>{hhmmIST(rev ? rev.at : rec.received_at)}</span></span>
         : "Today's bias"}
       icon={<Compass size={15} />}
       // REFRESH ON THE TAB, BEFORE THE WORD (16 Dec 2026). Martin: "Move the
@@ -412,15 +416,19 @@ export function TodaysBiasCard() {
           words to a line. Now the headline has the row to itself (one
           truncated line closed, all of it open), and the line under it holds
           the small badges, the time and the open / close arrow. */}
+      {/* THE REVERSED BADGE ON A LINE OF ITS OWN (17 Dec 2026). Martin: "move
+          the reversed badge below the Today's bias title on the tab". It sat
+          left of the headline and pushed the text in; now it stands under the
+          title, 12px above the headline, which has the full width. */}
       <button
         onClick={() => setCollapsed((c) => !c)}
         aria-expanded={!collapsed}
         title={collapsed ? 'Show the full bias' : 'Hide the details'}
-        className="no-pill relative w-full flex items-start gap-2 px-4 md:px-5 pb-2.5 text-left">
-        {rev && live && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold uppercase text-muted-foreground">Reversed</span>}
+        className={cn('no-pill relative w-full flex px-4 md:px-5 pb-2.5 text-left', rev && live ? 'flex-col items-start gap-3' : 'items-start gap-2')}>
+        {rev && live && <span data-bias-reversed-badge="" className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold uppercase text-muted-foreground">Reversed</span>}
         {stale && <span className="shrink-0 px-1.5 py-0.5 rounded border border-border text-[10px] font-bold text-muted-foreground">{dayLabel(rec!.date)}</span>}
         {warn && <TriangleAlert size={13} className="shrink-0 mt-[3px] text-primary" />}
-        <span data-bias-headline="" className={cn('min-w-0 flex-1 text-sm leading-5 min-h-5', collapsed && 'truncate')}>{title}</span>
+        <span data-bias-headline="" className={cn('min-w-0 text-sm leading-5 min-h-5', rev && live ? 'w-full' : 'flex-1', collapsed && 'truncate')}>{title}</span>
       </button>
 
       {!collapsed && (
