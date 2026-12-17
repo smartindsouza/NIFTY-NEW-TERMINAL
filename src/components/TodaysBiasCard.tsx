@@ -402,14 +402,21 @@ export function TodaysBiasCard() {
       // in the 64px of tab above the body, about 12px clear of it. The icon
       // moves into the title row so it stays beside the name, not between the
       // two lines.
+      // THE TITLE STAYS LOW (17 Dec 2026). Martin, with v758: "Bring the
+      // today's bias title text slightly down. Due to the reversed badge below
+      // it, it has moved upward". Centring the pair lifted the title about 9px.
+      // The pair now starts 14px down with 2px between its lines and a 15px
+      // badge, so the title sits about 2px above where it is on other days and
+      // the badge ends about 6px clear of the body. (A transform would be cut:
+      // the tab's span hides what overflows it.)
       title={rec && !stale
         ? (() => {
             const nameTime = <span data-bias-time-tab="" className="inline-flex items-baseline gap-2 min-w-0"><span className="truncate">Today's bias</span><span className="shrink-0 text-[11px] font-mono font-medium text-muted-foreground" title={rev ? `Reversed at ${time12IST(rev.at)}` : `Received ${rec.received_at}`}>{hhmmIST(rev ? rev.at : rec.received_at)}</span></span>;
             if (!rev) return nameTime;
             return (
-              <span data-bias-tab-stack="" className="flex flex-col items-start gap-1 min-w-0">
+              <span data-bias-tab-stack="" className="flex flex-col items-start gap-0.5 pt-[14px] min-w-0">
                 <span className="inline-flex items-center gap-2 min-w-0 leading-5"><Compass size={15} />{nameTime}</span>
-                <span data-bias-reversed-badge="" className="shrink-0 px-1.5 py-[3px] rounded border border-border text-[9px] leading-none font-bold uppercase tracking-wide text-muted-foreground">Reversed</span>
+                <span data-bias-reversed-badge="" className="shrink-0 px-1.5 py-[2px] rounded border border-border text-[9px] leading-none font-bold uppercase tracking-wide text-muted-foreground">Reversed</span>
               </span>
             );
           })()
