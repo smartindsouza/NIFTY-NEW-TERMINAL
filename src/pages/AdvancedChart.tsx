@@ -19070,7 +19070,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               <>
                 <div className="touch-none md:hidden fixed inset-0 z-[88]" aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); sheetClosedAtRef.current = Date.now(); setTfOpen(false); }} />
                 <div data-interval-sheet="bar" className="md:hidden fixed right-4 w-[62px] bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+var(--chart-bar-h,3.25rem)+8px)] z-[90] bg-card border border-foreground/15 dark:border-white/10 rounded-xl shadow-2xl overflow-hidden">
-                  {([['1', '1m'], ['5', '5m'], ['15', '15m'], ['60', '1h'], ['240', '4h'], ['1440', '1D'], ['10080', '1W'], ['43200', '1M']] as const).map(([k, label]) => (
+                  {([['43200', '1M'], ['10080', '1W'], ['1440', '1D'], ['240', '4h'], ['60', '1h'], ['15', '15m'], ['5', '5m'], ['1', '1m']] as const).map(([k, label]) => (
                     <button key={k} type="button" data-interval-pick={k} onClick={() => { setTimeframe(k); setTfOpen(false); }}
                       className={`w-full flex items-center justify-center px-1 py-2.5 text-center text-[13px] font-medium active:bg-muted ${String(timeframe) === k ? 'text-primary' : 'text-foreground'}`}>
                       <span>{label}</span>
@@ -19085,14 +19085,14 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
               aria-label="Interval"
               className="appearance-none text-center bg-muted/40 text-foreground border border-0 text-xs md:text-sm rounded-md md:rounded-full px-3 focus:outline-none focus:ring-1 focus:ring-primary h-9 [&::-ms-expand]:hidden shrink-0 max-md:hidden max-md:absolute max-md:inset-0 max-md:h-full max-md:w-full max-md:opacity-0"
             >
-              <option value="1">1m</option>
-              <option value="5">5m</option>
-              <option value="15">15m</option>
-              <option value="60">1h</option>
-              <option value="240">4h</option>
-              <option value="1440">1D</option>
-              <option value="10080">1W</option>
               <option value="43200">1M</option>
+              <option value="10080">1W</option>
+              <option value="1440">1D</option>
+              <option value="240">4h</option>
+              <option value="60">1h</option>
+              <option value="15">15m</option>
+              <option value="5">5m</option>
+              <option value="1">1m</option>
             </select>
           </div>
           <div className="flex rounded-md shrink-0 md:order-3 max-md:order-3 max-md:flex-1 max-md:justify-center">
@@ -21317,7 +21317,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                     // one in the accent with no tick, as the chart's is.
                     return (
                   <div data-interval-sheet="scalp" style={pos} className="fixed z-[90] w-[62px] bg-card border border-white/10 rounded-xl shadow-2xl overflow-y-auto overscroll-contain">
-                    {([['1', '1m'], ['5', '5m'], ['15', '15m'], ['60', '1h'], ['240', '4h'], ['1440', '1D']] as const).map(([k, label]) => (
+                    {([['1440', '1D'], ['240', '4h'], ['60', '1h'], ['15', '15m'], ['5', '5m'], ['1', '1m']] as const).map(([k, label]) => (
                       <button key={k} type="button" data-interval-pick={k} onClick={() => { setTimeframe(k); setTfOpen(false); }}
                         className={`w-full flex items-center justify-center px-1 py-2 text-center text-[13px] font-medium active:bg-muted ${String(timeframe) === k ? 'text-primary' : 'text-foreground'}`}>
                         <span>{label}</span>
