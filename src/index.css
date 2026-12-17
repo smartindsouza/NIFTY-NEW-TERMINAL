@@ -3145,14 +3145,19 @@ html.neu body [data-sr-strip] {
     right: 6px;
     border-radius: 9999px;
     overflow: hidden;
-    background: color-mix(in srgb, var(--card) 55%, #e2b9be);
+    /* The charts' red after the spot and their green up to it (Martin, 17 Dec
+       2026: "Use the same red and green colors in the AI decision slider as
+       used in the other charts"; it was a pale rose and a teal). --chart-up and
+       --chart-down are his candle colours, set by App.tsx; accent mode's pair
+       wins, as on the charts. */
+    background: var(--am-red, var(--chart-down, #ef4444));
 }
 html.neu body [data-sr-fill] {
     position: absolute;
     inset-block: 0;
     left: 0;
     width: max(0px, calc(var(--f, 0) * (100% + 12px) - 6px));
-    background: linear-gradient(90deg, #2fc4aa, #31bfa7);
+    background: var(--am-green, var(--chart-up, #22c55e));
 }
 html.neu body [data-sr-ticks] { left: 20px; right: 20px; top: calc(100% - 2.5px); }
 /* Home's marks stand in the groove's lit bottom band, under the strip. */
@@ -3167,11 +3172,11 @@ html.neu body [data-sr-mark] {
     width: 1.6px;
     height: 4.5px;
     border-radius: 9999px;
-    background: #31bfa7;
+    background: var(--am-green, var(--chart-up, #22c55e));
 }
 /* In dark the knobs are the card's colour lifted a little, as every raised
    piece is there; the light theme's near-white face read as a silver disc on
-   the dark card. The rose after the spot is fainter for the same reason. */
+   the dark card. */
 html.neu.dark body [data-neu-bar] > [data-neu-knob],
 html.neu.dark body [data-sr-bar] > [data-sr-knob] {
     background: linear-gradient(150deg, color-mix(in srgb, var(--card) 82%, white), color-mix(in srgb, var(--card) 96%, white)) !important;
@@ -3179,7 +3184,6 @@ html.neu.dark body [data-sr-bar] > [data-sr-knob] {
 html.neu.dark body [data-knurl]::before {
     background: linear-gradient(150deg, color-mix(in srgb, var(--card) 86%, white), var(--card));
 }
-html.neu.dark body [data-sr-strip] { background: color-mix(in srgb, var(--card) 78%, #e2b9be); }
 
 /* SCALPERX'S ORDER BAR IS MARTIN'S PICTURE (14 Dec 2026: a picture of the
    ScalperX screen as he wants it, "You know what to do"), measured at 430pt:

@@ -301,6 +301,17 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('accent-mode', !!settings.accentMode);
   }, [settings.accentMode]);
+  // THE CHARTS' RED AND GREEN FOR THE PAGE (17 Dec 2026). Martin: "Use the
+  // same red and green colors in the AI decision slider as used in the other
+  // charts". The candle colours he picks in Settings are what the charts draw
+  // with; set here on <html>, the page's CSS can paint with them too (Home's
+  // support-resistance slider, src/index.css). Accent mode still wins there
+  // through --am-green / --am-red, as it does on the charts.
+  useEffect(() => {
+    const root = document.documentElement.style;
+    root.setProperty('--chart-up', settings.candleUpColor || '#22c55e');
+    root.setProperty('--chart-down', settings.candleDownColor || '#ef4444');
+  }, [settings.candleUpColor, settings.candleDownColor]);
 
   useEffect(() => {
     if (settings.customFontUrl) {

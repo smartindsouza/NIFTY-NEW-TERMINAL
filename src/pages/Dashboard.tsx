@@ -468,8 +468,8 @@ export function Dashboard() {
                      said is the knob's title (src/index.css, THE BARS ARE
                      MARTIN'S PICTURE). */}
                  <div data-sr-bar="" data-no-well="" className="relative h-2 w-full rounded-full overflow-visible bg-muted" style={{ ['--f' as string]: clamped }}>
-                   <div data-sr-zone="" className="absolute inset-y-0 left-0 w-[20%] rounded-l-full bg-emerald-500/25" />
-                   <div data-sr-zone="" className="absolute inset-y-0 right-0 w-[20%] rounded-r-full bg-rose-500/25" />
+                   <div data-sr-zone="" className="absolute inset-y-0 left-0 w-[20%] rounded-l-full" style={{ background: 'color-mix(in srgb, var(--am-green, var(--chart-up, #22c55e)) 25%, transparent)' }} />
+                   <div data-sr-zone="" className="absolute inset-y-0 right-0 w-[20%] rounded-r-full" style={{ background: 'color-mix(in srgb, var(--am-red, var(--chart-down, #ef4444)) 25%, transparent)' }} />
                    <div data-sr-strip="" aria-hidden="true"><div data-sr-fill="" /></div>
                    <div data-neu-ticks="" data-sr-ticks="" aria-hidden="true">
                      {Array.from({ length: 19 }, (_, i) => <i key={i} />)}
