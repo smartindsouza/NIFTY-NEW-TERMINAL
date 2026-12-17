@@ -35,7 +35,7 @@ function TelegramFeedCard() {
   const chip = !data ? '…' : !data.telegram ? 'Telegram off' : saved ? `${saved} read today` : 'Waiting';
   return (
     <FolderCard title="Telegram feed" icon={<Send className="w-4 h-4" />} chip={chip} chipTone={!data?.telegram ? 'down' : saved ? 'up' : 'muted'} className="mb-4">
-      <div className="px-4 pb-1 space-y-2">
+      <div className="px-4 pb-1 space-y-5">
         <p className="text-[11px] text-muted-foreground">
           Reads {data?.channel || 'the channel'}'s H levels picture every trading morning (7:45 AM – noon) and fills them in for you.
           {data && !data.telegram && ' Telegram is not logged in — log in on the Signals page.'}

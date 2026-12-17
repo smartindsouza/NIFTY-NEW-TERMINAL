@@ -74,7 +74,7 @@ export function FiiDii() {
             <CardHeader><CardTitle><Banknote className="w-4 h-4" /> Cash Market Activity</CardTitle></CardHeader>
             <div className="animate-pulse">
               <div className="space-y-2 mb-4"><LoadingBar className="h-2.5 w-full" /><LoadingBar className="h-2.5 w-1/2" /></div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {[0, 1].map(i => (
                   <div key={i} className="bg-muted/40 dark:bg-black/20 rounded-xl p-5 space-y-2.5">
                     <LoadingBar className="h-2.5 w-24" /><LoadingBar className="h-6 w-40 rounded-lg bg-foreground/15" /><LoadingBar className="h-2.5 w-36" />
@@ -162,7 +162,7 @@ export function FiiDii() {
                  NSE cash feed unreachable right now — nothing shown rather than stale numbers. Futures data above is unaffected.
                </div>
              ) : (
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                  {[{ label: 'FII', d: cashData.fii }, { label: 'DII', d: cashData.dii }].map(({ label, d }) => (
                    <div key={label} className="bg-muted/40 dark:bg-black/20 rounded-xl p-5">
                      <div className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mb-1.5">{label} NET (CASH)</div>

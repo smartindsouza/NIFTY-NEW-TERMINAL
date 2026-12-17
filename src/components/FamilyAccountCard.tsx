@@ -124,7 +124,7 @@ export default function FamilyAccountCard({ pin }: { pin: string }) {
                   className="flex items-center gap-1 text-xs font-bold px-3 py-2 rounded-lg bg-rose-500 text-white"><DoorOpen className="w-3.5 h-3.5" /> Exit hers</button>
               </div>
             </div>
-            <div className="grid grid-cols-4 gap-2 text-center text-xs">
+            <div className="grid grid-cols-4 gap-5 text-center text-xs">
               <div className="rounded-lg bg-rose-500/15 py-1"><div className="text-[10px] uppercase text-muted-foreground">SL now</div><div className="font-mono font-bold">{inr(L.sl)}</div></div>
               {tps.map((v, i) => (
                 <div key={i} className={cn('rounded-lg py-1', (L.stage || 0) > i ? 'bg-emerald-500/20' : 'bg-muted/50')}>

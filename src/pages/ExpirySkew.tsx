@@ -176,7 +176,7 @@ export default function ExpirySkew() {
       {/* practice record */}
       <FolderCard title="Practice record" icon={<FlaskConical className="w-4 h-4" />} chip={`since ${dayLabel(rec.since)}`} chipTone="muted" className="p-4 space-y-3">
         
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-5 text-xs">
           {[
             ['Trades', String(rec.closed), `backtest: about ${bt.tradesPerYear} a year`],
             ['Total', inr(rec.total, true), 'after charges'],
@@ -219,7 +219,7 @@ export default function ExpirySkew() {
         </button>
         {showBacktest && (
           <div className="mt-3 space-y-3 text-xs">
-            <div className="grid md:grid-cols-2 gap-2">
+            <div className="grid md:grid-cols-2 gap-5">
               {[bt.test, bt.fit].map((p: any) => (
                 <div key={p.period} className="rounded-lg bg-muted/40 p-3">
                   <div className="text-[10px] uppercase text-muted-foreground">{p.label} · {p.period}</div>

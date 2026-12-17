@@ -230,7 +230,7 @@ export default function TelegramSignals() {
                 </button>
               </div>
             </div>
-            <div className="grid grid-cols-4 gap-2 text-center">
+            <div className="grid grid-cols-4 gap-5 text-center">
               <div className="rounded-lg bg-rose-500/15 py-1.5"><div className="text-[10px] uppercase text-muted-foreground">SL now</div><div className="font-mono font-bold">{inr(L.sl)}</div></div>
               {tps.map((v, i) => (
                 <div key={i} className={cn('rounded-lg py-1.5', (L.stage || 0) > i ? 'bg-emerald-500/20' : 'bg-muted/50')}>

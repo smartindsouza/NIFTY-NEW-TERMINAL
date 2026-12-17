@@ -245,7 +245,7 @@ export default function GapScorecard() {
               <div className="font-bold text-sm">Backtest</div>
               <div className="text-muted-foreground mt-0.5">{backtest.daysAnalyzed} days · {fmtDay(backtest.firstDay)} → {fmtDay(backtest.lastDay)} · top score {backtest.maxAbsScore}</div>
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-5">
               {(backtest.buckets || []).map((b: any) => (
                 <div key={b.minScore} className="rounded-xl bg-muted/30 px-2.5 py-2">
                   <div className="text-muted-foreground">Score {b.minScore}+</div>
