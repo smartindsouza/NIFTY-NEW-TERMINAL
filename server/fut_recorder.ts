@@ -24,6 +24,8 @@
 // A separate database file, so a month of ticks never bloats the file that
 // holds the Zerodha login, the journal and the exit rules.
 import Database from 'better-sqlite3';
+import fs from 'node:fs';
+import path from 'node:path';
 import { getDeltaFuturesToken } from './delta_tracker';
 import { currentTickerKind, setRawTickTap } from './ticker_service';
 import { isTradingDay } from './calendar_service';
@@ -31,7 +33,18 @@ import { isTradingDay } from './calendar_service';
 const IST = 19800000;
 const istDay = (ms = Date.now()) => new Date(ms + IST).toISOString().slice(0, 10);
 const istMin = (ms: number) => { const d = new Date(ms + IST); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
-const KEEP_DAYS = 45;
+// 10 days, not 45 (18 Dec 2026): the 5-level book made each day about three
+// times bigger, and on 18 Dec the volume filled — every SL/TP drag on Martin's
+// open trade failed with "database or disk is full" and the lines jumped back.
+const KEEP_DAYS = 10;
+// THE RECORDER MAY NEVER FILL THE DISK AGAIN. Below this much free space it
+// stops writing (the ticks are dropped, not queued): the trading data — SL/TP
+// rules, journal, settings — lives on the same volume and matters more.
+const MIN_FREE_BYTES = 150 * 1024 * 1024;
+const freeBytes = (dir: string): number | null => {
+  try { const s: any = (fs as any).statfsSync(dir); return Number(s.bavail) * Number(s.bsize); } catch { return null; }
+};
+let diskDir = '.';
 // THE WHOLE 5-LEVEL BOOK (11 Dec 2026). Martin, after a course video that said
 // big players watch the pending orders in the bid/ask list and push the price to
 // where the most orders sit: "Yes test the big orders." Nobody sells a history of
@@ -72,6 +85,8 @@ function tap(t: any) {
 function flush() {
   if (!fdb || !buf.length) return;
   const rows = buf; buf = [];
+  const free = freeBytes(diskDir);
+  if (free !== null && free < MIN_FREE_BYTES) { st.lastError = `paused: only ${Math.round(free / 1048576)} MB free on the volume`; return; }
   try {
     const ins = fdb.prepare(`INSERT INTO fut_ticks (${COLS.join(',')}) VALUES (${COLS.map(() => '?').join(',')})`);
     fdb.transaction(() => { for (const r of rows) ins.run(...r); })();
@@ -96,8 +111,31 @@ function dayRows(d: string) {
   return { token: (fdb.prepare('SELECT token FROM fut_days WHERE day = ?').get(d) as any)?.token || null, rows: fdb.prepare(`SELECT ${COLS.join(',')} FROM fut_ticks WHERE ts >= ? AND ts < ? ORDER BY id`).raw().all(a, b) };
 }
 
+/** DISK FULL, 18 Dec 2026. Martin, in a live trade, could not move his SL / TP:
+ *  every save failed with "database or disk is full". "Fix it now." On start, every
+ *  file on the volume is listed with its size (so the next look needs no guessing),
+ *  and if free space is short the recorder's own file — research data, not trading
+ *  data — is deleted before it is reopened, freeing the room at once. */
+function freeDiskAtStart(dir: string) {
+  try {
+    const files = fs.readdirSync(dir).map((n) => { try { const st0 = fs.statSync(path.join(dir, n)); return { n, sz: st0.isFile() ? st0.size : -1 }; } catch { return { n, sz: -2 }; } })
+      .sort((a, b) => b.sz - a.sz);
+    console.log(`[disk] ${dir}: ${files.map((f) => `${f.n} ${f.sz >= 0 ? Math.round(f.sz / 104857.6) / 10 + 'MB' : f.sz === -1 ? '(dir)' : '?'}`).join(', ')}; free ${Math.round((freeBytes(dir) ?? -1048576) / 1048576)} MB`);
+  } catch (e: any) { console.log('[disk] could not list', dir, e?.message || e); }
+  const free = freeBytes(dir);
+  if (free !== null && free < MIN_FREE_BYTES * 2) {
+    let gone = 0;
+    for (const n of ['fut_ticks.db', 'fut_ticks.db-wal', 'fut_ticks.db-shm']) {
+      try { const f = path.join(dir, n); gone += fs.statSync(f).size; fs.rmSync(f, { force: true }); } catch { }
+    }
+    console.log(`[disk] only ${Math.round(free / 1048576)} MB was free: deleted the futures recordings (${Math.round(gone / 1048576)} MB); now ${Math.round((freeBytes(dir) ?? 0) / 1048576)} MB free`);
+  }
+}
+
 export function registerFutRecorder(app: any) {
-  try { openStore(`${process.env.KITE_DATA_DIR || '.'}/fut_ticks.db`); }
+  diskDir = process.env.KITE_DATA_DIR || '.';
+  freeDiskAtStart(diskDir);
+  try { openStore(`${diskDir}/fut_ticks.db`); }
   catch (e: any) { console.error('[fut-rec] disk store unavailable — not recording:', e?.message || e); fdb = null; return; }
   setRawTickTap(tap);
   setInterval(flush, 2000);
