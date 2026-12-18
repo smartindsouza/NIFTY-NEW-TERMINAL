@@ -220,7 +220,7 @@ export function Header() {
           <Activity className="w-5 h-5" />
         </div>
         <div className="hidden sm:flex flex-col">
-          <span className="font-mono text-[10px] tracking-widest font-black text-slate-100">NSE</span>
+          <span className="font-mono text-[10px] tracking-widest font-black text-sidebar-foreground">NSE</span>
         </div>
       </Link>
 

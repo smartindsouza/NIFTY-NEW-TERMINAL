@@ -3,7 +3,7 @@ import { accentMapped } from '../lib/accentMode';
 import { LoadingBars } from '@/components/ui/loading-bars';
 import { useTodayBias, isRecord as isBiasRecord, istToday as biasIstToday, BIAS_LINES_KEY } from "../lib/bias";
 import { useQuery, keepPreviousData, useQueryClient } from "@tanstack/react-query";
-import { Loader2, X, Plus, ChevronDown, Check, Eye, Settings, Edit2, Zap, SlidersHorizontal, RefreshCw, Cpu, ChevronsUp, ChevronsDown, ChevronRight, Copy, Trash2, Search, PencilRuler, Minus, Slash, RectangleHorizontal, AlignJustify, TrendingDown, Type as TypeIcon, Move as MoveIcon, CalendarRange, ChartNoAxesCombined, TrendingUp, Star, Bell, Link2, CandlestickChart, GripVertical, RotateCw } from "lucide-react";
+import { Loader2, X, Plus, ChevronDown, Check, Eye, Settings, Edit2, Zap, SlidersHorizontal, RefreshCw, Cpu, ChevronsUp, ChevronsDown, ChevronRight, Copy, Trash2, Search, PencilRuler, Minus, Slash, RectangleHorizontal, AlignJustify, TrendingDown, Type as TypeIcon, Move as MoveIcon, CalendarRange, ChartNoAxesCombined, TrendingUp, Star, Bell, Link2, CandlestickChart, GripVertical, RotateCw, Target } from "lucide-react";
 import { navigate } from "wouter/use-browser-location";
 import { TradeGuardButton } from "../components/TradeGuard";
 import { ChartCards } from "../components/ChartCards";
@@ -20242,11 +20242,13 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
             ) : null}
             {/* SL & TP: a row in the phone's Settings, as before; on the desktop
                 (17 Nov 2026) a button on the tool bar, since the Indicators list's
-                TP & SL row it was reached by there is gone. Once, in the split. */}
+                TP & SL row it was reached by there is gone. Once, in the split.
+                A TARGET, NOT SLIDERS (18 Dec 2026). Martin: the auto SL and TP icon
+                next to the indicators one "They both are similar so can you change it". */}
             <button type="button" data-settings="tpsl" title="SL & TP" aria-label="SL & TP"
               onClick={() => { setPhoneSettingsOpen(false); setIsEditingTpSl(true); }}
               className={`${isReferenceChart ? 'hidden' : isPane ? `hidden md:flex ${sharedHidden} md:order-2 h-9 w-9 shrink-0 justify-center bg-muted/40 hover:text-foreground` : 'md:hidden flex h-11 w-full justify-start gap-3 px-2.5'} items-center rounded-md text-muted-foreground`}>
-              <SlidersHorizontal size={17} />
+              <Target size={17} />
               <span className={`${isPane ? 'hidden' : ''} text-left text-[13px] font-medium text-foreground`}>SL &amp; TP</span>
             </button>
             {/* THE PHONE HAS NO RELOAD ROW (17 Nov 2026). Martin: "Remove the
