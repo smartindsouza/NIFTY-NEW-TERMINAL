@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import express from "express";
 import path from "path";
 import axios from 'axios';
@@ -3292,12 +3293,14 @@ setInterval(() => {
   // matters is whether those fields MOVE during collection, 15:15 to 15:30, and
   // only early samples answer it. A deploy would also have wiped the lot.
   const CAS_DB_PATH = `${process.env.KITE_DATA_DIR || '.'}/cas_probe.db`;
+  // THE TEST IS OVER (19 Dec 2026). Martin: "Delete the cas test data". Its
+  // samples had grown to 80 MB on a 500 MB volume that had already filled once
+  // (18 Dec). The file is deleted on start and the probe no longer samples; the
+  // /api/cas-probe route stays and answers that nothing is being collected.
   let casDb: any = null;
-  try {
-    casDb = new Database(CAS_DB_PATH);
-    casDb.pragma('journal_mode = WAL');
-    casDb.exec(`CREATE TABLE IF NOT EXISTS cas_samples (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, ist TEXT, payload TEXT)`);
-  } catch (e) { console.error('[cas] disk store unavailable:', (e as any)?.message || e); casDb = null; }
+  for (const n of ['', '-wal', '-shm']) {
+    try { if (fs.existsSync(CAS_DB_PATH + n)) { const sz = fs.statSync(CAS_DB_PATH + n).size; fs.rmSync(CAS_DB_PATH + n, { force: true }); console.log(`[cas] deleted the test data ${CAS_DB_PATH}${n} (${Math.round(sz / 1048576)} MB)`); } } catch (e) { console.error('[cas] could not delete', CAS_DB_PATH + n, (e as any)?.message || e); }
+  }
 
   const istHHMM = (ms: number) => {
     const d = new Date(ms + 5.5 * 3600000);
@@ -3370,7 +3373,8 @@ setInterval(() => {
     }
     casProbe.summary = summariseCasProbe();
   }
-  setInterval(() => { casProbeTick().catch(() => {}); }, 5000);
+  // Not started any more (19 Dec 2026, the test is over — see above).
+  void casProbeTick;
 
   app.get('/api/cas-probe', (req, res) => {
     // Minute-by-minute movement of the three auction fields across the window —
