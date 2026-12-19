@@ -6,6 +6,7 @@ import { historyWithTail, historyKeptToday } from "./history_tail.js";
 import { scheduleKite, kiteQueueBump, type PriCell } from "./kite_queue.js";
 import { scoreBounceAt } from "./bounce_conviction.js";
 import Database from "better-sqlite3";
+import fs from "node:fs";
 
 // ============================================================================
 // PERSISTENT TA CACHE — survives restarts, which the in-memory cache does not.
@@ -28,6 +29,26 @@ import Database from "better-sqlite3";
 // ============================================================================
 const TA_DATA_DIR = process.env.KITE_DATA_DIR || '.';
 let taDb: any = null;
+// THE CACHE THAT NEVER SHRANK (19 Dec 2026). Only a result under 24h old is ever
+// served (above), yet nothing deleted older rows: every option contract ever
+// opened kept its last 1.4 MB result for good. By 18 Dec the file was 249 MB of
+// a 500 MB volume, the volume filled, and Martin's SL/TP drags on a live trade
+// failed with "database or disk is full". Martin, 19 Dec: "Can you fix the space
+// now". So: on start, a file over 100 MB — or a volume short of room — is simply
+// deleted (it is a cache: the first chart load rebuilds it), and every hour rows
+// older than 26 hours are removed, so the file stays at about a day's worth.
+// (SQLite reuses the freed room inside the file; it does not hand it back to the
+// disk, which is why the old file is deleted rather than trimmed.)
+try {
+  const f = `${TA_DATA_DIR}/ta_cache.db`;
+  const size = fs.existsSync(f) ? fs.statSync(f).size : 0;
+  let free: number | null = null;
+  try { const sf: any = (fs as any).statfsSync(TA_DATA_DIR); free = Number(sf.bavail) * Number(sf.bsize); } catch { }
+  if (size > 100 * 1048576 || (free !== null && free < 300 * 1048576 && size > 0)) {
+    for (const n of ['', '-wal', '-shm']) { try { fs.rmSync(f + n, { force: true }); } catch { } }
+    console.log(`[ta-cache] deleted the ${Math.round(size / 1048576)} MB cache file (free was ${free === null ? '?' : Math.round(free / 1048576)} MB); it rebuilds as charts load`);
+  }
+} catch (e) { console.error('[ta-cache] size check failed:', (e as any)?.message || e); }
 try {
   taDb = new Database(`${TA_DATA_DIR}/ta_cache.db`);
   taDb.pragma('journal_mode = WAL');
@@ -36,6 +57,12 @@ try {
   console.error('[ta-cache] persistent cache unavailable:', (e as any)?.message || e);
   taDb = null;
 }
+const pruneTaCache = () => {
+  if (!taDb) return;
+  try { const r = taDb.prepare('DELETE FROM ta_cache WHERE at < ?').run(Date.now() - 26 * 3600 * 1000); if (r.changes) console.log(`[ta-cache] removed ${r.changes} entries older than 26h`); } catch { }
+};
+setTimeout(pruneTaCache, 90 * 1000);
+setInterval(pruneTaCache, 3600 * 1000);
 // NOT ON EVERY REFRESH (4 Dec 2026). Each refresh wrote the whole result — up to
 // 1.4 MB of text for a 1-minute chart — to disk, in one go on the thread that
 // also carries the live prices and the exits: a dozen and more such writes a
