@@ -6,7 +6,7 @@
 //       [&symbol=NIFTY|BANKNIFTY] [&end=YYYY-MM-DD]
 // One fetch at a time, results kept for 6 hours, so repeated calls cost Zerodha
 // nothing. Requests are spaced like the existing backtests (400 ms apart).
-import { getKiteClient, getIndexFuturesTokens } from './kite_service';
+import { getKiteClient, getIndexFuturesTokens, findInstrumentAnyExchange } from './kite_service';
 // series=fut (11 Nov 2026, for Martin's VWAP options backtest): NIFTY FUTURES
 // candles WITH VOLUME, from Kite's continuous series (rolled across expiries), so
 // VWAP can be computed — the index itself has no volume.
@@ -69,6 +69,27 @@ async function fetchHistory(interval: string, days: number, fut = false, token =
 }
 
 export function registerResearchExport(app: any) {
+  // ONE INSTRUMENT, ONE DAY, MINUTE CANDLES WITH OI (21 Dec 2026). For studying a
+  // breakout after the close: Martin asked to find "the immediate changes" around
+  // the day's breaks, and the options, Bank Nifty and India VIX were the missing
+  // layer. Read-only; Kite keeps intraday minute history, so this works after the
+  // close. symbol is a tradingsymbol (NIFTY26D2225600CE) or "INDIA VIX" / "NIFTY BANK".
+  app.get('/api/research/instrument-history', async (req: any, res: any) => {
+    try {
+      const kc: any = getKiteClient();
+      if (!kc) return res.status(503).json({ ok: false, error: 'Kite not logged in' });
+      const sym = String(req.query.symbol || '').trim().toUpperCase();
+      const day = String(req.query.day || '');
+      if (!sym || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return res.status(400).json({ ok: false, error: 'symbol= and day=YYYY-MM-DD are required' });
+      const known: Record<string, number> = { 'INDIA VIX': 264969, 'NIFTY BANK': 260105, 'NIFTY 50': 256265 };
+      let token = known[sym];
+      if (!token) { const inst = await findInstrumentAnyExchange((i: any) => i.tradingsymbol === sym); token = inst?.instrument_token; }
+      if (!token) return res.status(404).json({ ok: false, error: `no instrument ${sym}` });
+      const rows = await kc.getHistoricalData(token, 'minute', `${day} 09:15:00`, `${day} 15:30:00`, false, true);
+      res.json({ ok: true, symbol: sym, token, day, columns: ['t_ms', 'open', 'high', 'low', 'close', 'volume', 'oi'],
+        rows: (rows || []).map((c: any) => [new Date(c.date).getTime(), c.open, c.high, c.low, c.close, c.volume ?? 0, c.oi ?? null]) });
+    } catch (e: any) { res.status(503).json({ ok: false, error: e?.message || String(e) }); }
+  });
   app.get('/api/research/nifty-history', async (req: any, res: any) => {
     const interval = String(req.query.interval || '5minute');
     if (!CHUNK_DAYS[interval]) return res.status(400).json({ ok: false, error: 'interval must be minute, 5minute or 15minute' });
