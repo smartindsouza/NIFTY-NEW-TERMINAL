@@ -82,6 +82,8 @@ const Research = lazyPage(() => import('./pages/Research'));
 const TelegramSignals = lazyPage(() => import('./pages/TelegramSignals'));
 // Martin's own option-chain indicator, Practice only (14 Nov 2026) — server/expiry_skew.ts.
 const ExpirySkew = lazyPage(() => import('./pages/ExpirySkew'));
+// Breaks of 50-point NIFTY levels and their three option signs: an alert and a paper record (23 Dec 2026) — server/break_check.ts.
+const BreakCheck = lazyPage(() => import('./pages/BreakCheck'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -454,6 +456,7 @@ export default function App() {
               <Route path="/research" component={Research} />
               <Route path="/telegram-signals" component={TelegramSignals} />
               <Route path="/expiry-skew" component={ExpirySkew} />
+              <Route path="/break-check" component={BreakCheck} />
               {/* Retired screens (17 Nov 2026, see RETIRED SCREENS in Header.tsx):
                   a saved link or a stale bundle lands on the home page rather
                   than on "404". */}

@@ -217,7 +217,7 @@ export default function Notifications() {
                           getNotificationBadgeColor(notif.type)
                         )}>
                           {notif.metadata?.source === 'setup-alert'
-                            ? (notif.metadata?.kind === 'breaker' || /breaker/i.test(notif.title) ? 'BREAKER' : 'SWAP-SWEEP')
+                            ? (notif.metadata?.kind === 'break3' ? '3-SIGN BREAK' : notif.metadata?.kind === 'breaker' || /breaker/i.test(notif.title) ? 'BREAKER' : 'SWAP-SWEEP')
                             : getNotificationLabel(notif.type)}
                         </span>
                         <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-mono">

@@ -86,6 +86,17 @@ export function telegramDecision(storedAt: number, lastScreenAsk: number, now: n
 let lastRun: any = { running: false };
 const lastFetch: Record<number, number> = {};
 
+// A THIRD ALERT, HANDED IN FROM ANOTHER FILE (23 Dec 2026). On 20 Nov Martin cut the
+// market alerts down to the two above. On 23 Dec he asked for one more, by name: "Ok
+// build the 3 sign check" (server/break_check.ts: a NIFTY break of a 50-point level with
+// all three option signs, about twice a month). It takes the same road as the other two
+// so that it behaves the same: kept in setup_alerts, shown in the app and listed on the
+// Notifications page, and sent to Telegram only when the app is not on his screen.
+// Returns false if that id was already announced (or this file is not registered yet).
+export type OutsideAlert = { id: string; kind: string; dir: 'bull' | 'bear'; title: string; body: string; tf?: number };
+let takeOutside: ((a: OutsideAlert) => boolean) | null = null;
+export function pushSetupAlert(a: OutsideAlert): boolean { return takeOutside ? takeOutside(a) : false; }
+
 export function registerSetupAlerts(app: any, D: Deps) {
   D.db.exec(`CREATE TABLE IF NOT EXISTS setup_alerts (id TEXT PRIMARY KEY, at INTEGER, tf INTEGER, kind TEXT, dir TEXT, title TEXT, body TEXT)`);
   const has = D.db.prepare('SELECT 1 FROM setup_alerts WHERE id = ?');
@@ -104,6 +115,15 @@ export function registerSetupAlerts(app: any, D: Deps) {
     }
   };
   setInterval(() => { if (waiting.length) settle().catch(() => {}); }, 5000);
+  takeOutside = (a) => {
+    if (has.get(a.id)) return false;
+    const at = Date.now();
+    put.run(a.id, at, a.tf ?? 1, a.kind, a.dir, a.title, a.body);
+    console.log(`[setup-alerts] ${a.title} — ${a.body}`);
+    waiting.push({ id: a.id, text: `${a.title}\n${a.body}`, storedAt: at });
+    settle().catch(() => {});
+    return true;
+  };
   const tick = async () => {
     if (busy) return; busy = true;
     try {

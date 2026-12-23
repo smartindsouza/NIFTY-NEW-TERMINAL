@@ -9,6 +9,11 @@
 // Notifications list. Each once per device;
 // one made before the app was opened is not announced.
 //
+// A THIRD ONE (23 Dec 2026). Martin: "Ok build the 3 sign check": a NIFTY break of a
+// 50-point level with all three option signs (server/break_check.ts), about twice a
+// month. The server hands it in through the same list, so nothing here changes: it is
+// shown, chimed and listed exactly as the two above (kind 'break3').
+//
 // MARKET_ALERTS_OFF silences every other market alert in the app (level touches,
 // zone taps, breakouts, divergences, 50% levels, Swap-Sweep 5m+15m confluence,
 // GIFT divergence, live signal, world-market moves, the bias popup). Orders and

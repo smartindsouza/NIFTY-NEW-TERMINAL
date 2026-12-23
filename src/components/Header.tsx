@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'wouter';
-import { Send, Home, Newspaper, Activity, LogIn, CheckCircle2, BarChart2, PlayCircle, LineChart, Settings2, Bell, Menu, BookOpen, Gauge, FlaskConical, Layers, Zap, Wind, ArrowUpDown, RotateCcw, GripVertical, Check, Cpu, Compass, Landmark, Scale, ScanSearch } from 'lucide-react';
+import { Send, Home, Newspaper, Activity, LogIn, CheckCircle2, BarChart2, PlayCircle, LineChart, Settings2, Bell, Menu, BookOpen, Gauge, FlaskConical, Layers, Zap, Wind, ArrowUpDown, RotateCcw, GripVertical, Check, Cpu, Compass, Landmark, Scale, ScanSearch, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { FolderCard } from '@/components/ui/card';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -115,6 +115,8 @@ export function Header() {
     { href: '/research', label: 'Research', icon: Activity },
     { href: '/telegram-signals', label: 'Telegram Auto-Trade', icon: Send },
     { href: '/expiry-skew', label: 'Expiry Skew', icon: Scale },
+    // The 3-sign break check (23 Dec 2026; Martin: "Ok build the 3 sign check"): alert and paper record.
+    { href: '/break-check', label: 'Break Check', icon: ChevronsUpDown },
     // RENAMED EquityLens (16 Dec 2026; Martin: "Rename the fundamentals screen
     // to EquityLens"). The address stays /fundamentals, so a saved link and the
     // saved tab order still find it.

@@ -35,7 +35,8 @@ import { registerMorningBias } from './server/bias_morning';
 import { registerBiasAi, askBiasAi, effectiveBiasAi } from './server/bias_ai';
 import { candlesToday } from './server/reversal_watch';
 import { guardIndicatorDoc, withHistory } from './server/indicator_doc';
-import { registerSetupAlerts } from './server/setup_alerts';
+import { registerSetupAlerts, pushSetupAlert } from './server/setup_alerts';
+import { registerBreakCheck } from './server/break_check';
 import { buildMarketSnapshot } from './server/market_snapshot';
 // "Check bias" (on-demand Claude note). A CommonJS module: imported the ESM way
 // its README gives, which works under both tsx (dev) and the esbuild bundle.
@@ -4175,6 +4176,17 @@ setInterval(() => {
   const quietNotify = (who: string) => (t: string) => { console.log(`[${who}] (not sent: market alerts are off) ${String(t).replace(/\n/g, ' · ').slice(0, 200)}`); };
   try { registerGoldenSweep(app, { db, notify: quietNotify('golden-sweep') }); } catch (e) { console.error('[golden-sweep] not registered', e); }
   try { registerSetupAlerts(app, { db, getKiteClient, notify: (t: string) => signalNotify(t) }); } catch (e) { console.error('[setup-alerts] not registered', e); }
+  // THE 3-SIGN BREAK CHECK (23 Dec 2026). Martin: "Ok build the 3 sign check". A third
+  // market alert, by his own ask, and a paper record of every break of a 50-point NIFTY
+  // level (server/break_check.ts has the five-year test it rests on, and why it is
+  // paper only). It is handed the database, the option lookup and the alert road, and
+  // nothing that can place or change an order.
+  try {
+    registerBreakCheck(app, {
+      db, getKiteClient, pushAlert: pushSetupAlert, isTradingDay: (d: string) => isTradingDayIst(d), zerodha: () => activeBroker() === 'kite',
+      findOption: (strike, type, today) => findNearestExpiryOption('NIFTY', strike, type, today),
+    });
+  } catch (e) { console.error('[break-check] not registered — the rest of the app is unaffected', e); }
   // EXPIRY SKEW (14 Nov 2026): Martin's own option-chain indicator, PRACTICE ONLY.
   // It is handed the database and the alert sender and nothing else — no order
   // function, no exit function — so it cannot trade even by mistake. See
