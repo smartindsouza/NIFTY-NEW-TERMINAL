@@ -892,8 +892,9 @@ export function OptionChainSheet({ onClose, start }: { onClose: () => void; star
   // sheet starts 152pt down and the dark layer covered the header above it — a
   // tap there closed the chain. On the chart page of a phone there is no dark
   // layer and nothing over the header: the index tab and its list work, and the
-  // chain shows whichever index is chosen there (the chart announces it as
-  // terminal:chart-underlying). The cross beside Greeks closes it. Anywhere
+  // chain shows whichever index is chosen there (since 23 Dec 2026 from the
+  // chain's own list on that tab, see ITS OWN LIST below; before that it was the
+  // chart's index it followed). The cross beside Greeks closes it. Anywhere
   // else — another page, the desktop — it is as it was: dimmed, a tap outside
   // closes.
   const [openTop] = useState(() => {
@@ -910,9 +911,31 @@ export function OptionChainSheet({ onClose, start }: { onClose: () => void; star
       // nothing: that reads the saved index, which the chart has just changed.
       setFollow((f) => (f?.underlying && underlyingOf(f.underlying).name === u ? f : { underlying: u }));
     };
-    window.addEventListener('terminal:chart-underlying', on as any);
-    return () => window.removeEventListener('terminal:chart-underlying', on as any);
+    // ITS OWN LIST, NOT THE CHART'S (23 Dec 2026). Martin: "the spot chart drop down
+    // list from the chart screen and option screen are connected or one and the same.
+    // I want a different list for the chart screen and option chain." Until now the
+    // chain followed the chart's index (terminal:chart-underlying), so choosing SENSEX
+    // for the chain from the tab above it also moved the spot chart to SENSEX: NIFTY
+    // spot with a SENSEX option could not be set up from here. While the chain is up
+    // the tab above it is now the CHAIN's tab: it carries the chain's index and lists
+    // only the three indices a chain exists for (the chart's list also holds his
+    // stocks), and a choice there arrives as terminal:chain-underlying and changes
+    // this sheet only. The chart behind keeps its own index and its own list. It
+    // still opens on the chart's index, as he asked on 19 Nov ("I switched to nifty
+    // and tried to open option chain. But it's still shows option chain for Sensex").
+    window.addEventListener('terminal:chain-underlying', on as any);
+    return () => window.removeEventListener('terminal:chain-underlying', on as any);
   }, [openTop]);
+  // The tab above is told which index the chain is on, and when it has gone
+  // (terminal:chain-state; body[data-chain-index] for a chart that mounts later).
+  const chainName = underlyingOf(follow?.underlying).name;
+  useEffect(() => {
+    if (!openTop) return;
+    const say = (open: boolean) => { try { window.dispatchEvent(new CustomEvent('terminal:chain-state', { detail: open ? { open: true, underlying: chainName } : { open: false } })); } catch (e) {} };
+    if (leaving) { delete document.body.dataset.chainIndex; say(false); return; }
+    document.body.dataset.chainIndex = chainName; say(true);
+    return () => { delete document.body.dataset.chainIndex; say(false); };
+  }, [openTop, leaving, chainName]);
   // The index list hangs from the header down over the sheet's first rows, so
   // while the chain is up it is lifted above the sheet (it is under it otherwise).
   useEffect(() => {

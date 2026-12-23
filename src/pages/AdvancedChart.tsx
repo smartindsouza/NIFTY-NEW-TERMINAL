@@ -6567,6 +6567,33 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
   // has the width for tabs and keeps them.
   const [indexMenuOpen, setIndexMenuOpen] = useState(false);
   const [optionMenuOpen, setOptionMenuOpen] = useState(false);
+  // THE OPTION CHAIN'S OWN LIST ON THE INDEX TAB (23 Dec 2026). Martin: "the spot
+  // chart drop down list from the chart screen and option screen are connected or
+  // one and the same. I want a different list for the chart screen and option
+  // chain." On the phone the chain comes up under this tab and took its index from
+  // it, so choosing SENSEX for the chain also moved the spot chart to SENSEX. Now,
+  // while the chain is up (it says so: terminal:chain-state), the tab is the
+  // chain's: it shows the chain's index and lists NIFTY 50, SENSEX and BANK NIFTY
+  // only, and a choice goes to the chain alone (terminal:chain-underlying). This
+  // chart's index, and its own list with his stocks, are as he left them when the
+  // chain goes down. null = no chain over this chart.
+  type ChainIdx = 'NIFTY' | 'SENSEX' | 'BANKNIFTY';
+  const CHAIN_LIST: { k: ChainIdx; label: string }[] = [{ k: 'NIFTY', label: 'NIFTY 50' }, { k: 'SENSEX', label: 'SENSEX' }, { k: 'BANKNIFTY', label: 'BANK NIFTY' }];
+  const [chainIdx, setChainIdx] = useState<ChainIdx | null>(() => {
+    try { const u = document.body.dataset.chainOpen === '1' ? document.body.dataset.chainIndex : ''; return u === 'NIFTY' || u === 'SENSEX' || u === 'BANKNIFTY' ? u : null; } catch (e) { return null; }
+  });
+  useEffect(() => {
+    if (isPane) return;
+    const on = (e: any) => {
+      const d = e?.detail || {}; const u = String(d.underlying || '').toUpperCase();
+      const next = d.open && (u === 'NIFTY' || u === 'SENSEX' || u === 'BANKNIFTY') ? (u as ChainIdx) : null;
+      setChainIdx(next);
+      // The list on show belongs to whichever of the two the tab was: it does not stay up as the other's.
+      if (!next) setIndexMenuOpen(false);
+    };
+    window.addEventListener('terminal:chain-state', on as any);
+    return () => window.removeEventListener('terminal:chain-state', on as any);
+  }, [isPane]);
   // The option tab jumps straight to whatever contract was last viewed, so
   // switching back and forth does not go through the list every time.
   const [lastOption, setLastOption] = useState<Instrument | null>(null);
@@ -10774,6 +10801,8 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
     : underlying === 'US30' ? 'US30'
     : underlying === 'REF' ? (refChart?.label ?? 'CHART')
     : 'SENSEX';
+  // The index tab's words while the option chain is up: the chain's index, named as this tab names an index.
+  const chainLabel = chainIdx === 'NIFTY' ? 'NIFTY 50' : chainIdx === 'BANKNIFTY' ? 'NIFTY BANK' : 'SENSEX';
   // Reference chart: no order can be placed from it. Read through a ref in the
   // chart click handler, which is built once per chart rebuild.
   const isReferenceChart = underlying === 'GIFT' || underlying === 'US30' || underlying === 'REF';
@@ -18557,23 +18586,25 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                     // not open brings it up, and a tap on the open one opens its list;
                     // on the desktop a click anywhere on the tab opens its list.
                     const desk = window.innerWidth >= 768;
-                    if (desk || !selectedInstrument) { setOptionMenuOpen(false); setIndexMenuOpen(o => !o); return; }
+                    // With the option chain up the tab is the chain's (THE OPTION CHAIN'S
+                    // OWN LIST): a tap opens the chain's list and never changes the chart.
+                    if (desk || !selectedInstrument || chainIdx) { setOptionMenuOpen(false); setIndexMenuOpen(o => !o); return; }
                     setIndexMenuOpen(false); setOptionMenuOpen(false); setSelectedInstrument(null);
                   }}
-                  title={`Show ${indexLabel}`}
+                  title={chainIdx ? `Option chain: ${chainLabel}` : `Show ${indexLabel}`}
                   className={`flex-1 min-w-0 truncate text-left px-2.5 max-md:pl-3 max-md:pr-1 h-8 max-md:h-full text-xs font-mono font-bold transition-colors ${
-                    !selectedInstrument ? 'text-primary max-md:text-foreground' : 'text-muted-foreground'}`}
+                    !selectedInstrument || chainIdx ? 'text-primary max-md:text-foreground' : 'text-muted-foreground'}`}
                 >
                   {/* data-text: the name again, for the bold ghost that keeps the
                       name's place the same width on and off the pill (index.css,
                       THE NAMES STAY PUT). */}
-                  <span data-head="name" data-text={indexLabel}>{indexLabel}</span>
+                  <span data-head="name" data-chain-name={chainIdx || undefined} data-text={chainIdx ? chainLabel : indexLabel}>{chainIdx ? chainLabel : indexLabel}</span>
                 </button>
                 <button
                   onClick={() => { setOptionMenuOpen(false); setIndexMenuOpen(o => !o); }}
-                  aria-label="Choose index"
+                  aria-label={chainIdx ? "Choose the option chain's index" : 'Choose index'}
                   className={`shrink-0 px-1.5 max-md:pl-1 max-md:pr-2 h-8 max-md:h-full flex items-center transition-colors ${
-                    !selectedInstrument ? 'text-primary max-md:text-foreground' : 'text-muted-foreground max-md:invisible'}`}
+                    !selectedInstrument || chainIdx ? 'text-primary max-md:text-foreground' : 'text-muted-foreground max-md:invisible'}`}
                 >
                   {/* On a phone a tab's arrow shows only on the tab that is open
                       (18 Nov 2026; Martin: "Display the drop down arrow only when
@@ -18594,7 +18625,23 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                       market sidebar. And rearrange the list in this way. Nifty50,
                       Sensex, Bank Nifty". GIFT NIFTY and US30 open from the Market
                       Context sidebar (the globe). */}
-                  {[{ k: 'NIFTY', label: 'NIFTY 50' }, { k: 'SENSEX', label: 'SENSEX' }, { k: 'BANKNIFTY', label: 'BANK NIFTY' }].map((o) => (
+                  {/* THE CHAIN'S LIST WHILE THE CHAIN IS UP (23 Dec 2026, THE OPTION
+                      CHAIN'S OWN LIST): the three indices a chain exists for, the
+                      chain's own one marked, and a choice that goes to the chain
+                      only. The chart's list below (with his stocks) is not shown
+                      then, and nothing here touches the chart. */}
+                  {chainIdx && CHAIN_LIST.map((o) => (
+                    <button key={o.k} data-chain-pick={o.k}
+                      onClick={() => {
+                        setIndexMenuOpen(false);
+                        if (o.k !== chainIdx) { try { window.dispatchEvent(new CustomEvent('terminal:chain-underlying', { detail: o.k })); } catch (e) {} }
+                      }}
+                      className={`w-full text-left px-3 py-2 text-xs font-mono transition-colors ${
+                        chainIdx === o.k ? 'bg-primary/15 text-primary font-bold' : 'text-foreground/80 hover:bg-muted'}`}>
+                      {o.label}
+                    </button>
+                  ))}
+                  {!chainIdx && [{ k: 'NIFTY', label: 'NIFTY 50' }, { k: 'SENSEX', label: 'SENSEX' }, { k: 'BANKNIFTY', label: 'BANK NIFTY' }].map((o) => (
                     <button key={o.k}
                       onClick={() => { setUnderlying(o.k as any); setSelectedInstrument(null); setIndexMenuOpen(false); }}
                       className={`w-full text-left px-3 py-2 text-xs font-mono transition-colors ${
@@ -18604,7 +18651,7 @@ export function AdvancedChart({ paneRole, split = false, spotHidden = false, onC
                   ))}
                   {/* The stocks picked in search (A STOCK ON THE SPOT TAB), each
                       with a cross to take it off the list. */}
-                  {!isPane && spotStocks.map((st) => {
+                  {!isPane && !chainIdx && spotStocks.map((st) => {
                     const on = !selectedInstrument && isStockOnSpot(st.token);
                     return (
                       <div key={st.token} data-spot-stock={st.tradingsymbol}
