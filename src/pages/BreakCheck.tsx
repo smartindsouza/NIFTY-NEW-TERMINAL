@@ -143,7 +143,7 @@ export default function BreakCheck() {
 
       <FolderCard title="The three signs" icon={<BookOpen className="w-4 h-4" />}>
         <div className="px-4 pb-4 space-y-4 text-[11px] text-muted-foreground">
-          <p>A break is a 1-minute close more than 1 point past a 50-point level, when none of the last 10 closes was past it. The signs are read from the two options at that strike, as that minute closes.</p>
+          <p>A break is a 1-minute close more than 1 point past a 50-point level, when none of the last 10 closes was past it. The signs are read from the two options at that strike, as that minute closes. Zerodha's candle for a minute becomes final about 30 seconds after it ends, so a break appears here, and a 3-sign alert is sent, about 40 seconds after its candle.</p>
           <p><span className="text-foreground font-semibold">Writers run.</span> The option writers defending the level cut 5% or more of their open interest in 5 minutes: call writers for a break up, put writers for a break down.</p>
           <p><span className="text-foreground font-semibold">Volume bursts.</span> Calls and puts traded at that strike in the break minute are 3 times the average of the 5 minutes before.</p>
           <p><span className="text-foreground font-semibold">The other side adds.</span> The other side's open interest at that strike is up 5% or more in 5 minutes.</p>

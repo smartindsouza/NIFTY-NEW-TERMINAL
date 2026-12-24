@@ -16,7 +16,7 @@
 // a paper record by itself"), he chose it, 23 Dec 2026: "Ok build the 3 sign check".
 //
 // WHAT IT DOES. Each minute of the session it reads NIFTY's completed 1-minute
-// candles and looks for a BREAK: a close more than 1 point beyond a 50-point level
+// candles, once Zerodha has made them final (SETTLE_MS below), and looks for a BREAK: a close more than 1 point beyond a 50-point level
 // when none of the previous 10 closes was beyond it (a candle through two levels
 // counts once, at the further one). For each break it reads the two options AT that
 // strike, nearest expiry, and works out the three SIGNS, all known at that minute's
@@ -63,6 +63,23 @@ export const FIVE_YEARS = {
   // and the page say so, so that the 66% is never read without it.
   three2026: { breaks: 22, wentOn: 10, reversed: 8, flat: 4, trades: 17, exitA: 22 },
 };
+// ZERODHA'S CANDLE FOR A MINUTE IS NOT FINAL WHEN THE MINUTE ENDS (24 Dec 2026, the check's
+// first live morning). Its 9:46 AM break was filed 6 seconds after the minute with NIFTY's
+// close at 25,398.45 and the strike's volume at 1.55x; an hour later Zerodha's own history
+// said 25,397.45 and 1.59x. Measured that morning by reading the just-closed minute again
+// and again for 17 minutes: the INDEX candle keeps a first close for 30 seconds and then
+// changes to its final one (still the first at +29 s, the final at +31 s, in every minute;
+// by 0.1 to 3.95 points, 1.4 at the median); an option's candle was final from its first
+// read at +2 s in all 140 quiet-minute reads, but had 2.4% of its volume still to come at
+// +6 s in that busy break minute. The five-year test, and every row this check
+// fills in later, are made of FINAL candles. Three in ten breaks close within 3 points of
+// their level and ten of the 58 three-sign breaks had a burst of 3.00x to 3.03x, so a check
+// reading early would file breaks the test never had and miss ones it did.
+// So a candle is read only once it closed SETTLE_MS ago (the 30 seconds seen, and 5 to
+// spare), and each minute's pass runs PASS_MS into the next minute. A break is filed, and a
+// 3-sign one announced, 38 to 43 seconds after its candle closes instead of 6. The paper trade is unchanged: it always bought at
+// the next minute's open, as the test did.
+export const SETTLE_MS = 35000, PASS_MS = 38000;
 const NIFTY = 256265;
 const IST = 5.5 * 3600000;
 const openMsOf = (day: string) => Date.parse(`${day}T09:15:00+05:30`);
@@ -226,12 +243,12 @@ export function registerBreakCheck(app: any, D: Deps) {
     if (!mem.inst.has(key)) mem.inst.set(key, await D.findOption(strike, type, day));
     return mem.inst.get(key);
   };
-  /** An option's candles for the day, read again only if `need` (a candle start) is not in what is held. */
+  /** An option's candles for the day, read again unless what is held was read after `need` (a candle start) had become final. */
   const optionRows = async (day: string, strike: number, type: 'CE' | 'PE', need: number, pri: number): Promise<{ inst: any; m: Map<number, Row> } | null> => {
     const inst = await option(day, strike, type);
     if (!inst) return null;
     const key = `${strike}${type}`; const held = mem.rows.get(key);
-    if (held && (held.m.has(need) || now() - held.at < 4000)) return { inst, m: held.m };
+    if (held && ((held.m.has(need) && held.at >= need + 60000 + SETTLE_MS) || now() - held.at < 4000)) return { inst, m: held.m };
     const m = new Map<number, Row>(); for (const r of await history(inst.instrument_token, day, pri)) m.set(r[0], r);
     mem.rows.set(key, { at: now(), m });
     return { inst, m };
@@ -257,18 +274,25 @@ export function registerBreakCheck(app: any, D: Deps) {
       if (mem.day !== day) {
         mem = { day, inst: new Map(), rows: new Map() }; tries.clear();
         D.db.prepare('UPDATE break_check SET done = 1 WHERE day < ? AND done = 0').run(day);      // an earlier day cut short stays as it was left
+        // ROWS FILED FROM AN EARLY READ ARE RE-MADE (24 Dec 2026). Until that day's fix a live break was filed
+        // about 6 seconds after its minute, from Zerodha's first candle (see SETTLE_MS): its close could be a few
+        // points off, and some of those rows are breaks the final candles do not have. Today's are taken out here
+        // and this same pass files the day again from final candles, as filled in later and without an alert.
+        // Since the fix nothing is filed that early, so this finds rows only on the day the fix went out.
+        const early = D.db.prepare('DELETE FROM break_check WHERE day = ? AND live = 1 AND created - (t + 60000) < ?').run(day, SETTLE_MS).changes;
+        if (early) console.log(`[break-check] ${early} row(s) of ${day} were filed from an early candle; re-making them from final candles`);
       }
       const openMs = openMsOf(day);
-      const spot = (await history(NIFTY, day, 1)).filter((r) => r[0] >= openMs && r[0] + 60000 <= t);     // completed candles only
-      // Five seconds into a minute its just-closed candle is normally in Zerodha's history: one pass a minute, then.
-      const slot = Math.floor((t - 5000) / 60000);
-      const nextSlotAt = (slot + 1) * 60000 + 5000;
+      const spot = (await history(NIFTY, day, 1)).filter((r) => r[0] >= openMs && r[0] + 60000 + SETTLE_MS <= t);     // final candles only (see SETTLE_MS)
+      // One pass a minute, PASS_MS in: by then the candle that closed at the top of the minute is final.
+      const slot = Math.floor((t - PASS_MS) / 60000);
+      const nextSlotAt = (slot + 1) * 60000 + PASS_MS;
       if (!spot.length) { status.state = 'watching'; status.lastScan = t; nextAt = nextSlotAt; return; }
       const last = spot[spot.length - 1];
       const dayOver = mins >= 15 * 60 + 31 || Math.floor((last[0] - openMs) / 60000) >= 374;
-      // The minute that has just closed is sometimes served a few seconds late: look again, for up to 25 seconds.
+      // The minute this pass is for is sometimes served late: look again, for up to 25 seconds more.
       const expected = Math.min(slot * 60000 - 60000, openMs + 374 * 60000);
-      let wait = !dayOver && last[0] < expected && t - (expected + 60000) < 25000;
+      let wait = !dayOver && last[0] < expected && t - (expected + 60000) < PASS_MS + 25000;
 
       // 1. New breaks.
       for (const b of findBreaks(spot)) {
@@ -277,8 +301,8 @@ export function registerBreakCheck(app: any, D: Deps) {
         const age = t - (row[0] + 60000);
         const live = age <= 150000;
         const [ce, pe] = await Promise.all([optionRows(day, b.level, 'CE', row[0], live ? 1 : 2), optionRows(day, b.level, 'PE', row[0], live ? 1 : 2)]);
-        // The options' candle for that minute can trail the index by a few seconds: come back rather than file a break without its signs.
-        if (live && age < 45000 && !(ce?.m.has(row[0]) && pe?.m.has(row[0]))) { wait = true; continue; }
+        // The options' candle for that minute can trail the index: come back, for up to 90 seconds after the close, rather than file a break without its signs.
+        if (live && age < 90000 && !(ce?.m.has(row[0]) && pe?.m.has(row[0]))) { wait = true; continue; }
         const s = signsAt(b.side, row[0], ce?.m || new Map(), pe?.m || new Map());
         q.put.run({ id, day, t: row[0], side: b.side, level: b.level, close: row[4], beyond: (row[4] - b.level) * b.side,
           run: s.run, burst: s.burst, fresh: s.fresh, signs: s.signs, which: s.which, def_oi: s.defOi, live: live ? 1 : 0, created: t });

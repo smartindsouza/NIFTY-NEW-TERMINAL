@@ -5,9 +5,13 @@
 // Part 1 checks the pure scoring against those answers. Part 2 runs the whole check
 // through 2 Nov minute by minute on a pretend clock: what is filed, what is announced,
 // and that a restart, a late option candle or no login never loses or repeats anything.
+// The pretend Zerodha behaves as the real one was measured on 24 Dec 2026: for the first
+// 30 seconds after a minute its candle is not the final one (here the index close is 3
+// points off and an option has half its volume, 90% of its open interest and a wrong open),
+// so any use of an early candle shows up as a difference from the study.
 import fs from 'node:fs'; import zlib from 'node:zlib'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
-import { findBreaks, signsAt, followOf, paperOf, atmOf, registerBreakCheck, alertText, resultText, RULE, type Row } from './break_check';
+import { findBreaks, signsAt, followOf, paperOf, atmOf, registerBreakCheck, alertText, resultText, RULE, SETTLE_MS, PASS_MS, type Row } from './break_check';
 
 let fails = 0, checks = 0; const ok = (c: boolean, m: string) => { checks++; if (!c) { fails++; say('FAIL', m); } };
 // The check logs each break it files; hundreds of those lines would bury this test's own.
@@ -73,6 +77,10 @@ ok(atmOf(25425) === 25400 && atmOf(25475) === 25500 && atmOf(25424.9) === 25400 
 const D2 = FX.days[1]; const day2 = dayOf(D2);
 const exp3 = D2.expected.filter((e: any) => e.run !== null && e.run <= RULE.run && (e.burst || 0) >= RULE.burst && (e.fresh || 0) >= RULE.fresh);
 ok(exp3.length === 2, `the test day has two 3-sign breaks (${exp3.length})`);
+const PROV = 30000;                                       // how long Zerodha's first candle stands before the final one replaces it
+const firstSpot = (r: Row, clock: number): Row => (clock < r[0] + 60000 + PROV ? [r[0], r[1], r[2], r[3], r[4] + (Math.floor(r[0] / 60000) % 2 ? 3 : -3), 0, 0] : r);
+const firstOpt = (r: Row, clock: number): Row => (clock < r[0] + 60000 + PROV ? [r[0], Math.round(r[1] * 110) / 100, 0, 0, 0, Math.round(r[5] * 0.5), Math.round(r[6] * 0.9)] : r);
+const TICKS = [1000, 6000, 11000, 16000, 21000, 26000, 31000, 36000, 41000, 46000, 51000, 56000];     // the app's 5-second timer
 function world(opts: { lagMs?: number; login?: boolean; zerodha?: boolean; tradingDay?: boolean } = {}) {
   const db = new Database(':memory:'); const alerts: any[] = []; let clock = 0; let calls = 0; let handler: any = null;
   const tokens = new Map<number, string>();
@@ -82,15 +90,16 @@ function world(opts: { lagMs?: number; login?: boolean; zerodha?: boolean; tradi
     getKiteClient: () => ({ access_token: opts.login === false ? null : 'x' }),
     findOption: async (strike, type) => (D2.options[`${strike}${type}`] ? { instrument_token: tokenOf(`${strike}${type}`), tradingsymbol: `NIFTYTEST${strike}${type}`, lot_size: 65, expiry: '2026-11-03' } : null),
     pushAlert: (a) => { if (alerts.some((x) => x.id === a.id)) return false; alerts.push({ ...a, at: clock }); return true; },
-    // Zerodha's history as it is at `clock`: the forming candle included, an option's candles `lagMs` behind the index.
+    // Zerodha's history as it is at `clock`: the forming candle included, an option's candles `lagMs` behind the index,
+    // and every candle still in its first form until PROV after its minute.
     history: opts.login === false ? undefined : async (token, _day) => {
       calls++;
-      if (token === 256265) return day2.spot.filter((r) => r[0] <= clock);
-      const m = day2.opt.get(tokens.get(token) || ''); return m ? [...m.values()].filter((r) => r[0] + 60000 + (opts.lagMs || 0) <= clock) : [];
+      if (token === 256265) return day2.spot.filter((r) => r[0] <= clock).map((r) => firstSpot(r, clock));
+      const m = day2.opt.get(tokens.get(token) || ''); return m ? [...m.values()].filter((r) => r[0] + 60000 + (opts.lagMs || 0) <= clock).map((r) => firstOpt(r, clock)) : [];
     },
   });
   const at = (hhmmss: string) => Date.parse(`${D2.day}T${hhmmss}+05:30`);
-  const run = async (from: string, to: string, stepMs = 60000, offsets = [6000, 11000]) => { for (let m = at(from); m <= at(to); m += stepMs) for (const o of offsets) { clock = m + o; await api.scan(); } };
+  const run = async (from: string, to: string, stepMs = 60000, offsets = TICKS) => { for (let m = at(from); m <= at(to); m += stepMs) for (const o of offsets) { clock = m + o; await api.scan(); } };
   const rows = () => db.prepare('SELECT * FROM break_check ORDER BY t').all() as any[];
   const page = () => { let out: any = null; handler({}, { setHeader() {}, json: (j: any) => { out = j; }, status() { return this; } }); return out; };
   return { db, alerts, api, run, rows, page, set: (ms: number) => { clock = ms; }, at, calls: () => calls };
@@ -102,7 +111,9 @@ function world(opts: { lagMs?: number; login?: boolean; zerodha?: boolean; tradi
   const rows = w.rows();
   ok(rows.length === D2.expected.length, `full day: ${rows.length} breaks filed, the study has ${D2.expected.length}`);
   ok(rows.every((r) => r.live === 1), 'full day: every break was seen as it happened');
-  ok(rows.every((r) => r.created - (r.t + 60000) <= 12000), 'full day: each was filed within 12 seconds of its candle closing');
+  ok(rows.every((r) => r.created - (r.t + 60000) <= PASS_MS + 5000), `full day: each was filed within ${(PASS_MS + 5000) / 1000} seconds of its candle closing`);
+  ok(rows.every((r) => r.created - (r.t + 60000) >= SETTLE_MS), 'full day: none was filed before its candle was final');
+  ok(rows.every((r, k) => r.close === D2.expected[k].close), 'full day: each is filed with the final close, not the first one');
   ok(rows.every((r) => r.done === 1 && r.follow), 'full day: all are finished after the close');
   D2.expected.forEach((e: any, k: number) => {
     const r = rows[k]; if (!r) return; const tag = `full day ${hm(e.t)}`;
@@ -114,7 +125,7 @@ function world(opts: { lagMs?: number; login?: boolean; zerodha?: boolean; tradi
   ok(three.length === 2 && three.every((r, k) => r.t === exp3[k].t), 'full day: the two 3-sign breaks are the study\'s two');
   const first = w.alerts.filter((a) => a.id.startsWith('b3|')), res = w.alerts.filter((a) => a.id.startsWith('b3r|'));
   ok(first.length === 2 && res.length === 2 && w.alerts.length === 4, `full day: two alerts and their two endings, nothing else (${w.alerts.length})`);
-  ok(first.every((a, k) => a.at - (exp3[k].t + 60000) <= 12000 && a.kind === 'break3'), 'full day: each alert within 12 seconds of the candle closing');
+  ok(first.every((a, k) => a.at - (exp3[k].t + 60000) <= PASS_MS + 5000 && a.kind === 'break3'), `full day: each alert within ${(PASS_MS + 5000) / 1000} seconds of the candle closing`);
   ok(first[0].dir === 'bear' && first[1].dir === 'bull', 'full day: the direction is carried');
   ok(three.every((r) => r.alerted === 1 && r.result_alerted === 1) && rows.filter((r) => r.signs < 3).every((r) => r.alerted === 0), 'full day: only 3-sign breaks are marked as announced');
   res.forEach((a, k) => console.log('ending:', a.title, '|', a.body));
@@ -144,18 +155,20 @@ function world(opts: { lagMs?: number; login?: boolean; zerodha?: boolean; tradi
   await again.scan();
   ok(w.rows().length === n1 && w.alerts.length === a1 && a1 >= 1, 'restart: the same breaks, no second alert');
 }
-// D. the options' candle arrives 12 seconds after the index's: the break waits for its signs
+// D. the options' candle arrives 12 seconds after the pass: the break waits for its signs
 {
-  const w = world({ lagMs: 12000 });
-  await w.run('09:14:00', '13:09:00', 60000, [6000, 11000, 16000]);
-  const t3 = exp3[0].t;                                   // the 1:09 PM candle closes at 1:10:00
-  w.set(t3 + 60000 + 6000); await w.api.scan();
-  ok(!w.rows().some((r) => r.t === t3), 'late option candle: not filed at +6 s, its signs are not known yet');
-  w.set(t3 + 60000 + 11000); await w.api.scan();
-  ok(!w.rows().some((r) => r.t === t3), 'late option candle: still waiting at +11 s');
-  w.set(t3 + 60000 + 16000); await w.api.scan();
+  const w = world({ lagMs: PASS_MS + 12000 });
+  await w.run('09:14:00', '13:09:00');
+  const t3 = exp3[0].t, P = t3 + 60000 + PASS_MS;         // the 1:09 PM candle closes at 1:10:00; its pass is due at P
+  for (const o of [1000, 6000, 11000, 16000, 21000, 26000, 31000]) { w.set(t3 + 60000 + o); await w.api.scan(); }
+  w.set(P); await w.api.scan();
+  ok(!w.rows().some((r) => r.t === t3), 'late option candle: not filed at the pass, its signs are not known yet');
+  w.set(P + 5000); await w.api.scan(); w.set(P + 10000); await w.api.scan();
+  ok(!w.rows().some((r) => r.t === t3), 'late option candle: still waiting 10 seconds on');
+  w.set(P + 15000); await w.api.scan();
   const r = w.rows().find((x) => x.t === t3);
-  ok(!!r && r.signs === 3 && r.live === 1 && w.alerts.some((a) => a.id === `b3|${r.id}`), 'late option candle: filed with all three signs and announced at +16 s');
+  ok(!!r && r.signs === 3 && r.live === 1 && r.created === P + 15000 && w.alerts.some((a) => a.id === `b3|${r.id}`), 'late option candle: filed with all three signs and announced 15 seconds after the pass');
+  ok(w.rows().filter((x) => x.t < t3).every((x) => x.live === 1 && x.created - (x.t + 60000) <= PASS_MS + 20000), 'late option candle: the earlier breaks of the day each waited the same way, none lost');
 }
 // E. when it must stay quiet
 for (const [name, o, state] of [['no login', { login: false }, 'no-login'], ['another broker', { zerodha: false }, 'not-zerodha'], ['a holiday', { tradingDay: false }, 'closed-day']] as const) {
@@ -179,6 +192,59 @@ for (const [name, o, state] of [['no login', { login: false }, 'no-login'], ['an
   for (let m = at('10:02:00'); m <= at('15:32:00'); m += 60000) { clock = m + 6000; await api.scan(); }
   const rows = db.prepare('SELECT * FROM break_check').all() as any[];
   ok(rows.length === D2.expected.length && rows.every((r) => r.done === 1) && api.status.error === null, 'Zerodha back: the whole day is on file and finished');
+}
+
+// G. Zerodha's first candle is not its final one (24 Dec 2026). The pretend Zerodha above serves first candles for 30
+// seconds; this shows the difference is big enough to matter, and that the check never files from one.
+{
+  // what a reader acting on the first candle of each minute would have decided, against the study
+  const seen = new Set<string>(), truth = new Set<string>(D2.expected.map((e: any) => `${e.t}|${e.side}|${e.level}`));
+  for (let i = 3; i < day2.spot.length; i++) {
+    const view = day2.spot.slice(0, i + 1).map((r, k) => (k === i ? firstSpot(r, r[0] + 60000 + 5000) : r));
+    for (const b of findBreaks(view)) if (b.i === i) seen.add(`${view[i][0]}|${b.side}|${b.level}`);
+  }
+  const extra = [...seen].filter((k) => !truth.has(k)).length, missed = [...truth].filter((k) => !seen.has(k)).length;
+  console.log(`first candles: an early reader would file ${seen.size} breaks, ${extra} the study does not have, and miss ${missed} of its ${truth.size}`);
+  ok(extra + missed > 0, 'first candles: reading early would give a different set of breaks (the test has teeth)');
+  const w = world(); const t3 = exp3[0].t; await w.run('09:14:00', '13:09:00');
+  const before = w.rows().length;
+  for (const o of [1000, 6000, 11000, 16000, 21000, 26000, 31000]) { w.set(t3 + 60000 + o); await w.api.scan(); }
+  ok(w.rows().length === before && !w.alerts.some((a) => a.id.includes(String(t3))), 'first candles: nothing filed or announced in the 31 seconds after the minute, the final candle and the first alike');
+  w.set(t3 + 60000 + PASS_MS - 1000); await w.api.scan();
+  ok(w.rows().length === before, 'first candles: nor one second before the pass is due');
+  w.set(t3 + 60000 + PASS_MS); await w.api.scan();
+  const r = w.rows().find((x) => x.t === t3), e = exp3[0];
+  ok(!!r && r.close === e.close && near(r.burst, e.burst, 1e-9) && near(r.run, e.run, 1e-9) && r.signs === 3 && r.created === t3 + 60000 + PASS_MS, `first candles: filed ${PASS_MS / 1000} s after the minute from the final candle (close ${r?.close}, burst ${r?.burst})`);
+  ok(w.alerts.filter((a) => a.id.startsWith('b3|')).length === 1, 'first candles: announced once, then');
+  // the ATM option's candles, read once for the first break, are not trusted for a later one unless they were read after it was final
+  await w.run('13:11:00', '15:32:00');
+  const rows = w.rows();
+  ok(rows.length === D2.expected.length && rows.every((x, k) => near(x.pnl_a, D2.expected[k].e1, 0.011) && near(x.pnl_b, D2.expected[k].e3, 0.011) && near(x.burst, D2.expected[k].burst, 1e-9)), 'first candles: the whole day matches the study to the paisa');
+}
+
+// H. rows left by the check as it was before 24 Dec's fix (filed 6 seconds after the minute, from a first candle):
+// one real break with a close 3 points off, and one "break" the final candles do not have. Both are re-made.
+{
+  const w = world(); const e0 = D2.expected[0], e3 = exp3[0];
+  const ghostT = day2.spot.find((r) => r[0] > e0.t + 20 * 60000 && !D2.expected.some((e: any) => e.t === r[0]))![0];
+  w.api.status.state;                                      // (registerBreakCheck has made the table)
+  const put = w.db.prepare(`INSERT INTO break_check (id, day, t, side, level, close, beyond, run, burst, fresh, signs, which, def_oi, live, alerted, created, follow, done)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`);
+  put.run(`${D2.day}|${e0.t}|${e0.side === 1 ? 'U' : 'D'}`, D2.day, e0.t, e0.side, e0.level, e0.close + 3, 9, 0, 1, 0, 0, '---', 1, 0, e0.t + 60000 + 6000, 'FLAT', 1);
+  put.run(`${D2.day}|${ghostT}|U`, D2.day, ghostT, 1, 99999, 1, 1, 0, 1, 0, 0, '---', 1, 0, ghostT + 60000 + 6400, null, 0);
+  put.run(`${D2.day}|${e3.t}|D`, D2.day, e3.t, -1, e3.level, e3.close - 3, 9, -0.2, 3.5, 0.2, 3, 'RBF', 1, 1, e3.t + 60000 + 6000, 'WENT ON', 1);      // an early 3-sign row, already announced
+  await w.run('15:00:00', '15:32:00');
+  const rows = w.rows();
+  ok(rows.length === D2.expected.length && !rows.some((r) => r.t === ghostT), `early rows: the break the final candles do not have is gone, ${rows.length} breaks on file`);
+  ok(rows.every((r, k) => r.close === D2.expected[k].close && r.follow === D2.expected[k].follow && near(r.pnl_a, D2.expected[k].e1, 0.011)), 'early rows: every row now carries the final close, ending and paper result');
+  ok(rows.filter((r) => r.t === e0.t || r.t === e3.t).every((r) => r.live === 0), 'early rows: the re-made ones are marked as filled in later');
+  ok(!w.alerts.some((a) => a.id.includes(String(e3.t))), 'early rows: a re-made 3-sign break is not announced a second time');
+  // and a row filed properly (36 seconds after its minute) is never touched by that clean-up
+  const w2 = world(); await w2.run('09:14:00', '13:30:00'); const kept = w2.rows().map((r) => `${r.id}|${r.created}|${r.live}`);
+  const again = registerBreakCheck({ get() {} }, { db: w2.db, timer: false, now: () => w2.at('13:31:40'), isTradingDay: () => true, getKiteClient: () => ({ access_token: 'x' }),
+    findOption: async () => null, pushAlert: () => { throw new Error('must not announce'); }, history: async (token) => (token === 256265 ? day2.spot.filter((r) => r[0] <= w2.at('13:31:40')) : []) });
+  await again.scan();
+  ok(JSON.stringify(w2.rows().map((r) => `${r.id}|${r.created}|${r.live}`)) === JSON.stringify(kept) && kept.length > 0, 'early rows: after a restart, rows filed from final candles stay exactly as they were');
 }
 
 console.log(fails ? `${fails} of ${checks} failed` : `all ${checks} checks passed`);
