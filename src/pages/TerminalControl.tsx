@@ -15,6 +15,7 @@ import { useProfiler } from "../hooks/useProfiler";
 import { cn } from "@/lib/utils";
 import { ShadeSlider } from "@/components/ui/shade-slider";
 import { setLeaveGuard } from "../lib/leaveGuard";
+import { PasscodeCard } from "../components/AppLock";
 
 export default function TerminalControl() {
   useProfiler("TerminalControl");
@@ -603,6 +604,9 @@ export default function TerminalControl() {
         {/* left column: Progressive Web App installation & Alerts */}
         <div className="space-y-6">
           
+          {/* The passcode lock (29 Dec 2026, components/AppLock.tsx) */}
+          <PasscodeCard />
+
           {/* Kite IP Whitelisting card */}
           <Card className="bg-card border-0 backdrop-blur-xl relative overflow-hidden">
             <CardHeader className="pb-2">

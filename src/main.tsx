@@ -1,6 +1,7 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
+import { AppLock } from './components/AppLock';
 import './index.css';
 import { initializeInterceptor } from './lib/apiInterceptor';
 import { initPositionCardLog } from './lib/positionCardLog';
@@ -83,7 +84,7 @@ if ('serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AppLock><App /></AppLock>
   </StrictMode>,
 );
 

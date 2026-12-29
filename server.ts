@@ -37,6 +37,7 @@ import { candlesToday } from './server/reversal_watch';
 import { guardIndicatorDoc, withHistory } from './server/indicator_doc';
 import { registerSetupAlerts, pushSetupAlert } from './server/setup_alerts';
 import { registerBreakCheck } from './server/break_check';
+import { registerAppLock, internalHeaders } from './server/app_lock';
 import { buildMarketSnapshot } from './server/market_snapshot';
 // "Check bias" (on-demand Claude note). A CommonJS module: imported the ESM way
 // its README gives, which works under both tsx (dev) and the esbuild bundle.
@@ -935,10 +936,27 @@ async function startServer() {
     next();
   });
 
+  // THE PASSCODE LOCK (29 Dec 2026, server/app_lock.ts): in front of every route
+  // below it, and of the live socket. Nothing under /api may be registered above.
+  const appLock = registerAppLock(app, {
+    db, pinOk: signalPinOk, pinConfigured: () => !!process.env.SIGNALS_PIN,
+    onNewPasscode: () => { for (const c of wss.clients) c.close(4401, 'locked'); },
+  });
+  // Whether anything is open, yes or no and nothing more: read before a deploy,
+  // so a restart never lands on a running trade. No contract, size or money in it.
+  app.get('/api/flat', async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const r = await axios.get(`http://127.0.0.1:${PORT}/api/positions-live`, { timeout: 15000, proxy: false, headers: internalHeaders() });
+      const known = r.data?.success === true && Array.isArray(r.data.positions);
+      res.json({ known, flat: known ? r.data.positions.every((p: any) => !Number(p.quantity)) : null });
+    } catch (e) { res.json({ known: false, flat: null }); }
+  });
+
   const server = http.createServer(app);
   
   // Setup WS Server
-  const wss = new WebSocketServer({ server, path: '/api/ws' });
+  const wss = new WebSocketServer({ server, path: '/api/ws', verifyClient: ({ req }: any) => appLock.allowed(req) });
 
   wss.on('connection', (ws) => {
     ws.on('message', (message) => {
@@ -1401,7 +1419,7 @@ setInterval(() => {
       const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
       if (mins < 9 * 60 + 15 || mins > 15 * 60 + 55) return;
       if (!journalOwner()) return;                       // nobody logged in
-      fetch(`http://127.0.0.1:${PORT}/api/journal/import-kite`, { method: 'POST' })
+      fetch(`http://127.0.0.1:${PORT}/api/journal/import-kite`, { method: 'POST', headers: internalHeaders() })
         .catch(() => {});
     } catch (e) { /* never let the timer throw */ }
   }, 5 * 60 * 1000);
@@ -4034,7 +4052,7 @@ setInterval(() => {
         try {
           const r = await axios.post(`http://127.0.0.1:${process.env.PORT || 3000}/api/orders`,
             { action: 'BUY', tradingsymbol: o.tradingsymbol, exchange: o.exchange, quantity: o.quantity, product: o.product, order_type: 'MARKET' },
-            { timeout: 15000, proxy: false });
+            { timeout: 15000, proxy: false, headers: internalHeaders() });
           const d = r.data || {};
           if (d.success === false) return { ok: false, error: d.error || 'order rejected' };
           return { ok: true, orderId: d.orderId || d.order_id };

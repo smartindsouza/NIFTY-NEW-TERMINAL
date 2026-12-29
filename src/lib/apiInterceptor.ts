@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { performanceTracker } from './performanceTracker';
 import { toast } from 'sonner';
+import { noteLocked } from './appLock';
 
 let isAlertActive = false;
 
@@ -245,6 +246,7 @@ export function initializeInterceptor() {
       const start = performance.now();
       try {
         const response = await originalFetch(input, init);
+        if (response.status === 401 && response.headers?.get?.('X-App-Locked')) noteLocked();
         const duration = performance.now() - start;
         const serverMs = readServerMs(response.headers?.get?.('Server-Timing'));
 
@@ -314,6 +316,7 @@ export function initializeInterceptor() {
     },
     (error) => {
       performanceTracker.decrementActiveCalls();
+      if (error.response?.status === 401 && error.response.headers?.['x-app-locked']) noteLocked();
       if (error.config && (error.config as any)._startTime) {
         const duration = performance.now() - (error.config as any)._startTime;
         const url = error.config.url || 'axios-api';

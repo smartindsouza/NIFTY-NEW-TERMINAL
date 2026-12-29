@@ -54,6 +54,7 @@
 //     old rule, unchanged. Which of the two is his switch, per chart, on the
 //     ScalpPro screen; the server never decides it.
 
+import { internalHeaders } from './app_lock';
 import express from 'express';
 import { getKiteClient } from './kite_service';
 import axios from 'axios';
@@ -316,7 +317,7 @@ async function placeThroughOwnApi(row: any): Promise<{ ok: boolean; orderId?: st
       quantity: row.quantity,
       product: row.product,
       order_type: 'MARKET',
-    }, { timeout: 15000, proxy: false });
+    }, { timeout: 15000, proxy: false, headers: internalHeaders() });
     const d = r.data || {};
     if (d.success === false) return { ok: false, error: d.error || 'order rejected' };
     return { ok: true, orderId: d.order_id || d.orderId || (d.data && d.data.order_id) };

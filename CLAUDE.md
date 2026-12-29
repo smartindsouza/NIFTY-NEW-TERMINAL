@@ -121,3 +121,7 @@ in his browser's settings, not in the code. A revert neither saves nor resets th
   it) and committed with the version bump, push it to `main` (Railway deploys
   `main`) and confirm the deployment succeeded. Do not end with "Do you want me to
   deploy?".
+- **The app is behind a passcode** (v771, `server/app_lock.ts`). Every `/api` route answers 401
+  without it except the few in `isOpenRoute`. Before a deploy read `GET /api/flat`
+  (`{known, flat}`): `/api/positions-live` no longer answers from outside. A call the
+  server makes to its own routes must send `internalHeaders()`, or it is refused.
