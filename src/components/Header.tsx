@@ -1034,10 +1034,11 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
     const rgba = (rgb: string, a: number) => `rgba(${rgb},${Math.max(0, Math.min(1, a))})`;
     // a line along the pocket's edge, `wide` to each side of it (the cut
     // keeps the side wanted), in a paint at a strength
-    const line = (wide: number, paint: string | CanvasGradient, a: number) => {
+    // (`on`: the canvas it is drawn on, for THE RIM'S END DIES AWAY below)
+    const line = (wide: number, paint: string | CanvasGradient, a: number, on: CanvasRenderingContext2D = g) => {
       if (!edgeP || a <= 0) return;
-      g.save(); g.globalAlpha = Math.min(1, a); g.lineWidth = 2 * wide * u; g.lineJoin = 'round'; g.lineCap = 'butt';
-      g.strokeStyle = paint; g.stroke(edgeP); g.restore();
+      on.save(); on.globalAlpha = Math.min(1, a); on.lineWidth = 2 * wide * u; on.lineJoin = 'round'; on.lineCap = 'butt';
+      on.strokeStyle = paint; on.stroke(edgeP); on.restore();
     };
     // a paint that fades along a line from one strength to another
     const fade = (rgb: string, x1: number, y1: number, x2: number, y2: number, stops: [number, number][], on: CanvasRenderingContext2D = g) => {
@@ -1421,8 +1422,35 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
       const reach = footR[0] - centre;
       const bandLit = fade(pal.lit, centre + reach * 0.2, 0, centre + reach * 0.55, 0, [[0, 1], [1, turned]]);
       const bandDark = fade(pal.shade, centre + reach * 0.2, 0, centre + reach * 0.55, 0, [[0, 1], [1, turned]]);
-      line(5, bandLit, pal.band);
-      for (const wd of BAND) line(wd, bandDark, 0.05 * pal.bandShade);
+      // THE RIM'S END DIES AWAY (29 Dec 2026, from the CRM's copy of this bar). Martin, 28 Dec, with
+      // the CRM's last tab open and the foot of the rim ringed in red: "Make the end of the curve
+      // marked in red disappear (blend in) into the background of the bottom bar. Currently it
+      // looks as if the end has stopped abruptly", and the next day: "Make the fix in the curve
+      // for the bottom bar you did for the CRM app for the nifty app as well". The last tab's
+      // pocket has for its right side a rim round the bar's end that narrows to a point at about
+      // half past six. The rim narrows, but the wall's band inside it is a stroke 5pt wide with a
+      // square end, so where the rim ran out the band stopped dead, a lighter stripe cut off
+      // straight across the floor.
+      // So for the last tab's shape the band (its light, its six layers of shade and the lift
+      // below) is drawn on the spare canvas first and let through by a mask that turns with the
+      // bar's round end: all of it until 50 degrees before the rim's point, none of it from 4
+      // degrees before, eased, so it thins out over about 26pt of the bend and has no end to
+      // see. On a canvas of its own for the reason THE LIT WALL's shade is: these layers are a
+      // few parts in 255 each and cannot be faded one by one without coming out in blocks. By
+      // as much as the pocket has turned into the last tab's (`turned`), so every other tab's
+      // pocket is drawn exactly as before. Where a canvas has no conic gradient (Safari before
+      // 16.1) the band is drawn straight on, as before.
+      const tailOn = turned > 0.001 && typeof g.createConicGradient === 'function';
+      const off2 = tailOn ? (aside.current ?? (aside.current = document.createElement('canvas'))) : null;
+      if (off2 && (off2.width !== W || off2.height !== H)) { off2.width = W; off2.height = H; }
+      const b = (off2 && off2.getContext('2d')) || g;
+      if (b !== g) {
+        b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, W, H);
+        b.setTransform(dpr, 0, 0, dpr, mx * dpr, MT * dpr);
+        b.save(); b.clip(pill); b.clip(lowP); b.clip(domeP);
+      }
+      line(5, bandLit, pal.band, b);
+      for (const wd of BAND) line(wd, bandDark, 0.05 * pal.bandShade, b);
       // THE BAND ROUND THE FEET AS LIGHT AS THE STRIP ALONG THE BAR (light
       // theme, 15 Dec 2026). Martin, with both feet ringed: "In the light
       // version the shadow between the 2 lines in a bit darker near the
@@ -1436,9 +1464,21 @@ function BottomBarRelief({ barRef, activeKey }: { barRef: React.RefObject<HTMLDi
       // theme had the same, by less (23 to 26 round the bend against 29 to
       // 31 along the bar), and is lifted by as much.
       {
-        g.save(); g.beginPath(); g.rect(-10, bot - 12 * u, w + 20, h); g.clip();
-        line(5, fade(pal.lit, 0, bot - 12 * u, 0, bot, [[0, 0], [0.5, 0.35], [0.85, 0.85], [1, 1]]), BAND_LIFT);
-        g.restore();
+        b.save(); b.beginPath(); b.rect(-10, bot - 12 * u, w + 20, h); b.clip();
+        line(5, fade(pal.lit, 0, bot - 12 * u, 0, bot, [[0, 0], [0.5, 0.35], [0.85, 0.85], [1, 1]]), BAND_LIFT, b);
+        b.restore();
+      }
+      if (b !== g) {
+        // (the rim's point: 75 degrees past three o'clock for the last tab, and on its way there
+        // from 32 while the pocket is still turning into it)
+        const endA = turned > 0.999 ? 75 : 32 + 43 * turned, keep = (c: number) => 1 - turned * (1 - c);
+        const cg = b.createConicGradient(0, w - h / 2, h / 2), at = (deg: number) => Math.max(0, Math.min(1, deg / 360));
+        const stops: [number, number][] = [[0, 1], [at(endA - 50), 1], [at(endA - 38), 0.86], [at(endA - 26), 0.5], [at(endA - 14), 0.14], [at(endA - 4), 0], [at(endA + 25), 0], [at(endA + 45), 1], [1, 1]];
+        for (const [o, c] of stops) cg.addColorStop(o, `rgba(0,0,0,${keep(c)})`);
+        b.restore();
+        b.globalCompositeOperation = 'destination-in'; b.fillStyle = cg; b.fillRect(-200, -200, w + 400, h + 400);
+        b.globalCompositeOperation = 'source-over';
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(off2!, 0, 0); g.restore();
       }
     }
     g.restore();
