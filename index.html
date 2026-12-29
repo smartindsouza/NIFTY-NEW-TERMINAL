@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>NIFTY Quant Analytics Terminal</title>
     <!-- Adaptive Progressive Web App Attributes -->
+    <!-- THE MANIFEST HAS NO theme_color, ON PURPOSE (29 Dec 2026). Chrome paints the strip under an
+         installed Android app from it: one colour, with no dark variant, fixed when the app is
+         installed. With none, Chrome leaves the strip to the phone's own dark or light setting,
+         which the app follows too on Auto Theme (useResolvedTheme). -->
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
