@@ -13,7 +13,19 @@
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#0d131f" />
+    <!-- What Android paints the status bar with. The value here is only a start: the script below
+         sets the page's own colour before the app loads, and App.tsx keeps it in step. -->
+    <meta name="theme-color" content="#111116" />
+    <script>
+      // KEEP IN STEP WITH the four --background values in src/index.css, and with the settings'
+      // key and defaults (dark, neumorphic off) in src/hooks/useUserSettings.ts.
+      try {
+        var s = JSON.parse(localStorage.getItem('quant_terminal_settings') || '{}') || {};
+        var light = s.appTheme === 'light' || (s.appTheme === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
+        document.querySelector('meta[name="theme-color"]').setAttribute('content',
+          s.neumorphic ? (light ? '#e4e8ee' : '#272a31') : (light ? '#f1f2f6' : '#111116'));
+      } catch (e) {}
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="QuantTerminal" />

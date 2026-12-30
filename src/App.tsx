@@ -288,6 +288,12 @@ export default function App() {
     document.documentElement.classList.add(resolvedTheme);
     // The neumorphic switch, over either theme (html.neu, index.css).
     document.documentElement.classList.toggle('neu', !!settings.neumorphic);
+    // THE PHONE'S STATUS BAR IS THE PAGE'S COLOUR (30 Dec 2026). Martin: "make the top strip match
+    // the app's background". Android paints it from theme-color, which was one fixed navy. Read
+    // back from the stylesheet once the classes are on, so there is no second list of colours
+    // here; index.html has one, for the moment before the app has loaded.
+    const page = getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
+    if (page) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', page);
   }, [resolvedTheme, settings.neumorphic]);
 
   // ACCENT MODE: the page half is a class on <html> (the CSS re-points the red
