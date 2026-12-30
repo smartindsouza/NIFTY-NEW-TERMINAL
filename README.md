@@ -774,6 +774,10 @@ side bar appear only when I swipe on that accent bar and not on the entire scree
 edge". The bar is 8px wide and 64 tall; only a swipe that starts on it (its height,
 22px in from the edge) opens the sidebar.
 
+Since v774 a tap on the bar opens it too, and a swipe may begin beside the bar, up to 72px from the
+edge and level with it: Android keeps the edge itself for its Back gesture, and a web page cannot
+ask for it, so on a Samsung a swipe from the bar went back instead.
+
 ## Sidebar: the picked name glows, without an outline (v359)
 
 Martin: "Remove the outline for the indice highlighted. Keep the outline for the

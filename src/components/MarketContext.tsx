@@ -461,6 +461,44 @@ export default function MarketContext({ tabHidden = false }: { tabHidden?: boole
     window.addEventListener('touchmove', move, { passive: true, capture: true });
     return () => { window.removeEventListener('touchstart', start, { capture: true } as any); window.removeEventListener('touchmove', move, { capture: true } as any); };
   }, [open]);
+  // THE BAR AND ANDROID'S BACK (30 Dec 2026). Martin, on his Samsung: "I am not able
+  // to swipe the right side bar. When I swipe from the edge the phones swipe back
+  // button gesture gets activated". Android keeps some 30px (up to 40, by the
+  // phone's setting) of both edges for Back, and a web page cannot ask for them, so a
+  // swipe that began on the 8px bar never reached the app. Two ways in that Android
+  // leaves alone: a tap on the bar, and a swipe that begins beside it, up to 72px
+  // from the edge and level with the bar. It is listened for on the window and takes
+  // nothing from the chart: that is the price scale, which is dragged up and down,
+  // and this answers only to a touch going left, twice as far sideways as up or down.
+  // A swipe from the bar itself still works where the edge is free (iPhone).
+  useEffect(() => {
+    if (open || tabHidden) return;
+    let x0 = 0, y0 = 0, on = false;
+    const start = (e: TouchEvent) => {
+      const t = e.touches[0]; on = false;
+      if (!t || e.touches.length > 1 || window.innerWidth >= 768) return;
+      // Not through a dialog or sheet lying over the chart: only on the chart or the bar.
+      const el = e.target as Element | null;
+      if (!el?.closest?.('canvas, [data-context-swipe], .tv-lightweight-charts')) return;
+      x0 = t.clientX; y0 = t.clientY;
+      on = window.innerWidth - x0 <= 72 && Math.abs(y0 - window.innerHeight / 2) <= 48;
+    };
+    const move = (e: TouchEvent) => {
+      const t = e.touches[0]; if (!on || !t) return;
+      if (e.touches.length > 1) { on = false; return; }
+      const dx = x0 - t.clientX, dy = Math.abs(t.clientY - y0);
+      if (dy > 16 && dy > dx) { on = false; return; }           // the price scale is being dragged
+      if (dx > 24 && dx > dy * 2) { on = false; setOpen(true); }
+    };
+    const end = () => { on = false; };
+    const o = { passive: true, capture: true } as const;
+    window.addEventListener('touchstart', start, o); window.addEventListener('touchmove', move, o);
+    window.addEventListener('touchend', end, o); window.addEventListener('touchcancel', end, o);
+    return () => {
+      window.removeEventListener('touchstart', start, o); window.removeEventListener('touchmove', move, o);
+      window.removeEventListener('touchend', end, o); window.removeEventListener('touchcancel', end, o);
+    };
+  }, [open, tabHidden]);
   // The slide-out covers the chart; tell the chart page so its jump-to-latest
   // bubble steps aside instead of floating over this panel.
   useEffect(() => {
@@ -638,27 +676,18 @@ export default function MarketContext({ tabHidden = false }: { tabHidden?: boole
           screen. You can also keep a thin swipe identifier at the edge of the
           screen". This component is only on the chart screen, so the strip is
           too: 18px of the right edge, the middle half of the screen's height,
-          with a thin bar at its middle to show it is there. A touch that begins
-          on it and moves left 24px (and more sideways than up or down) opens
-          the list. Not while a sheet or a list is over the chart (tabHidden). */}
+          with a thin bar at its middle to show it is there. The swipe itself is
+          listened for above. Not while a sheet or a list is over the chart (tabHidden). */}
       {!open && !tabHidden && (
-        <div data-context-swipe="" aria-hidden="true"
+        <div data-context-swipe="" role="button" aria-label="Open market context"
           // Only the bar itself is the handle now, and it is wider (18 Nov 2026;
           // Martin: "increase the width of the sidebar accent bar at the screen edge
           // and make the side bar appear only when I swipe on that accent bar and
           // not on the entire screen edge"): the touch area is the bar's own
           // height, with a finger's width of room beside it.
-          className="md:hidden fixed right-0 top-1/2 -translate-y-1/2 h-16 w-[22px] z-[45] flex items-center justify-end touch-none"
-          onPointerDown={(e) => {
-            const x0 = e.clientX, y0 = e.clientY; const el = e.currentTarget;
-            try { el.setPointerCapture(e.pointerId); } catch (er) {}
-            const move = (ev: PointerEvent) => {
-              const dx = x0 - ev.clientX, dy = Math.abs(ev.clientY - y0);
-              if (dx > 24 && dx > dy) { done(); setOpen(true); }
-            };
-            const done = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', done); el.removeEventListener('pointercancel', done); };
-            el.addEventListener('pointermove', move); el.addEventListener('pointerup', done); el.addEventListener('pointercancel', done);
-          }}>
+          className="md:hidden fixed right-0 top-1/2 -translate-y-1/2 h-[88px] w-[24px] z-[45] flex items-center justify-end touch-none cursor-pointer"
+          // A TAP OPENS IT TOO (30 Dec 2026): see THE BAR AND ANDROID'S BACK, above.
+          onClick={() => setOpen(true)}>
           <span className="h-16 w-[8px] rounded-l-full bg-primary/80" />
         </div>
       )}
