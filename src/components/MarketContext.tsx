@@ -266,18 +266,20 @@ function WheelRow({ m, onOpen }: { m: Market; onOpen?: () => void }) {
 // The headings stand out and each says whether its market is open (18 Nov 2026).
 // Martin: "The side bar headings for Indian, US, UK etc are not clearly
 // distinguished. Make them highlighted and OPEN/CLOSED should appear beside
-// every heading. Not only for Indian market". A filled, outlined pill in the
-// accent with the name in full strength; OPEN / CLOSED before it, and how old
-// the numbers are where the section says.
+// every heading. Not only for Indian market". OPEN / CLOSED stands before the
+// name, and how old the numbers are where the section says. The pill is the
+// Journal's History button (30 Dec 2026; Martin: "match the same design as in the
+// history button"): bg-primary with no opacity on it, which is what the
+// neumorphic rules in index.css raise. A faint bg-primary/15 is not raised.
 function WheelHeader({ title, collapsed, onToggle, open, age }: { title: string; collapsed: boolean; onToggle: () => void; open?: boolean; age?: string }) {
   return (
     <div className="h-11 pl-3 pr-[78px] flex items-center justify-end gap-2" data-wheel-head="">
       {age && <span className="text-[9px] font-mono text-foreground/45 whitespace-nowrap">{age}</span>}
       <StatusPill open={open} />
       <button type="button" onClick={onToggle} aria-expanded={!collapsed}
-        className="h-7 pl-3 pr-2 rounded-full border border-primary/40 bg-primary/15 flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-bold text-foreground whitespace-nowrap">
+        className="h-7 pl-3 pr-2 rounded-full bg-primary text-primary-foreground flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-bold whitespace-nowrap">
         <span>{title}</span>
-        <ChevronDown className={`w-3 h-3 shrink-0 text-primary transition-transform ${collapsed ? '-rotate-90' : ''}`} />
+        <ChevronDown className={`w-3 h-3 shrink-0 transition-transform ${collapsed ? '-rotate-90' : ''}`} />
       </button>
     </div>
   );
